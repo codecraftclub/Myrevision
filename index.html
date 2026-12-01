@@ -1014,28 +1014,39 @@
 
         <!-- TAB: Todo List -->
         <section id="section-todo" class="hidden space-y-4">
-            <h2 class="text-lg font-bold text-indigo-400">✅ Todo List (ഇന്നത്തെ പഠന ലക്ഷ്യങ്ങൾ)</h2>
-            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3">
-                <p class="text-xs text-slate-400">ഓരോ ദിവസവും പഠിക്കാനുള്ള ടോപ്പിക്കുകൾ ചേർക്കുക. പൂർത്തിയാക്കിയാൽ ടിക്ക് ചെയ്യുക — പ്രോഗ്രസ് ട്രാക്കറിലും അത് തനിയെ കമ്പ്ലീറ്റ് ആകും.</p>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">മെയിൻ ടോപ്പിക് (ഓപ്ഷണൽ)</label>
-                    <input type="text" id="todo-main" list="todo-main-list" oninput="todoRefreshSubList()" placeholder="ഉദാ: ഇന്ത്യൻ ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
-                    <datalist id="todo-main-list"></datalist>
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">സബ് ടോപ്പിക് / പഠിക്കേണ്ട വിഷയം</label>
-                    <input type="text" id="todo-sub" list="todo-sub-list" onkeydown="if(event.key==='Enter'){addTodo();}" placeholder="ഉദാ: മൗലിക അവകാശങ്ങൾ" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
-                    <datalist id="todo-sub-list"></datalist>
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-400 mb-1">തീയതി</label>
-                    <input type="date" id="todo-date" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
-                </div>
-                <button onclick="addTodo()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">➕ Todo ചേർക്കുക</button>
-                <div id="todo-status" class="text-xs text-emerald-400 min-h-[1rem]"></div>
+            <div class="relative">
+                <h2 class="text-lg font-bold text-indigo-400 pr-14">✅ To Do List</h2>
+                <button onclick="openTodoModal()" aria-label="പുതിയ ടാസ്ക്" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white text-emerald-700 text-2xl font-bold leading-none flex items-center justify-center shadow-lg active:scale-95 transition" style="text-shadow:none;">+</button>
             </div>
             <div id="todo-summary" class="text-xs font-bold text-slate-300 px-1"></div>
             <div id="todo-list-container" class="space-y-4"></div>
+
+            <!-- Add Task Modal -->
+            <div id="todo-add-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center p-4 z-50" onclick="if(event.target===this)closeTodoModal()">
+                <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl max-w-md w-full shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-emerald-400">➕ പുതിയ ടാസ്ക്</h3>
+                        <button onclick="closeTodoModal()" class="text-slate-400 hover:text-white text-xl px-2" aria-label="ക്ലോസ്">✕</button>
+                    </div>
+                    <p class="text-xs text-slate-400">പൂർത്തിയാക്കിയാൽ ടിക്ക് ചെയ്യുക — പ്രോഗ്രസ് ട്രാക്കറിലും അത് തനിയെ കമ്പ്ലീറ്റ് ആകും.</p>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">മെയിൻ ടോപ്പിക് (ഓപ്ഷണൽ)</label>
+                        <input type="text" id="todo-main" list="todo-main-list" oninput="todoRefreshSubList()" placeholder="ഉദാ: ഇന്ത്യൻ ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                        <datalist id="todo-main-list"></datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">സബ് ടോപ്പിക് / പഠിക്കേണ്ട വിഷയം</label>
+                        <input type="text" id="todo-sub" list="todo-sub-list" onkeydown="if(event.key==='Enter'){addTodo();}" placeholder="ഉദാ: മൗലിക അവകാശങ്ങൾ" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                        <datalist id="todo-sub-list"></datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">തീയതി</label>
+                        <input type="date" id="todo-date" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    </div>
+                    <button onclick="addTodo()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">➕ Todo ചേർക്കുക</button>
+                    <div id="todo-status" class="text-xs text-emerald-400 min-h-[1rem]"></div>
+                </div>
+            </div>
         </section>
 
         <!-- TAB 4: Progress Tracker -->
@@ -1131,11 +1142,12 @@
             <div id="save-mistakes-container"></div>
             <div id="retry-container" class="grid grid-cols-1 gap-2"></div>
 
-            <div class="flex space-x-2 pt-2">
+            <div class="flex flex-wrap gap-2 pt-2">
                 <button onclick="renderResultAnswers('all')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-1.5 rounded-lg text-xs font-medium">എല്ലാം</button>
                 <button onclick="renderResultAnswers('correct')" class="flex-1 bg-emerald-950/60 border border-emerald-800 text-emerald-300 py-1.5 rounded-lg text-xs font-medium">ശരി മാത്രം</button>
                 <button onclick="renderResultAnswers('wrong')" class="flex-1 bg-red-950/60 border border-red-800 text-red-300 py-1.5 rounded-lg text-xs font-medium">തെറ്റ് മാത്രം</button>
                 <button onclick="renderResultAnswers('unattempted')" class="flex-1 bg-amber-950/60 border border-amber-800 text-amber-300 py-1.5 rounded-lg text-xs font-medium">വിട്ടുപോയവ</button>
+                <button id="res-report-filter-btn" onclick="renderResultAnswers('reported')" class="flex-1 bg-rose-950/60 border border-rose-800 text-rose-300 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">🚩 റിപ്പോർട്ട് (0)</button>
             </div>
 
             <div class="border-t border-slate-700 pt-4 space-y-3">
@@ -1890,24 +1902,37 @@
                 return;
             }
 
-            trackerTopicsData.forEach(mainItem => {
-                let mTotal = mainItem.subtopics.length;
-                let mCompleted = mainItem.subtopics.filter(s => s.completed).length;
-                let mPercentage = mTotal > 0 ? Math.round((mCompleted / mTotal) * 100) : 0;
+            if(typeof trackerModuleSel !== 'number' || trackerModuleSel < 0 || trackerModuleSel >= trackerTopicsData.length) trackerModuleSel = 0;
 
-                let subsListHtml = '';
-                mainItem.subtopics.forEach(sub => {
-                    subsListHtml += `
-                        <div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-xs">
-                            <span class="text-slate-300 font-medium">${sub.name}</span>
-                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${sub.completed ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}">
-                                ${sub.completed ? 'Completed' : 'Pending'}
-                            </span>
-                        </div>
-                    `;
-                });
+            const tabsHtml = trackerTopicsData.map((m, i) => {
+                const t = m.subtopics.length;
+                const c = m.subtopics.filter(s => s.completed).length;
+                const p = t > 0 ? Math.round((c / t) * 100) : 0;
+                const active = i === trackerModuleSel;
+                return `<button onclick="selectTrackerModule(${i})" class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${active ? 'bg-indigo-600 text-white shadow' : 'bg-slate-800 text-slate-300 border border-slate-700'}">${m.mainTopic} <span class="${active ? 'text-emerald-200' : 'text-emerald-400'}">${p}%</span></button>`;
+            }).join('');
 
-                detailedContainer.innerHTML += `
+            const mainItem = trackerTopicsData[trackerModuleSel];
+            const mTotal = mainItem.subtopics.length;
+            const mCompleted = mainItem.subtopics.filter(s => s.completed).length;
+            const mPercentage = mTotal > 0 ? Math.round((mCompleted / mTotal) * 100) : 0;
+
+            let subsListHtml = '';
+            mainItem.subtopics.forEach(sub => {
+                subsListHtml += `
+                    <div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-xs">
+                        <span class="text-slate-300 font-medium">${sub.name}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${sub.completed ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}">
+                            ${sub.completed ? 'Completed' : 'Pending'}
+                        </span>
+                    </div>
+                `;
+            });
+            if(!subsListHtml) subsListHtml = '<p class="text-xs text-slate-500 text-center py-3">സബ് ടോപ്പിക്കുകൾ ഒന്നുമില്ല.</p>';
+
+            detailedContainer.innerHTML = `
+                <div style="grid-column: 1 / -1;" class="space-y-3">
+                    <div class="flex space-x-2 overflow-x-auto custom-scrollbar pb-1">${tabsHtml}</div>
                     <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl space-y-3 shadow-md">
                         <div class="flex justify-between items-center">
                             <h3 class="font-bold text-white text-sm">📂 ${mainItem.mainTopic}</h3>
@@ -1916,11 +1941,14 @@
                         <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700">
                             <div class="bg-indigo-500 h-full" style="width: ${mPercentage}%;"></div>
                         </div>
-                        <div class="space-y-1.5 pt-1">${subsListHtml}</div>
+                        <div class="space-y-1.5 pt-1 max-h-[55vh] overflow-y-auto custom-scrollbar">${subsListHtml}</div>
                     </div>
-                `;
-            });
+                </div>
+            `;
         }
+
+        var trackerModuleSel = 0;
+        function selectTrackerModule(i) { trackerModuleSel = i; renderTrackerUI(); }
 
 
 
@@ -2149,6 +2177,20 @@
                                .map(x => `<option value="${todoEsc(x.name)}"></option>`).join('');
         }
 
+        function openTodoModal() {
+            const m = document.getElementById('todo-add-modal');
+            if(!m) return;
+            const dateEl = document.getElementById('todo-date');
+            if(dateEl && !dateEl.value) dateEl.value = todoToday();
+            todoRefreshLists();
+            m.classList.remove('hidden');
+            setTimeout(() => { const s = document.getElementById('todo-sub'); if(s) s.focus(); }, 50);
+        }
+        function closeTodoModal() {
+            const m = document.getElementById('todo-add-modal');
+            if(m) m.classList.add('hidden');
+        }
+
         function addTodo() {
             const mainEl = document.getElementById('todo-main');
             const subEl = document.getElementById('todo-sub');
@@ -2170,7 +2212,7 @@
             subEl.value = '';
             persistTodos();
             renderTodoUI();
-            subEl.focus();
+            closeTodoModal();
         }
 
         // ടിക്ക് ചെയ്യുമ്പോൾ പ്രോഗ്രസ് ട്രാക്കർ അപ്ഡേറ്റ് (ഡ്യൂപ്ലിക്കേറ്റ് ഇല്ലാതെ)
@@ -2292,7 +2334,7 @@
             }
 
             if(todos.length === 0) {
-                cont.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Todo ഒന്നുമില്ല. മുകളിൽ ഇന്നത്തെ ടോപ്പിക്കുകൾ ചേർക്കൂ.</p>';
+                cont.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Todo ഒന്നുമില്ല. മുകളിൽ വലതുവശത്തെ + ബട്ടൺ അമർത്തി ടാസ്ക് ചേർക്കൂ.</p>';
                 return;
             }
 
@@ -3448,6 +3490,8 @@
 
             alert("🚩 ചോദ്യം വിജയകരമായി അഡ്മിൻ പാനലിലേക്ക് റിപ്പോർട്ട് ചെയ്തു!");
             closeReportModal();
+            const resUi = document.getElementById('result-interface');
+            if(resUi && !resUi.classList.contains('hidden')) renderResultAnswers(lastResultFilter);
         }
 
         function renderAdminReports() {
@@ -4137,17 +4181,42 @@
             alert("റിവിഷൻ സെറ്റ് വിജയകരമായി ഡിലീറ്റ് ചെയ്തു!");
         }
 
+        let lastResultFilter = 'all';
+        function isQuestionReported(q) {
+            const txt = q.q || q.question || '';
+            const tn = q.testName || 'General';
+            return reportedQuestionsList.some(r => r.questionText === txt && (r.testName || 'General') === tn);
+        }
+        function reportFromResult(idx) {
+            reportTargetQuestion = currentTestQuestions[idx];
+            if(!reportTargetQuestion) return;
+            document.getElementById('report-comment-input').value = '';
+            document.getElementById('report-modal').classList.remove('hidden');
+        }
         function renderResultAnswers(filterType) {
             const listContainer = document.getElementById('result-answers-list');
             if(!listContainer) return;
+            lastResultFilter = filterType || 'all';
+            filterType = lastResultFilter;
             listContainer.innerHTML = '';
+
+            const reportedCount = currentTestQuestions.filter(isQuestionReported).length;
+            const rfBtn = document.getElementById('res-report-filter-btn');
+            if(rfBtn) rfBtn.innerText = `🚩 റിപ്പോർട്ട് (${reportedCount})`;
+
+            if(filterType === 'reported' && reportedCount === 0) {
+                listContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">റിപ്പോർട്ട് ചെയ്ത ചോദ്യങ്ങൾ ഒന്നുമില്ല.</p>';
+                return;
+            }
 
             currentTestQuestions.forEach((q, idx) => {
                 const userAns = userAnswers[idx];
                 let status = 'unattempted';
                 if(userAns !== undefined) status = (userAns === q.answer) ? 'correct' : 'wrong';
 
-                if(filterType !== 'all' && filterType !== status) return;
+                const reported = isQuestionReported(q);
+                if(filterType === 'reported') { if(!reported) return; }
+                else if(filterType !== 'all' && filterType !== status) return;
 
                 let statusBadge = status === 'correct' ? '<span class="text-xs text-emerald-400 font-bold">✓ ശരി</span>' : (status === 'wrong' ? '<span class="text-xs text-red-400 font-bold">✕ തെറ്റ്</span>' : '<span class="text-xs text-amber-400 font-bold">- വിട്ടുപോയവ</span>');
                 let userAnsText = userAns !== undefined ? q.options[userAns] : 'ഒന്നുമില്ല';
@@ -4164,6 +4233,11 @@
                         <div class="text-slate-400">നിങ്ങളുടെ ഉത്തരം: <span class="${status === 'correct' ? 'text-emerald-400' : 'text-red-400'} font-bold">${userAnsText}</span></div>
                         <div class="text-emerald-400 font-bold">ശരിയായ ഉത്തരം: ${correctAnsText}</div>
                         ${cleanExplanation ? `<div class="text-indigo-300 bg-indigo-950/40 p-2 rounded">💡 വിശദീകരണം: ${cleanExplanation}</div>` : ''}
+                        <div class="flex justify-end pt-1">
+                            ${reported
+                                ? '<span class="text-[11px] font-bold text-rose-300 bg-rose-950/60 border border-rose-800 px-2.5 py-1 rounded-lg">✓ റിപ്പോർട്ട് ചെയ്തു</span>'
+                                : `<button onclick="reportFromResult(${idx})" class="text-[11px] font-bold text-rose-300 bg-rose-950/60 hover:bg-rose-900 border border-rose-800 px-2.5 py-1 rounded-lg transition">🚩 Report</button>`}
+                        </div>
                     </div>
                 `;
             });
