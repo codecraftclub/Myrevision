@@ -700,7 +700,7 @@
                     <button onclick="switchAdminSubSection('delete_notes')" id="admin-btn-delete_notes" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">🗑️ Delete Notes</button>
                     <button onclick="switchAdminSubSection('add_more')" id="admin-btn-add_more" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Add More Qns</button>
                     <button onclick="switchAdminSubSection('delete_mock')" id="admin-btn-delete_mock" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Mock</button>
-                    <button onclick="switchAdminSubSection('reported_qns')" id="admin-btn-reported_qns" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Reported Questions</button>
+                    <button onclick="switchAdminSubSection('reported_qns')" id="admin-btn-reported_qns" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Reported Questions (<span class="rep-count-label">0</span>)</button>
                 </div>
             </div>
 
@@ -876,7 +876,7 @@
 
             <!-- ADMIN SUB-SECTION 5: Reported Questions -->
             <div id="admin-sub-reported_qns" class="admin-sub-section hidden bg-slate-800 border border-slate-700 p-5 rounded-2xl space-y-4 shadow-md">
-                <h3 class="text-md font-bold text-amber-400">🚩 റിപ്പോർട്ട് ചെയ്ത ചോദ്യങ്ങൾ (Edit, Delete & No Action)</h3>
+                <h3 class="text-md font-bold text-amber-400">🚩 റിപ്പോർട്ട് ചെയ്ത ചോദ്യങ്ങൾ (<span class="rep-count-label">0</span>)</h3>
                 <div id="admin-reports-container" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar p-1">
                     <p class="text-xs text-slate-500 text-center py-4">റിപ്പോർട്ട് ചെയ്ത ചോദ്യങ്ങൾ ഒന്നും ലഭ്യമല്ല.</p>
                 </div>
@@ -1147,7 +1147,6 @@
                 <button onclick="renderResultAnswers('correct')" class="flex-1 bg-emerald-950/60 border border-emerald-800 text-emerald-300 py-1.5 rounded-lg text-xs font-medium">ശരി മാത്രം</button>
                 <button onclick="renderResultAnswers('wrong')" class="flex-1 bg-red-950/60 border border-red-800 text-red-300 py-1.5 rounded-lg text-xs font-medium">തെറ്റ് മാത്രം</button>
                 <button onclick="renderResultAnswers('unattempted')" class="flex-1 bg-amber-950/60 border border-amber-800 text-amber-300 py-1.5 rounded-lg text-xs font-medium">വിട്ടുപോയവ</button>
-                <button id="res-report-filter-btn" onclick="renderResultAnswers('reported')" class="flex-1 bg-rose-950/60 border border-rose-800 text-rose-300 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">🚩 റിപ്പോർട്ട് (0)</button>
             </div>
 
             <div class="border-t border-slate-700 pt-4 space-y-3">
@@ -3490,11 +3489,16 @@
 
             alert("🚩 ചോദ്യം വിജയകരമായി അഡ്മിൻ പാനലിലേക്ക് റിപ്പോർട്ട് ചെയ്തു!");
             closeReportModal();
+            updateReportCountLabels();
             const resUi = document.getElementById('result-interface');
             if(resUi && !resUi.classList.contains('hidden')) renderResultAnswers(lastResultFilter);
         }
 
+        function updateReportCountLabels() {
+            document.querySelectorAll('.rep-count-label').forEach(el => { el.textContent = reportedQuestionsList.length; });
+        }
         function renderAdminReports() {
+            updateReportCountLabels();
             const container = document.getElementById('admin-reports-container');
             if(!container) return;
             container.innerHTML = '';
@@ -4200,23 +4204,13 @@
             filterType = lastResultFilter;
             listContainer.innerHTML = '';
 
-            const reportedCount = currentTestQuestions.filter(isQuestionReported).length;
-            const rfBtn = document.getElementById('res-report-filter-btn');
-            if(rfBtn) rfBtn.innerText = `🚩 റിപ്പോർട്ട് (${reportedCount})`;
-
-            if(filterType === 'reported' && reportedCount === 0) {
-                listContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">റിപ്പോർട്ട് ചെയ്ത ചോദ്യങ്ങൾ ഒന്നുമില്ല.</p>';
-                return;
-            }
-
             currentTestQuestions.forEach((q, idx) => {
                 const userAns = userAnswers[idx];
                 let status = 'unattempted';
                 if(userAns !== undefined) status = (userAns === q.answer) ? 'correct' : 'wrong';
 
                 const reported = isQuestionReported(q);
-                if(filterType === 'reported') { if(!reported) return; }
-                else if(filterType !== 'all' && filterType !== status) return;
+                if(filterType !== 'all' && filterType !== status) return;
 
                 let statusBadge = status === 'correct' ? '<span class="text-xs text-emerald-400 font-bold">✓ ശരി</span>' : (status === 'wrong' ? '<span class="text-xs text-red-400 font-bold">✕ തെറ്റ്</span>' : '<span class="text-xs text-amber-400 font-bold">- വിട്ടുപോയവ</span>');
                 let userAnsText = userAns !== undefined ? q.options[userAns] : 'ഒന്നുമില്ല';
@@ -4853,6 +4847,62 @@
         // =================== END SPECIAL EXAM ===================
 
         switchTab('dashboard');
+    
+        // ===================== ANDROID / BROWSER BACK BUTTON =====================
+        // ബാക്ക് അമർത്തിയാൽ ആപ്പ് ക്ലോസ് ആകാതെ തൊട്ടുമുമ്പത്തെ പേജിലേക്ക് പോകും; ഹോമിൽ വെച്ച് രണ്ടുതവണ അമർത്തിയാൽ മാത്രം ക്ലോസ്.
+        function appBackStep() {
+            const vis = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+            const modals = [['report-modal', closeReportModal], ['admin-edit-modal', closeAdminEditModal], ['palette-modal', closePaletteModal], ['admin-pin-modal', closeAdminPinModal], ['todo-add-modal', closeTodoModal]];
+            for(const m of modals) { if(vis(m[0])) { m[1](); return true; } }
+            if(vis('section-study-notes')) { closeStudyNotesView(); return true; }
+            if(vis('mock-interface')) {
+                if(confirm('ടെസ്റ്റ് ഇടയ്ക്ക് നിർത്തി പുറത്തുപോകണോ? (ഉത്തരങ്ങൾ സേവ് ആകില്ല)')) { clearInterval(timerInterval); backToTestList(); }
+                return true;
+            }
+            if(vis('result-interface')) { backToTestList(); return true; }
+            if(vis('practice-result-interface')) { backToPracticeList(); return true; }
+            if(vis('section-study-practice')) { switchTab('study_zone'); return true; }
+            if(vis('section-practice')) {
+                if(vis('practice-session')) { pausePracticeZone(); return true; }
+                if(vis('practice-selection')) { backToPracticeLanding(); return true; }
+                switchTab('dashboard'); return true;
+            }
+            if(vis('section-subtopics')) { backToDashboard(); return true; }
+            if(vis('section-dashboard')) return false;
+            switchTab('dashboard');
+            return true;
+        }
+        (function initBackNav() {
+            if(window.__pscBackNav) return;
+            window.__pscBackNav = true;
+            let exitArmed = false, exitTimer = null;
+            try {
+                history.replaceState({ psc: 'base' }, '');
+                history.pushState({ psc: 'guard' }, '');
+            } catch(e) { return; }
+            function toast(msg) {
+                let t = document.getElementById('back-exit-toast');
+                if(!t) {
+                    t = document.createElement('div');
+                    t.id = 'back-exit-toast';
+                    t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(15,23,42,0.95);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:9999;border:1px solid #475569;';
+                    document.body.appendChild(t);
+                }
+                t.textContent = msg; t.style.display = 'block';
+                clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 2000);
+            }
+            window.addEventListener('popstate', function() {
+                let handled = false;
+                try { handled = appBackStep(); } catch(e) { console.log('back error', e); }
+                if(handled) { exitArmed = false; history.pushState({ psc: 'guard' }, ''); return; }
+                if(exitArmed) { clearTimeout(exitTimer); history.back(); return; }
+                exitArmed = true;
+                toast('ക്ലോസ് ചെയ്യാൻ ഒരിക്കൽ കൂടി ബാക്ക് അമർത്തുക');
+                history.pushState({ psc: 'guard' }, '');
+                clearTimeout(exitTimer);
+                exitTimer = setTimeout(() => { exitArmed = false; }, 2000);
+            });
+        })();
     </script>
     <script>
         // IndexedDB ഡാറ്റ ലോഡ് ആയ ശേഷം മാത്രം ആപ്പിന്റെ പ്രധാന സ്ക്രിപ്റ്റ് പ്രവർത്തിപ്പിക്കുന്നു
