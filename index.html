@@ -701,6 +701,7 @@
                     <button onclick="switchAdminSubSection('add_more')" id="admin-btn-add_more" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Add More Qns</button>
                     <button onclick="switchAdminSubSection('delete_mock')" id="admin-btn-delete_mock" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Mock</button>
                     <button onclick="switchAdminSubSection('reported_qns')" id="admin-btn-reported_qns" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Reported Questions (<span class="rep-count-label">0</span>)</button>
+                    <button onclick="switchAdminSubSection('delete_cat')" id="admin-btn-delete_cat" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Category</button>
                 </div>
             </div>
 
@@ -715,9 +716,24 @@
                     <label class="block text-xs font-medium text-slate-300 mb-1">കാറ്റഗറി പേര് (മലയാളത്തിലോ ഇംഗ്ലീഷിലോ, ഉദാ: ജനറൽ സയൻസ്):</label>
                     <input type="text" id="new-cat-title" placeholder="ജനറൽ സയൻസ്" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">കാറ്റഗറി ഐക്കൺ (താഴെ നിന്ന് തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ഇഷ്ടമുള്ള ഇമോജി ടൈപ്പ് ചെയ്യുക):</label>
+                    <div class="flex items-center space-x-3 mb-2">
+                        <div id="new-cat-icon-preview" class="w-12 h-12 shrink-0 rounded-2xl bg-indigo-600 flex items-center justify-center text-2xl shadow-md">📁</div>
+                        <input type="text" id="new-cat-icon-input" maxlength="8" oninput="onCatIconTyped(this.value)" placeholder="😀 ഇവിടെ ടൈപ്പ് ചെയ്യാം" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    </div>
+                    <div id="new-cat-icon-grid" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto custom-scrollbar bg-slate-900 border border-slate-700 rounded-xl p-2"></div>
+                </div>
                 <button onclick="addNewMainCategory()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">
                     കാറ്റഗറി സേവ് ചെയ്യുക
                 </button>
+            </div>
+
+            <!-- ADMIN SUB-SECTION: Delete Category -->
+            <div id="admin-sub-delete_cat" class="admin-sub-section hidden bg-slate-800 border border-slate-700 p-5 rounded-2xl space-y-4 shadow-md">
+                <h3 class="text-md font-bold text-red-400">🗑️ കാറ്റഗറി ഡിലീറ്റ് ചെയ്യുക</h3>
+                <p class="text-xs text-slate-400">നിങ്ങൾ ചേർത്ത കാറ്റഗറികൾ മാത്രമേ ഇവിടെ ഡിലീറ്റ് ചെയ്യാൻ കഴിയൂ. ഡിലീറ്റ് ചെയ്താൽ അതിലെ ടെസ്റ്റുകളും ചോദ്യങ്ങളും കൂടി നീക്കം ചെയ്യപ്പെടും.</p>
+                <div id="delete-cat-container" class="space-y-2"></div>
             </div>
 
             <!-- ADMIN SUB-SECTION: Progress Manager (Add/Delete Topics/Subtopics & Tick Completed) -->
@@ -1756,7 +1772,11 @@
             if(targetBtn) {
                 targetBtn.className = "admin-sub-btn p-3 bg-indigo-600 text-white rounded-xl text-xs font-bold transition shadow";
             }
-            if(subId === 'add_notes') {
+            if(subId === 'add_cat') {
+                initCatIconPicker();
+            } else if(subId === 'delete_cat') {
+                renderDeleteCategoryList();
+            } else if(subId === 'add_notes') {
                 populateNotesCategories();
             } else if(subId === 'delete_notes') {
                 renderDeleteNotesList();
@@ -3111,7 +3131,7 @@
             function catCard(key) {
                 let cat = categoriesData[key];
                 let isWeekly = /weekly/i.test(cat.title || '') || /weekly/i.test(key);
-                let icon = icons[key] || (isWeekly ? '🗓️' : '📁');
+                let icon = cat.icon || icons[key] || (isWeekly ? '🗓️' : '📁');
                 let colors = palette[key] || (isWeekly ? palette.weekly : fallback[fbIndex++ % fallback.length]);
                 let clickAction = key === 'notes' ? `openNotesCategory()` : (key === 'gemini_notes' ? `openGeminiNotesCategory()` : `openSubTopics('${key}')`);
                 let sub = (key === 'notes' || key === 'gemini_notes') ? 'സ്റ്റഡി നോട്ട്സ്' : 'കാറ്റഗറി ടെസ്റ്റുകൾ';
@@ -3175,6 +3195,88 @@
             }
         }
 
+        // ---------- Category icon picker ----------
+        let newCatIcon = '📁';
+        const CAT_ICON_CHOICES = ('📁 📂 📚 📖 📝 ✏️ 🖊️ 📒 📓 📕 📗 📘 📙 🎓 🏫 🧠 💡 🔬 🧪 🧬 🔭 🌍 🗺️ 🧭 🏛️ ⚖️ 📜 🗳️ 🇮🇳 💰 📈 📊 🧮 💻 📱 🎯 🏆 🥇 ⭐ 🌟 ✨ 🔥 ⚡ 🚀 🎨 🎭 🎵 🎬 📷 ⚽ 🏏 🏃 🧘 🩺 💊 🌱 🌳 🌾 🌦️ 🌊 🏔️ 🐘 🦚 🐅 🛕 ⛪ 🕌 🚆 ✈️ 🚗 ⏰ 📅 🗓️ 📌 🔖 🔑 🔒 ❤️ 💙 💚 💛 🧡 💜 ' +
+            '😀 😃 😄 😁 😎 🤓 🤔 😇 🥳 🤩 😊 🙂 😍 🤗 👍 👏 💪 🙏').split(' ');
+        function setCatIcon(icon) {
+            newCatIcon = icon || '📁';
+            const pv = document.getElementById('new-cat-icon-preview');
+            if(pv) pv.textContent = newCatIcon;
+        }
+        function onCatIconTyped(val) {
+            val = (val || '').trim();
+            let first = val;
+            try {
+                if(window.Intl && Intl.Segmenter) { const it = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(val)[Symbol.iterator]().next(); first = it.done ? '' : it.value.segment; }
+                else first = Array.from(val)[0] || '';
+            } catch(e) { first = Array.from(val)[0] || ''; }
+            setCatIcon(first || '📁');
+        }
+        function pickCatIcon(i) {
+            setCatIcon(CAT_ICON_CHOICES[i]);
+            const inp = document.getElementById('new-cat-icon-input');
+            if(inp) inp.value = CAT_ICON_CHOICES[i];
+        }
+        function initCatIconPicker() {
+            const grid = document.getElementById('new-cat-icon-grid');
+            if(!grid) return;
+            if(!grid.dataset.ready) {
+                grid.innerHTML = CAT_ICON_CHOICES.map((e, i) => `<button type="button" onclick="pickCatIcon(${i})" class="w-9 h-9 text-xl rounded-lg bg-slate-800 hover:bg-indigo-600 active:scale-90 transition">${e}</button>`).join('');
+                grid.dataset.ready = '1';
+            }
+            setCatIcon(newCatIcon);
+        }
+
+        // ---------- Delete custom categories ----------
+        function renderDeleteCategoryList() {
+            const c = document.getElementById('delete-cat-container');
+            if(!c) return;
+            const keys = Object.keys(categoriesData).filter(k => !(k in defaultCategoriesOrder));
+            if(keys.length === 0) {
+                c.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">നിങ്ങൾ ചേർത്ത കാറ്റഗറികൾ ഒന്നുമില്ല.</p>';
+                return;
+            }
+            c.innerHTML = keys.map(k => {
+                const cat = categoriesData[k];
+                const qCount = sampleQuestions.filter(q => q.topic === k).length;
+                const tCount = (cat.subtopics || []).reduce((n, sb) => n + (sb.tests ? sb.tests.length : 0), 0);
+                return `
+                    <div class="flex items-center justify-between bg-slate-900 border border-slate-700 p-3 rounded-xl">
+                        <div class="flex items-center space-x-3 min-w-0">
+                            <div class="w-10 h-10 shrink-0 rounded-xl bg-indigo-600 flex items-center justify-center text-xl">${cat.icon || '📁'}</div>
+                            <div class="min-w-0">
+                                <div class="text-sm font-bold text-white truncate">${cat.title}</div>
+                                <div class="text-[11px] text-slate-400">${tCount} ടെസ്റ്റ് • ${qCount} ചോദ്യങ്ങൾ</div>
+                            </div>
+                        </div>
+                        <button onclick="deleteCustomCategory(decodeURIComponent('${encodeURIComponent(k)}'))" class="shrink-0 ml-2 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🗑️ Delete</button>
+                    </div>`;
+            }).join('');
+        }
+
+        async function deleteCustomCategory(key) {
+            const cat = categoriesData[key];
+            if(!cat || (key in defaultCategoriesOrder)) return;
+            const qCount = sampleQuestions.filter(q => q.topic === key).length;
+            if(!confirm(`⚠️ "${cat.title}" കാറ്റഗറിയും അതിലെ എല്ലാ ടെസ്റ്റുകളും (${qCount} ചോദ്യങ്ങൾ) ഡിലീറ്റ് ചെയ്യണമെന്നുറപ്പാണോ? ഇത് തിരികെ എടുക്കാൻ കഴിയില്ല.`)) return;
+
+            delete categoriesData[key];
+            sampleQuestions = sampleQuestions.filter(q => q.topic !== key);
+            if(activeCategoryKey === key) activeCategoryKey = '';
+
+            localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
+            localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+            if(db) {
+                try { await cloudSaveAll(); } catch(e) { console.log("Category delete sync error:", e); }
+            }
+            alert(`🗑️ "${cat.title}" കാറ്റഗറി ഡിലീറ്റ് ചെയ്തു.`);
+            renderDeleteCategoryList();
+            renderDashboardCategories();
+            populateCategoryDropdowns();
+            if(typeof renderDeleteMockList === 'function') renderDeleteMockList();
+        }
+
         async function addNewMainCategory() {
             let keyInput = document.getElementById('new-cat-key').value.trim().toLowerCase().replace(/\s+/g, '_');
             let titleInput = document.getElementById('new-cat-title').value.trim();
@@ -3189,7 +3291,7 @@
                 return;
             }
 
-            categoriesData[keyInput] = { title: titleInput, subtopics: [] };
+            categoriesData[keyInput] = { title: titleInput, icon: newCatIcon || '📁', subtopics: [] };
             localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
 
             if(db) {
@@ -3201,6 +3303,8 @@
             alert(`🎉 "${titleInput}" പുതിയ കാറ്റഗറി വിജയകരമായി ക്രിയേറ്റ് ചെയ്തു!`);
             document.getElementById('new-cat-key').value = '';
             document.getElementById('new-cat-title').value = '';
+            setCatIcon('📁');
+            document.getElementById('new-cat-icon-input').value = '';
             renderDashboardCategories();
             populateCategoryDropdowns();
             switchTab('dashboard');
