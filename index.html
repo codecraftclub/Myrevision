@@ -1087,11 +1087,13 @@
         <section id="section-tracker" class="hidden space-y-4">
             <h2 class="text-lg font-bold text-indigo-400">📊 പ്രോഗ്രസ് ട്രാക്കർ (Progress Tracker)</h2>
             <div class="flex space-x-2 overflow-x-auto custom-scrollbar pb-1">
-                <button id="trk-btn-topics" onclick="switchTrackerTab('topics')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-indigo-600 text-white shadow">📚 Topic Progress</button>
+                <button id="trk-btn-graph" onclick="switchTrackerTab('graph')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-indigo-600 text-white shadow">📈 Progress Graph</button>
+                <button id="trk-btn-topics" onclick="switchTrackerTab('topics')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📚 Topic Progress</button>
                 <button id="trk-btn-daily" onclick="switchTrackerTab('daily')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📰 Daily Current Affairs</button>
                 <button id="trk-btn-monthly" onclick="switchTrackerTab('monthly')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">🗓️ Monthly Current Affairs</button>
             </div>
-            <div id="trk-panel-topics">
+            <div id="trk-panel-graph"></div>
+            <div id="trk-panel-topics" class="hidden">
             <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-4">
                                 <p class="text-xs text-slate-400">താങ്കളുടെ പഠന പുരോഗതിയും പൂർത്തിയാക്കിയ ടോപ്പിക്കുകളുടെ ശതമാനവും താഴെ കാണാം:</p>
                 
@@ -2422,9 +2424,28 @@
         // =================== END TODO LIST ===================
 
         // ===================== TEST COMPLETION + CURRENT AFFAIRS TRACKER =====================
-        let trackerTab = 'topics';
+        let trackerTab = 'graph';
+
+        // ---------- Daily activity log (for progress graph) ----------
+        function dayKey(d) {
+            d = d || new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        function recordDailyActivity(tests, questions, correct, syncNow) {
+            try {
+                if(!userProgressData || typeof userProgressData !== 'object' || Array.isArray(userProgressData)) userProgressData = {};
+                if(!userProgressData.dailyLog || typeof userProgressData.dailyLog !== 'object') userProgressData.dailyLog = {};
+                const k = dayKey();
+                const e = userProgressData.dailyLog[k] || { tests: 0, questions: 0, correct: 0 };
+                e.tests += tests; e.questions += questions; e.correct += correct;
+                userProgressData.dailyLog[k] = e;
+                localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData));
+                if(syncNow) saveAllToCloud();
+            } catch(err) { console.log('Daily log error:', err); }
+        }
 
         function recordTestCompletion(correct, wrong, unattempted, score) {
+            recordDailyActivity(1, correct + wrong, correct, false);
             try {
                 if(testOrigin !== 'category' || !activeCategoryKey || !activeOriginalTestName) return;
                 if(!userProgressData || typeof userProgressData !== 'object') userProgressData = {};
@@ -2444,9 +2465,132 @@
             } catch(e) { console.log('Completion record error:', e); }
         }
 
+        // Momentum score: ടെസ്റ്റ് ചെയ്യുന്ന ദിവസം ഉയരും, ചെയ്യാത്ത ദിവസം താഴും (തുടർച്ചയായി വിട്ടാൽ വേഗത്തിൽ)
+        let graphRange = 30;
+        function computeMomentum(days) {
+            const log = (userProgressData && userProgressData.dailyLog) || {};
+            const merged = {};
+            Object.keys(log).forEach(k => { merged[k] = { ...log[k] }; });
+            // പഴയ ടെസ്റ്റ് റെക്കോർഡുകളിൽ നിന്ന് ലോഗ് ഇല്ലാത്ത ദിവസങ്ങൾ നിറയ്ക്കുന്നു
+            const ct = (userProgressData && userProgressData.completedTests) ? Object.values(userProgressData.completedTests) : [];
+            const fromCt = {};
+            ct.forEach(x => {
+                if(!x.lastDone) return;
+                const k = dayKey(new Date(x.lastDone));
+                const f = fromCt[k] || { tests: 0, questions: 0, correct: 0 };
+                f.tests += 1; f.questions += Math.max(1, (x.correct || 0) + (x.wrong || 0)); f.correct += (x.correct || 0);
+                fromCt[k] = f;
+            });
+            Object.keys(fromCt).forEach(k => { if(!merged[k]) merged[k] = fromCt[k]; });
+
+            const todayKey = dayKey();
+            const keys = Object.keys(merged).filter(k => (merged[k].questions || 0) > 0).sort();
+            const first = keys.length ? new Date(keys[0] + 'T00:00:00') : new Date();
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const startMs = Math.min(first.getTime(), today.getTime() - (days - 1) * 86400000);
+
+            const out = [];
+            let m = 0, missed = 0;
+            for(let t = startMs; t <= today.getTime(); t += 86400000) {
+                const d = new Date(t);
+                const k = dayKey(d);
+                const e = merged[k];
+                const active = !!(e && e.questions > 0);
+                const isToday = k === todayKey;
+                if(active) {
+                    m = Math.min(100, m + Math.min(22, 6 + e.questions * 0.5));
+                    missed = 0;
+                } else if(!isToday && t >= first.getTime()) {
+                    missed += 1;
+                    m = Math.max(0, m - Math.min(14, 5 + 2 * (missed - 1)));
+                }
+                out.push({ key: k, date: d, m: Math.round(m * 10) / 10, active, pending: isToday && !active, q: e ? e.questions : 0, c: e ? e.correct : 0, tests: e ? e.tests : 0 });
+            }
+            return { points: out.slice(-days), all: out, missed };
+        }
+
+        function setGraphRange(n) { graphRange = n; renderProgressGraph(); }
+
+        function renderProgressGraph() {
+            const panel = document.getElementById('trk-panel-graph');
+            if(!panel) return;
+            const { points, all, missed } = computeMomentum(graphRange);
+            const W = 340, H = 190, pl = 28, pr = 10, pt = 12, pb = 24;
+            const iw = W - pl - pr, ih = H - pt - pb;
+            const n = points.length;
+            const X = i => pl + (n === 1 ? iw / 2 : (i * iw) / (n - 1));
+            const Y = v => pt + ih - (v / 100) * ih;
+
+            let grid = '';
+            [0, 25, 50, 75, 100].forEach(v => {
+                grid += `<line x1="${pl}" y1="${Y(v)}" x2="${W - pr}" y2="${Y(v)}" stroke="#334155" stroke-width="0.6" stroke-dasharray="3 3"/><text x="${pl - 5}" y="${Y(v) + 3}" font-size="8" fill="#94a3b8" text-anchor="end">${v}</text>`;
+            });
+            const line = points.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.m).toFixed(1)}`).join(' ');
+            const area = `${line} L${X(n - 1).toFixed(1)},${Y(0)} L${X(0).toFixed(1)},${Y(0)} Z`;
+            let dots = '';
+            points.forEach((p, i) => {
+                const r = n > 45 ? 1.4 : 2.6;
+                if(p.active) dots += `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.m).toFixed(1)}" r="${r}" fill="#10b981"/>`;
+                else if(p.pending) dots += `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.m).toFixed(1)}" r="${r + 0.6}" fill="none" stroke="#fbbf24" stroke-width="1.4"/>`;
+                else if(n <= 45) dots += `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.m).toFixed(1)}" r="${r - 0.6}" fill="#ef4444"/>`;
+            });
+            const fmt = d => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+            const xl = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i)
+                .map(i => `<text x="${X(i).toFixed(1)}" y="${H - 6}" font-size="8" fill="#94a3b8" text-anchor="${i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle')}">${fmt(points[i].date)}</text>`).join('');
+
+            const cur = points[n - 1].m;
+            let streak = 0;
+            for(let i = all.length - 1; i >= 0; i--) {
+                if(all[i].active) streak++;
+                else if(all[i].pending) continue;
+                else break;
+            }
+            const activeDays = points.filter(p => p.active).length;
+            const qSum = points.reduce((a, p) => a + p.q, 0);
+            const cSum = points.reduce((a, p) => a + p.c, 0);
+            const acc = qSum > 0 ? Math.round((cSum / qSum) * 100) : 0;
+            const todayPt = points[n - 1];
+            const nextDrop = Math.min(14, 5 + 2 * missed);
+            let msg;
+            if(all.every(p => !p.active)) msg = 'ഇതുവരെ ടെസ്റ്റ് ഒന്നും രേഖപ്പെടുത്തിയിട്ടില്ല. ഇന്ന് ഒരു ടെസ്റ്റ് ചെയ്ത് ഗ്രാഫ് തുടങ്ങൂ! 🚀';
+            else if(todayPt.active) msg = `ഇന്നത്തെ ടെസ്റ്റ് പൂർത്തിയായി 👏 ഗ്രാഫ് ഉയർന്നു. നാളെയും തുടരൂ!`;
+            else msg = `ഇന്ന് ഇതുവരെ ടെസ്റ്റ് ചെയ്തില്ല. ഇന്ന് ചെയ്തില്ലെങ്കിൽ നാളെ സ്കോർ ഏകദേശം ${nextDrop} പോയിന്റ് കുറയും ⚠️`;
+
+            const chip = (n2, label) => `<button onclick="setGraphRange(${n2})" class="px-3 py-1 rounded-lg text-xs font-bold ${graphRange === n2 ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-700'}">${label}</button>`;
+            const stat = (v, l, c) => `<div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center"><div class="text-lg font-extrabold ${c}">${v}</div><div class="text-[10px] text-slate-400">${l}</div></div>`;
+
+            panel.innerHTML = `
+                <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-base font-bold text-indigo-400">📈 Study Momentum</h2>
+                        <div class="flex space-x-1.5">${chip(7, '7D')}${chip(30, '30D')}${chip(90, '90D')}</div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        ${stat(Math.round(cur), 'സ്കോർ', cur >= 60 ? 'text-emerald-400' : (cur >= 30 ? 'text-amber-400' : 'text-rose-400'))}
+                        ${stat(streak + '🔥', 'Streak', 'text-orange-400')}
+                        ${stat(activeDays + '/' + n, 'ടെസ്റ്റ് ദിവസം', 'text-indigo-300')}
+                        ${stat(acc + '%', 'കൃത്യത', 'text-sky-300')}
+                    </div>
+                    <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Study momentum graph">
+                        <defs><linearGradient id="momGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity="0.55"/><stop offset="100%" stop-color="#6366f1" stop-opacity="0.02"/></linearGradient></defs>
+                        ${grid}
+                        <path d="${area}" fill="url(#momGrad)"/>
+                        <path d="${line}" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+                        ${dots}${xl}
+                    </svg>
+                    <div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-400">
+                        <span><span class="text-emerald-400">●</span> ടെസ്റ്റ് ചെയ്ത ദിവസം</span>
+                        <span><span class="text-rose-400">●</span> ടെസ്റ്റ് ചെയ്യാത്ത ദിവസം</span>
+                        <span><span class="text-amber-400">○</span> ഇന്ന് (ബാക്കി)</span>
+                    </div>
+                    <div class="text-xs text-slate-200 bg-indigo-950/40 border border-indigo-900 rounded-xl p-3">${msg}</div>
+                    <p class="text-[10px] text-slate-500">ടെസ്റ്റ് ചെയ്യുന്ന ദിവസം സ്കോർ ഉയരും (കൂടുതൽ ചോദ്യങ്ങൾ = കൂടുതൽ ഉയർച്ച). ടെസ്റ്റ് ചെയ്യാത്ത ദിവസം താഴും; തുടർച്ചയായി വിട്ടാൽ ഇടിവ് കൂടും. ഇന്ന് കഴിയുന്നതുവരെ പെനാൽറ്റി ഇല്ല.</p>
+                </div>`;
+        }
+
         function switchTrackerTab(t) {
             trackerTab = t;
-            ['topics', 'daily', 'monthly'].forEach(k => {
+            ['graph', 'topics', 'daily', 'monthly'].forEach(k => {
                 const p = document.getElementById('trk-panel-' + k);
                 const b = document.getElementById('trk-btn-' + k);
                 if(p) p.classList.toggle('hidden', k !== t);
@@ -2454,6 +2598,7 @@
                     ? 'px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-indigo-600 text-white shadow'
                     : 'px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700';
             });
+            if(t === 'graph') renderProgressGraph();
             if(t === 'daily') renderCompletedCA('ca_daily', 'trk-panel-daily', 'Daily Current Affairs');
             if(t === 'monthly') renderCompletedCA('ca_monthly', 'trk-panel-monthly', 'Monthly Current Affairs');
         }
@@ -4202,13 +4347,12 @@
 
             let saveBtnContainer = document.getElementById('save-mistakes-container');
             if(wrong > 0 || unattempted > 0) {
-                let defaultSuggestedName = `${activeOriginalTestName || "Mock Test"} (തെറ്റിയവ)`;
+                const revCount = sampleQuestions.filter(q => q.topic === REVISION_CAT && q.subtopic === REVISION_SUB && q.testName === REVISION_TEST).length;
                 saveBtnContainer.innerHTML = `
                     <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl space-y-3">
-                        <label class="block text-xs font-medium text-slate-300">റിവിഷൻ സെറ്റിന്റെ പേര് (മാറ്റി നൽകാം):</label>
-                        <input autocomplete="off" type="text" id="custom-mistake-test-name" value="${defaultSuggestedName}" class="w-full p-2.5 bg-slate-800 border border-slate-700 text-white rounded-xl text-sm">
+                        <p class="text-xs text-slate-300">തെറ്റിയതും വിട്ടുപോയതുമായ ചോദ്യങ്ങൾ പുതിയ ടെസ്റ്റ് ആക്കാതെ ഒറ്റ <b class="text-amber-300">"${REVISION_TEST}"</b>-ലേക്ക് ചേർക്കും${revCount ? ` (ഇപ്പോൾ ${revCount} ചോദ്യങ്ങൾ)` : ''}. ഉള്ളവ ആവർത്തിക്കില്ല.</p>
                         <button onclick="saveMistakesAsNewMockTest()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">
-                            📌 തെറ്റിയ ചോദ്യങ്ങൾ റിവിഷൻ സെറ്റായി സേവ് ചെയ്യുക
+                            📌 റിവിഷൻ ടെസ്റ്റിലേക്ക് ചേർക്കുക
                         </button>
                     </div>
                 `;
@@ -4240,50 +4384,50 @@
             launchMockTest();
         }
 
-        function saveMistakesAsNewMockTest() {
-            let customNameInput = document.getElementById('custom-mistake-test-name');
-            let newTestName = customNameInput ? customNameInput.value.trim() : `${activeOriginalTestName} (തെറ്റിയവ)`;
-            if(!newTestName) newTestName = `${activeOriginalTestName} (തെറ്റിയവ)`;
+        const REVISION_CAT = 'topic_wise';
+        const REVISION_SUB = 'Revision Set';
+        const REVISION_TEST = 'മൈ റിവിഷൻ ടെസ്റ്റ്';
 
+        function saveMistakesAsNewMockTest() {
             let wrongQuestions = [];
             currentTestQuestions.forEach((q, idx) => {
                 const userAns = userAnswers[idx];
-                if(userAns === undefined || userAns !== q.answer) {
-                    wrongQuestions.push(q);
-                }
+                if(userAns === undefined || userAns !== q.answer) wrongQuestions.push(q);
             });
-
             if(wrongQuestions.length === 0) {
                 alert("സേവ് ചെയ്യാൻ തെറ്റിയ ചോദ്യങ്ങൾ ഒന്നും ലഭ്യമല്ല!");
                 return;
             }
 
-            let subName = activeSubtopicName || "Revision Set";
-            let catKey = activeCategoryKey || "topic_wise";
-
+            const qKey = q => String(q.q || q.question || '').trim().toLowerCase();
+            const existing = sampleQuestions.filter(q => q.topic === REVISION_CAT && q.subtopic === REVISION_SUB && q.testName === REVISION_TEST);
+            const have = new Set(existing.map(qKey));
+            let added = 0;
             wrongQuestions.forEach((wq, idx) => {
+                const k = qKey(wq);
+                if(!k || have.has(k)) return;
+                have.add(k);
                 sampleQuestions.push({
-                    ...wq,
-                    id: Date.now() + idx,
-                    topic: catKey,
-                    subtopic: subName,
-                    testName: newTestName
+                    ...JSON.parse(JSON.stringify(wq)),
+                    id: Date.now() + idx + added,
+                    topic: REVISION_CAT,
+                    subtopic: REVISION_SUB,
+                    testName: REVISION_TEST
                 });
+                added++;
             });
 
-            let setObj = { categoryKey: catKey, subtopicName: subName, testName: newTestName };
-            if(!savedMistakeSets.some(s => s.testName === newTestName)) {
-                savedMistakeSets.push(setObj);
+            if(!savedMistakeSets.some(x => x.testName === REVISION_TEST)) {
+                savedMistakeSets.push({ categoryKey: REVISION_CAT, subtopicName: REVISION_SUB, testName: REVISION_TEST });
                 localStorage.setItem('psc_saved_mistake_sets_anoop', JSON.stringify(savedMistakeSets));
             }
-
             localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+            if(db) { cloudSaveAll().catch(e => console.log(e)); }
 
-            if(db) {
-                cloudSaveAll().catch(e => console.log(e));
-            }
-
-            alert(`🎉 "${newTestName}" വിജയകരമായി 'മൈ റിവിഷൻ സെറ്റുകൾ' (Custom Revision)-ൽ സേവ് ചെയ്തു!`);
+            const total = existing.length + added;
+            if(added === 0) alert(`ഈ ചോദ്യങ്ങൾ "${REVISION_TEST}"-ൽ നേരത്തെ തന്നെ ഉണ്ട്. (ആകെ ${total})`);
+            else alert(`🎉 ${added} ചോദ്യങ്ങൾ "${REVISION_TEST}"-ലേക്ക് ചേർത്തു! (ആകെ ${total})`);
+            renderSavedMistakeSets();
         }
 
         function renderSavedMistakeSets() {
@@ -4299,7 +4443,7 @@
             savedMistakeSets.forEach((setInfo) => {
                 container.innerHTML += `
                     <div class="flex items-center justify-between bg-slate-900 border border-slate-700 p-3 rounded-xl">
-                        <span class="text-xs font-medium text-slate-200">📌 ${setInfo.testName}</span>
+                        <span class="text-xs font-medium text-slate-200">📌 ${setInfo.testName} <span class="text-slate-500">(${sampleQuestions.filter(q => q.topic === setInfo.categoryKey && q.subtopic === setInfo.subtopicName && q.testName === setInfo.testName).length})</span></span>
                         <div class="flex space-x-2">
                             <button onclick="startSpecificTest('${setInfo.categoryKey}', '${setInfo.subtopicName}', '${setInfo.testName}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-2.5 py-1 rounded-lg font-medium transition">ചെയ്തു നോക്കൂ</button>
                             <button onclick="deleteMistakeSet('${setInfo.testName}')" class="bg-red-950/80 border border-red-800 text-red-400 hover:bg-red-900 text-xs px-2.5 py-1 rounded-lg font-medium transition">ഡിലീറ്റ്</button>
@@ -4782,6 +4926,7 @@
 
             const correctIdx = practiceShuffledCorrectIdx;
             const correctOptText = practiceShuffledOpts[correctIdx].optText;
+            recordDailyActivity(0, 1, selectedIdx === correctIdx ? 1 : 0, false);
             
             let cleanExplanation = currentPracticeQuestion.explanation || "";
             cleanExplanation = cleanExplanation.replace(/\[span_\d+\]|\(start_span\)|\(end_span\)/g, '');
