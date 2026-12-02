@@ -606,7 +606,7 @@
 
             <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3">
                 <h3 class="text-sm font-bold text-slate-200">💬 Feedback</h3>
-                <textarea id="feedback-text" rows="4" placeholder="നിങ്ങളുടെ അഭിപ്രായം / നിർദ്ദേശം ഇവിടെ എഴുതൂ..." class="w-full p-3 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></textarea>
+                <textarea autocomplete="off" id="feedback-text" rows="4" placeholder="നിങ്ങളുടെ അഭിപ്രായം / നിർദ്ദേശം ഇവിടെ എഴുതൂ..." class="w-full p-3 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></textarea>
                 <button onclick="sendFeedback()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-sm font-bold shadow">Send Feedback</button>
             </div>
 
@@ -615,7 +615,7 @@
                 <p class="text-xs text-slate-400">മോക്ക് ടെസ്റ്റുകൾ, നോട്ടുകൾ, പ്രോഗ്രസ്, ട്രാക്കർ, Todo എന്നിവ ഉൾപ്പെടെ എല്ലാ ഡാറ്റയും ഒരു ഫയലായി ഫോണിൽ സേവ് ചെയ്യാം.</p>
                 <button onclick="downloadBackup()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow">⬇️ ബാക്കപ്പ് ഡൗൺലോഡ് ചെയ്യുക</button>
                 <button onclick="document.getElementById('backup-file-input').click()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-sm font-bold shadow">⬆️ ബാക്കപ്പിൽ നിന്ന് തിരിച്ചെടുക്കുക (Restore)</button>
-                <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden" onchange="restoreBackupFile(this)">
+                <input autocomplete="off" type="file" id="backup-file-input" accept=".json,application/json" class="hidden" onchange="restoreBackupFile(this)">
                 <div id="backup-status" class="text-xs text-emerald-400 min-h-[1rem]"></div>
             </div>
 
@@ -690,18 +690,36 @@
                 <h2 class="text-lg font-bold text-amber-400">🛡️ അഡ്മിൻ കൺട്രോൾ പാനൽ</h2>
                 <p class="text-xs text-slate-400">ആപ്പിലെ കാറ്റഗറികളും ചോദ്യങ്ങളും കൈകാര്യം ചെയ്യാൻ താഴെയുള്ള ഓപ്ഷനുകൾ ഉപയോഗിക്കുക:</p>
                 
-                <!-- Admin Action Buttons Bar -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 pt-2">
-                    <button onclick="switchAdminSubSection('add_cat')" id="admin-btn-add_cat" class="admin-sub-btn p-3 bg-indigo-600 text-white rounded-xl text-xs font-bold transition shadow">Add Main Category</button>
-                    <button onclick="switchAdminSubSection('progress_admin')" id="admin-btn-progress_admin" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">📌 Progress Manager</button>
-                    <button onclick="switchAdminSubSection('pdf_creator')" id="admin-btn-pdf_creator" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Mock Creator</button>
-                    <button onclick="switchAdminSubSection('add_notes')" id="admin-btn-add_notes" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">➕ Add Notes</button>
-                    <button onclick="switchAdminSubSection('add_gemini_notes')" id="admin-btn-add_gemini_notes" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">✨ Add Gemini Notes</button>
-                    <button onclick="switchAdminSubSection('delete_notes')" id="admin-btn-delete_notes" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">🗑️ Delete Notes</button>
-                    <button onclick="switchAdminSubSection('add_more')" id="admin-btn-add_more" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Add More Qns</button>
-                    <button onclick="switchAdminSubSection('delete_mock')" id="admin-btn-delete_mock" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Mock</button>
-                    <button onclick="switchAdminSubSection('reported_qns')" id="admin-btn-reported_qns" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Reported Questions (<span class="rep-count-label">0</span>)</button>
-                    <button onclick="switchAdminSubSection('delete_cat')" id="admin-btn-delete_cat" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Category</button>
+                <!-- Admin Action Buttons Bar (grouped) -->
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-xs font-extrabold text-amber-300 tracking-wide">📝 മോക്ക് ടെസ്റ്റ്</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                        <button onclick="switchAdminSubSection('pdf_creator')" id="admin-btn-pdf_creator" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Mock Creator</button>
+<button onclick="switchAdminSubSection('add_more')" id="admin-btn-add_more" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Add More Qns</button>
+<button onclick="switchAdminSubSection('delete_mock')" id="admin-btn-delete_mock" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Mock</button>
+<button onclick="switchAdminSubSection('reported_qns')" id="admin-btn-reported_qns" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Reported Questions (<span class="rep-count-label">0</span>)</button>
+                    </div>
+                </div>
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-xs font-extrabold text-amber-300 tracking-wide">🗂️ കാറ്റഗറി</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                        <button onclick="switchAdminSubSection('add_cat')" id="admin-btn-add_cat" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Add Main Category</button>
+<button onclick="switchAdminSubSection('delete_cat')" id="admin-btn-delete_cat" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Category</button>
+                    </div>
+                </div>
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-xs font-extrabold text-amber-300 tracking-wide">📚 സ്റ്റഡി നോട്ട്സ്</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                        <button onclick="switchAdminSubSection('add_notes')" id="admin-btn-add_notes" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">➕ Add Notes</button>
+<button onclick="switchAdminSubSection('add_gemini_notes')" id="admin-btn-add_gemini_notes" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">✨ Add Gemini Notes</button>
+<button onclick="switchAdminSubSection('delete_notes')" id="admin-btn-delete_notes" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">🗑️ Delete Notes</button>
+                    </div>
+                </div>
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-xs font-extrabold text-amber-300 tracking-wide">📌 പ്രോഗ്രസ്</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                        <button onclick="switchAdminSubSection('progress_admin')" id="admin-btn-progress_admin" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">📌 Progress Manager</button>
+                    </div>
                 </div>
             </div>
 
@@ -710,17 +728,17 @@
                 <h3 class="text-md font-bold text-emerald-400">➕ പുതിയ മെയിൻ കാറ്റഗറി ചേർക്കുക</h3>
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">കാറ്റഗറി ഐഡി (Key - ഇംഗ്ലീഷിൽ ചെറിയ അക്ഷരത്തിൽ, ഉദാ: science):</label>
-                    <input type="text" id="new-cat-key" placeholder="science" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    <input autocomplete="off" type="text" id="new-cat-key" placeholder="science" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">കാറ്റഗറി പേര് (മലയാളത്തിലോ ഇംഗ്ലീഷിലോ, ഉദാ: ജനറൽ സയൻസ്):</label>
-                    <input type="text" id="new-cat-title" placeholder="ജനറൽ സയൻസ്" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    <input autocomplete="off" type="text" id="new-cat-title" placeholder="ജനറൽ സയൻസ്" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">കാറ്റഗറി ഐക്കൺ (താഴെ നിന്ന് തിരഞ്ഞെടുക്കുക അല്ലെങ്കിൽ ഇഷ്ടമുള്ള ഇമോജി ടൈപ്പ് ചെയ്യുക):</label>
                     <div class="flex items-center space-x-3 mb-2">
                         <div id="new-cat-icon-preview" class="w-12 h-12 shrink-0 rounded-2xl bg-indigo-600 flex items-center justify-center text-2xl shadow-md">📁</div>
-                        <input type="text" id="new-cat-icon-input" maxlength="8" oninput="onCatIconTyped(this.value)" placeholder="😀 ഇവിടെ ടൈപ്പ് ചെയ്യാം" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                        <input autocomplete="off" type="text" id="new-cat-icon-input" maxlength="8" oninput="onCatIconTyped(this.value)" placeholder="😀 ഇവിടെ ടൈപ്പ് ചെയ്യാം" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                     </div>
                     <div id="new-cat-icon-grid" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto custom-scrollbar bg-slate-900 border border-slate-700 rounded-xl p-2"></div>
                 </div>
@@ -745,11 +763,11 @@
                     <h4 class="text-sm font-bold text-emerald-400">പുതിയ ടോപ്പിക്കും സബ് ടോപ്പിക്കും ചേർക്കുക</h4>
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">മെയിൻ ടോപിക്കിന്റെ പേര്:</label>
-                        <input type="text" id="prog-admin-main-topic" placeholder="ഉദാഹരണത്തിന്: ഇന്ത്യൻ ഭരണഘടന" class="w-full p-2.5 bg-slate-800 border border-slate-700 text-white rounded-xl text-sm">
+                        <input autocomplete="off" type="text" id="prog-admin-main-topic" placeholder="ഉദാഹരണത്തിന്: ഇന്ത്യൻ ഭരണഘടന" class="w-full p-2.5 bg-slate-800 border border-slate-700 text-white rounded-xl text-sm">
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-300 mb-1">സബ് ടോപിക്കിന്റെ പേര്:</label>
-                        <input type="text" id="prog-admin-sub-topic" placeholder="ഉദാഹരണത്തിന്: മൗലിക അവകാശങ്ങൾ" class="w-full p-2.5 bg-slate-800 border border-slate-700 text-white rounded-xl text-sm">
+                        <input autocomplete="off" type="text" id="prog-admin-sub-topic" placeholder="ഉദാഹരണത്തിന്: മൗലിക അവകാശങ്ങൾ" class="w-full p-2.5 bg-slate-800 border border-slate-700 text-white rounded-xl text-sm">
                     </div>
                     <button onclick="adminAddTrackerTopic()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold transition">
                         ടോപ്പിക് ആഡ് ചെയ്യുക
@@ -775,15 +793,15 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">സബ് ടോപ്പിക്കിന്റെ പേര്:</label>
-                    <input type="text" id="pdf-subtopic" placeholder="ഉദാഹരണത്തിന്: ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    <input autocomplete="off" type="text" id="pdf-subtopic" placeholder="ഉദാഹരണത്തിന്: ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">മോക്ക് ടെസ്റ്റിന്റെ പേര്:</label>
-                    <input type="text" id="pdf-testname" placeholder="ഉദാഹരണത്തിന്: ഭരണഘടന ആഴത്തിലറിയാം" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    <input autocomplete="off" type="text" id="pdf-testname" placeholder="ഉദാഹരണത്തിന്: ഭരണഘടന ആഴത്തിലറിയാം" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">JSON ചോദ്യങ്ങൾ ഇവിടെ പേസ്റ്റ് ചെയ്യുക:</label>
-                    <textarea id="gemini-json-input" rows="8" placeholder="[ { 'question': '...', 'options': [...], 'answer': 0, 'explanation': '...' } ]" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                    <textarea autocomplete="off" id="gemini-json-input" rows="8" placeholder="[ { 'question': '...', 'options': [...], 'answer': 0, 'explanation': '...' } ]" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
                 </div>
                 <button onclick="savePastedGeminiMockTest()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-medium shadow transition">
                     മോക്ക് ടെസ്റ്റ് സേവ് ചെയ്യുക
@@ -811,7 +829,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">നോട്ട്സ് ഇവിടെ പേസ്റ്റ് ചെയ്യുക (ടേബിളുകൾ ഉൾപ്പെടെ നേരിട്ട് നൽകാം):</label>
-                    <textarea id="notes-admin-text-input" rows="8" placeholder="ടേബിളുകളും നോട്ടുകളും ഇവിടെ പേസ്റ്റ് ചെയ്യുക..." class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                    <textarea autocomplete="off" id="notes-admin-text-input" rows="8" placeholder="ടേബിളുകളും നോട്ടുകളും ഇവിടെ പേസ്റ്റ് ചെയ്യുക..." class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
                 </div>
                 <button onclick="saveAdminTargetedNotes()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-medium shadow transition">
                     നോട്ട്സ് അപ്ഡേറ്റ് ചെയ്യുക
@@ -823,15 +841,15 @@
                 <h3 class="text-md font-bold text-amber-400">✨ Add Gemini Notes (ജെമിനി നോട്ടുകൾ ചേർക്കുക)</h3>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">Topic (സബ് ടോപ്പിക്):</label>
-                    <input type="text" id="gemini-notes-topic" placeholder="ഉദാഹരണത്തിന്: ഇന്ത്യൻ ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    <input autocomplete="off" type="text" id="gemini-notes-topic" placeholder="ഉദാഹരണത്തിന്: ഇന്ത്യൻ ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">Sub Topic (ടെസ്റ്റ് നെയിം):</label>
-                    <input type="text" id="gemini-notes-subtopic" placeholder="ഉദാഹരണത്തിന്: മൗലിക അവകാശങ്ങൾ" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    <input autocomplete="off" type="text" id="gemini-notes-subtopic" placeholder="ഉദാഹരണത്തിന്: മൗലിക അവകാശങ്ങൾ" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">Notes Textarea (ടേബിളുകളും മാർക്ക് ഡൗൺ നോട്ടുകളും പേസ്റ്റ് ചെയ്യുക):</label>
-                    <textarea id="gemini-notes-textarea" rows="8" placeholder="| ടേബിൾ ഹെഡർ 1 | ടേബിൾ ഹെഡർ 2 |&#10;|---|---|&#10;| ഡാറ്റ 1 | ഡാറ്റ 2 |&#10;&#10;**പ്രധാനപ്പെട്ട പോയിന്റുകൾ:**&#10;* ഇവിടെ നോട്ടുകൾ എഴുതുക..." class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                    <textarea autocomplete="off" id="gemini-notes-textarea" rows="8" placeholder="| ടേബിൾ ഹെഡർ 1 | ടേബിൾ ഹെഡർ 2 |&#10;|---|---|&#10;| ഡാറ്റ 1 | ഡാറ്റ 2 |&#10;&#10;**പ്രധാനപ്പെട്ട പോയിന്റുകൾ:**&#10;* ഇവിടെ നോട്ടുകൾ എഴുതുക..." class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
                 </div>
                 <button onclick="saveGeminiNotes()" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-3 rounded-xl font-bold shadow transition">
                     Gemini Notes സേവ് ചെയ്യുക
@@ -871,7 +889,7 @@
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">പുതിയ ചോദ്യങ്ങൾ ഇവിടെ പേസ്റ്റ് ചെയ്യുക:</label>
-                    <textarea id="add-more-json-input" rows="8" placeholder="[ { 'question': '...', 'options': [...], 'answer': 0, 'explanation': '...' } ]" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                    <textarea autocomplete="off" id="add-more-json-input" rows="8" placeholder="[ { 'question': '...', 'options': [...], 'answer': 0, 'explanation': '...' } ]" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
                 </div>
                 <button onclick="appendMoreQuestionsToTest()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-medium shadow transition">
                     ചോദ്യങ്ങൾ കൂട്ടിച്ചേർക്കുക
@@ -1047,17 +1065,17 @@
                     <p class="text-xs text-slate-400">പൂർത്തിയാക്കിയാൽ ടിക്ക് ചെയ്യുക — പ്രോഗ്രസ് ട്രാക്കറിലും അത് തനിയെ കമ്പ്ലീറ്റ് ആകും.</p>
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1">മെയിൻ ടോപ്പിക് (ഓപ്ഷണൽ)</label>
-                        <input type="text" id="todo-main" list="todo-main-list" oninput="todoRefreshSubList()" placeholder="ഉദാ: ഇന്ത്യൻ ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                        <input autocomplete="off" type="text" id="todo-main" list="todo-main-list" oninput="todoRefreshSubList()" placeholder="ഉദാ: ഇന്ത്യൻ ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                         <datalist id="todo-main-list"></datalist>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1">സബ് ടോപ്പിക് / പഠിക്കേണ്ട വിഷയം</label>
-                        <input type="text" id="todo-sub" list="todo-sub-list" onkeydown="if(event.key==='Enter'){addTodo();}" placeholder="ഉദാ: മൗലിക അവകാശങ്ങൾ" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                        <input autocomplete="off" type="text" id="todo-sub" list="todo-sub-list" onkeydown="if(event.key==='Enter'){addTodo();}" placeholder="ഉദാ: മൗലിക അവകാശങ്ങൾ" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                         <datalist id="todo-sub-list"></datalist>
                     </div>
                     <div>
                         <label class="block text-xs font-medium text-slate-400 mb-1">തീയതി</label>
-                        <input type="date" id="todo-date" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                        <input autocomplete="off" type="date" id="todo-date" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                     </div>
                     <button onclick="addTodo()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">➕ Todo ചേർക്കുക</button>
                     <div id="todo-status" class="text-xs text-emerald-400 min-h-[1rem]"></div>
@@ -1206,7 +1224,7 @@
         <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl max-w-sm w-full space-y-4 shadow-2xl text-center">
             <h3 class="font-bold text-amber-400 text-lg">🔒 അഡ്മിൻ സുരക്ഷാ പരിശോധന</h3>
             <p class="text-xs text-slate-300">അഡ്മിൻ പാനലിലേക്ക് പ്രവേശിക്കാൻ 4-ഡിജിറ്റ് പിൻ നമ്പർ നൽകുക:</p>
-            <input type="password" id="admin-pin-input" maxlength="4" placeholder="••••" class="w-full text-center tracking-widest text-xl p-3 bg-slate-900 border border-slate-700 text-white rounded-xl">
+            <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" name="pin-no-save" id="admin-pin-input" maxlength="4" placeholder="••••" style="-webkit-text-security:disc;text-security:disc;" class="w-full text-center tracking-widest text-xl p-3 bg-slate-900 border border-slate-700 text-white rounded-xl">
             <div class="flex space-x-2 pt-2">
                 <button onclick="verifyAdminPin()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold transition">തുറക്കുക</button>
                 <button onclick="closeAdminPinModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-xs font-medium transition">ക്ലോസ്</button>
@@ -1238,7 +1256,7 @@
         <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl">
             <h3 class="font-bold text-rose-400">🚩 ചോദ്യം റിപ്പോർട്ട് ചെയ്യുക</h3>
             <p class="text-xs text-slate-300">ഈ ചോദ്യത്തിലെ പ്രശ്നം എന്താണെന്ന് താഴെ കമന്റായി എഴുതുക:</p>
-            <textarea id="report-comment-input" rows="4" placeholder="ഉദാഹരണത്തിന്: ഓപ്ഷൻ തെറ്റാണ് / ഉത്തരം മാറിക്കിടക്കുന്നു..." class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+            <textarea autocomplete="off" id="report-comment-input" rows="4" placeholder="ഉദാഹരണത്തിന്: ഓപ്ഷൻ തെറ്റാണ് / ഉത്തരം മാറിക്കിടക്കുന്നു..." class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
             <div class="flex space-x-2">
                 <button onclick="submitQuestionReport()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl text-sm font-medium">സബ്മിറ്റ് ചെയ്യുക</button>
                 <button onclick="closeReportModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-sm font-medium">ക്ലോസ്</button>
@@ -1253,32 +1271,32 @@
             
             <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1">ചോദ്യം (Question):</label>
-                <textarea id="edit-q-text" rows="3" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                <textarea autocomplete="off" id="edit-q-text" rows="3" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
                 <div id="edit-q-extras" class="text-xs"></div>
             </div>
 
             <div class="space-y-2">
                 <label class="block text-xs font-medium text-slate-300">ഓപ്ഷനുകൾ (Options):</label>
-                <input type="text" id="edit-opt-0" placeholder="Option 1" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
-                <input type="text" id="edit-opt-1" placeholder="Option 2" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
-                <input type="text" id="edit-opt-2" placeholder="Option 3" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
-                <input type="text" id="edit-opt-3" placeholder="Option 4" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
+                <input autocomplete="off" type="text" id="edit-opt-0" placeholder="Option 1" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
+                <input autocomplete="off" type="text" id="edit-opt-1" placeholder="Option 2" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
+                <input autocomplete="off" type="text" id="edit-opt-2" placeholder="Option 3" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
+                <input autocomplete="off" type="text" id="edit-opt-3" placeholder="Option 4" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-medium text-slate-300 mb-1">ശരിയായ ഉത്തരം (Index 0-3):</label>
-                    <input type="number" id="edit-ans-index" min="0" max="3" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
+                    <input autocomplete="off" type="number" id="edit-ans-index" min="0" max="3" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
                 </div>
             </div>
 
             <div>
                 <label class="block text-xs font-medium text-slate-300 mb-1">വിശദീകരണം (Explanation):</label>
-                <textarea id="edit-explanation" rows="2" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-xs custom-scrollbar"></textarea>
+                <textarea autocomplete="off" id="edit-explanation" rows="2" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-xs custom-scrollbar"></textarea>
             </div>
 
-            <input type="hidden" id="edit-target-question-id">
-            <input type="hidden" id="edit-target-report-id">
+            <input autocomplete="off" type="hidden" id="edit-target-question-id">
+            <input autocomplete="off" type="hidden" id="edit-target-report-id">
 
             <div class="flex space-x-2 pt-2">
                 <button onclick="saveEditedQuestion()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold transition">അപ്ഡേറ്റ് സേവ് ചെയ്യുക</button>
@@ -1748,7 +1766,7 @@
                 renderDeleteNotesList();
                 renderAdminReports();
                 renderAdminTrackerChecklist();
-                switchAdminSubSection('add_cat');
+                closeAllAdminSub();
             } else {
                 alert("❌ തെറ്റായ പിൻ നമ്പർ! വീണ്ടും ശ്രമിക്കുക.");
                 document.getElementById('admin-pin-input').value = '';
@@ -1759,7 +1777,16 @@
             document.getElementById('admin-pin-modal').classList.add('hidden');
         }
 
+        function closeAllAdminSub() {
+            document.querySelectorAll('.admin-sub-section').forEach(sec => sec.classList.add('hidden'));
+            document.querySelectorAll('.admin-sub-btn').forEach(btn => {
+                btn.className = "admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition";
+            });
+        }
+
         function switchAdminSubSection(subId) {
+            const openSec = document.getElementById(`admin-sub-${subId}`);
+            if(openSec && !openSec.classList.contains('hidden')) { closeAllAdminSub(); return; }
             document.querySelectorAll('.admin-sub-section').forEach(sec => sec.classList.add('hidden'));
             document.querySelectorAll('.admin-sub-btn').forEach(btn => {
                 btn.className = "admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition";
@@ -1786,7 +1813,10 @@
                 renderAdminTrackerChecklist();
             } else if(subId === 'add_more') {
                 populateCategoryDropdowns();
+            } else if(subId === 'reported_qns') {
+                renderAdminReports();
             }
+            if(targetSec) setTimeout(() => { try { targetSec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e) {} }, 60);
         }
 
         // Admin Progress Manager Functions
@@ -1838,7 +1868,7 @@
                             <div class="flex items-center space-x-3">
                                 <label class="flex items-center space-x-1.5 cursor-pointer">
                                     <span class="text-[10px] ${subItem.completed ? 'text-emerald-400 font-bold' : 'text-slate-400'}">${subItem.completed ? 'Completed' : 'Pending'}</span>
-                                    <input type="checkbox" ${subItem.completed ? 'checked' : ''} onchange="toggleSubtopicCompletion(${mIdx}, ${sIdx}, this.checked)" class="rounded bg-slate-900 border-slate-700 text-emerald-600 focus:ring-emerald-500 w-4 h-4">
+                                    <input autocomplete="off" type="checkbox" ${subItem.completed ? 'checked' : ''} onchange="toggleSubtopicCompletion(${mIdx}, ${sIdx}, this.checked)" class="rounded bg-slate-900 border-slate-700 text-emerald-600 focus:ring-emerald-500 w-4 h-4">
                                 </label>
                                 <button onclick="deleteTrackerSubtopic(${mIdx}, ${sIdx})" class="bg-red-950/80 border border-red-800 text-red-400 hover:bg-red-900 px-2 py-1 rounded font-medium transition text-[10px]">ഡിലീറ്റ്</button>
                             </div>
@@ -2372,7 +2402,7 @@
                 const done = items.filter(i => i.done).length;
                 const rows = items.map(t => `
                     <div class="flex items-center gap-3 bg-slate-900 border border-slate-800 p-3 rounded-xl">
-                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}', this.checked)" class="w-5 h-5 accent-emerald-500 cursor-pointer shrink-0">
+                        <input autocomplete="off" type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo('${t.id}', this.checked)" class="w-5 h-5 accent-emerald-500 cursor-pointer shrink-0">
                         <div class="flex-1 min-w-0">
                             <div class="text-sm font-medium ${t.done ? 'line-through text-slate-500' : 'text-slate-300'} break-words">${todoEsc(t.sub)}</div>
                             ${t.main ? `<div class="text-[10px] text-slate-500 break-words">📂 ${todoEsc(t.main)}</div>` : ''}
@@ -3020,7 +3050,7 @@
                                 hasNotes = true;
                                 container.innerHTML += `
                                     <label class="flex items-center space-x-3 bg-slate-900 border border-slate-700 p-3 rounded-xl cursor-pointer hover:bg-slate-800 transition">
-                                        <input type="checkbox" name="delete_note_checkbox" value="${noteKey}" class="rounded bg-slate-800 border-slate-700 text-red-600 focus:ring-red-500 w-4 h-4">
+                                        <input autocomplete="off" type="checkbox" name="delete_note_checkbox" value="${noteKey}" class="rounded bg-slate-800 border-slate-700 text-red-600 focus:ring-red-500 w-4 h-4">
                                         <div>
                                             <div class="text-xs text-indigo-400 font-semibold">${cat.title} > ${sub.name}</div>
                                             <div class="text-sm font-medium text-white">${testName}</div>
@@ -3485,7 +3515,7 @@
                         let uniqueKey = `${catKey}|${sub.name}|${testName}`;
                         container.innerHTML += `
                             <label class="flex items-center space-x-3 bg-slate-900 border border-slate-700 p-3 rounded-xl cursor-pointer hover:bg-slate-800 transition">
-                                <input type="checkbox" name="delete_mock_checkbox" value="${uniqueKey}" class="rounded bg-slate-800 border-slate-700 text-red-600 focus:ring-red-500 w-4 h-4">
+                                <input autocomplete="off" type="checkbox" name="delete_mock_checkbox" value="${uniqueKey}" class="rounded bg-slate-800 border-slate-700 text-red-600 focus:ring-red-500 w-4 h-4">
                                 <div>
                                     <div class="text-xs text-indigo-400 font-semibold">${cat.title} > ${sub.name}</div>
                                     <div class="text-sm font-medium text-white">${testName}</div>
@@ -3641,8 +3671,14 @@
             });
         }
 
+        function removeReportsLike(reportId) {
+            const base = reportedQuestionsList.find(r => r.reportId === reportId);
+            if(!base) return;
+            reportedQuestionsList = reportedQuestionsList.filter(r => !(r.reportId === reportId ||
+                (r.questionText === base.questionText && (r.testName || '') === (base.testName || '') && (r.subtopic || '') === (base.subtopic || ''))));
+        }
         async function noActionNeeded(reportId) {
-            reportedQuestionsList = reportedQuestionsList.filter(r => r.reportId !== reportId);
+            removeReportsLike(reportId);
             localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
 
             if(db) {
@@ -3703,7 +3739,7 @@
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
             }
 
-            reportedQuestionsList = reportedQuestionsList.filter(r => r.reportId !== rId);
+            removeReportsLike(rId);
             localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
 
             if(db) {
@@ -3723,7 +3759,8 @@
             sampleQuestions = sampleQuestions.filter(q => q.id !== questionId);
             localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
 
-            reportedQuestionsList = reportedQuestionsList.filter(r => r.reportId !== reportId);
+            removeReportsLike(reportId);
+            if(questionId) reportedQuestionsList = reportedQuestionsList.filter(r => r.questionId !== questionId);
             localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
 
             if(db) {
@@ -3754,7 +3791,7 @@
                         let val = `${catKey}|${sub.name}|${test}`;
                         testsListHtml += `
                             <label class="flex items-center space-x-2 py-1.5 px-3 hover:bg-slate-800 rounded cursor-pointer text-xs text-slate-300">
-                                <input type="checkbox" name="revision_test_checkbox" value="${val}" data-cat="${catKey}" class="cat-checkbox-${catKey} rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-indigo-500">
+                                <input autocomplete="off" type="checkbox" name="revision_test_checkbox" value="${val}" data-cat="${catKey}" class="cat-checkbox-${catKey} rounded bg-slate-800 border-slate-700 text-indigo-600 focus:ring-indigo-500">
                                 <span class="font-medium">${sub.name} > ${test}</span>
                             </label>
                         `;
@@ -3769,7 +3806,7 @@
                                 <span id="icon-${accordionId}" class="text-xs">▼</span>
                             </button>
                             <label class="ml-3 flex items-center space-x-1.5 cursor-pointer text-xs text-emerald-400 font-medium bg-emerald-950/60 border border-emerald-800/60 px-2 py-1 rounded">
-                                <input type="checkbox" onchange="toggleCategorySelectAll('${catKey}', this)" class="rounded bg-slate-900 border-slate-700 text-emerald-600 focus:ring-emerald-500">
+                                <input autocomplete="off" type="checkbox" onchange="toggleCategorySelectAll('${catKey}', this)" class="rounded bg-slate-900 border-slate-700 text-emerald-600 focus:ring-emerald-500">
                                 <span>Select All</span>
                             </label>
                         </div>
@@ -4099,7 +4136,7 @@
                 const isSelected = userAnswers[currentIndex] === idx;
                 optsBox.innerHTML += `
                     <label class="block p-3.5 border rounded-xl cursor-pointer transition ${isSelected ? 'border-indigo-500 bg-indigo-950/60 text-white font-medium' : 'border-slate-700 bg-slate-900/50 text-slate-300 hover:bg-slate-700'}">
-                        <input type="radio" name="q_option" value="${idx}" ${isSelected ? 'checked' : ''} onclick="selectOption(${idx})" class="mr-2.5">
+                        <input autocomplete="off" type="radio" name="q_option" value="${idx}" ${isSelected ? 'checked' : ''} onclick="selectOption(${idx})" class="mr-2.5">
                         ${opt}
                     </label>
                 `;
@@ -4169,7 +4206,7 @@
                 saveBtnContainer.innerHTML = `
                     <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl space-y-3">
                         <label class="block text-xs font-medium text-slate-300">റിവിഷൻ സെറ്റിന്റെ പേര് (മാറ്റി നൽകാം):</label>
-                        <input type="text" id="custom-mistake-test-name" value="${defaultSuggestedName}" class="w-full p-2.5 bg-slate-800 border border-slate-700 text-white rounded-xl text-sm">
+                        <input autocomplete="off" type="text" id="custom-mistake-test-name" value="${defaultSuggestedName}" class="w-full p-2.5 bg-slate-800 border border-slate-700 text-white rounded-xl text-sm">
                         <button onclick="saveMistakesAsNewMockTest()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">
                             📌 തെറ്റിയ ചോദ്യങ്ങൾ റിവിഷൻ സെറ്റായി സേവ് ചെയ്യുക
                         </button>
@@ -4601,7 +4638,7 @@
                     if(c === 0) return;
                     rows += `
                         <div class="flex items-center space-x-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5">
-                            <input type="checkbox" class="psel-chk w-4 h-4 accent-emerald-500" data-ci="${ci}" data-si="${si}" onchange="updatePracticeSelCount()">
+                            <input autocomplete="off" type="checkbox" class="psel-chk w-4 h-4 accent-emerald-500" data-ci="${ci}" data-si="${si}" onchange="updatePracticeSelCount()">
                             <span class="flex-1 text-slate-200 text-sm">${practiceEsc(sub.name)} <span class="text-xs text-slate-400">(${c})</span></span>
                             <button onclick="startPracticeSub(${ci}, ${si})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap">Practice</button>
                         </div>`;
