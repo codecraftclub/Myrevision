@@ -961,6 +961,7 @@
 
                     <!-- Resume box (പാതിവഴിയിൽ നിർത്തിയ പ്രാക്ടീസ്) -->
                     <div id="practice-resume-box" class="hidden bg-slate-900 border border-amber-500 rounded-2xl p-4 space-y-3"></div>
+                    <div id="practice-resume-box-other" class="hidden bg-slate-900 border border-sky-500 rounded-2xl p-4 space-y-3"></div>
 
                     <div class="space-y-3">
                         <button onclick="openPracticeSelection()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-emerald-500 rounded-2xl p-4 transition shadow-md">
@@ -983,6 +984,19 @@
                                 <span class="text-slate-400 text-lg">›</span>
                             </div>
                         </button>
+                        <div>
+                            <button onclick="startPracticeMistakes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-rose-500 rounded-2xl p-4 transition shadow-md">
+                                <div class="flex items-center space-x-3">
+                                    <span class="text-3xl">❌</span>
+                                    <div class="flex-1">
+                                        <div class="font-bold text-white text-base">തെറ്റിയ ചോദ്യങ്ങൾ <span id="practice-wrong-count" class="text-rose-400">(0)</span></div>
+                                        <div class="text-xs text-slate-400 mt-0.5">പ്രാക്ടീസിനിടെ തെറ്റിച്ച ചോദ്യങ്ങൾ മാത്രം. ശരിയാക്കിയാൽ ലിസ്റ്റിൽ നിന്ന് പോകും</div>
+                                    </div>
+                                    <span class="text-slate-400 text-lg">›</span>
+                                </div>
+                            </button>
+                            <div class="text-right pt-1"><button onclick="clearPracticeWrong()" class="text-[11px] text-slate-500 underline">ലിസ്റ്റ് ക്ലിയർ ചെയ്യുക</button></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -4568,8 +4582,12 @@
         }
 
         // ===================== PRACTICE ZONE (Selection / Practice All / Pause & Resume) =====================
-        const PRACTICE_PROGRESS_LS_KEY = 'psc_practice_progress_anoop';
-        let practiceMeta = { persist: false, origin: 'other', mode: '', label: '', total: 0 };
+        const PRACTICE_PROGRESS_LS_KEY = 'psc_practice_progress_anoop';          // മെയിൻ സെറ്റ് (Practice All)
+        const PRACTICE_OTHER_LS_KEY = 'psc_practice_progress_other_anoop';       // മറ്റ് സെറ്റുകൾ (Selection / തെറ്റിയവ)
+        let practiceMeta = { persist: false, origin: 'other', mode: '', label: '', total: 0, slot: 'main' };
+        const practiceSlotKey = slot => slot === 'other' ? PRACTICE_OTHER_LS_KEY : PRACTICE_PROGRESS_LS_KEY;
+        const practiceSlotDoc = slot => getPracticeDocId() + (slot === 'other' ? '_other' : '');
+        const practiceSlotFor = mode => mode === 'all' ? 'main' : 'other';
         let practiceNextTimer = null;
         let practiceCloudTimer = null;
         let practiceCurrentDone = false;
@@ -4594,9 +4612,9 @@
         }
 
         // ---- saved progress (localStorage + Firebase) ----
-        function readPracticeProgress() {
+        function readPracticeProgress(slot) {
             try {
-                const s = JSON.parse(localStorage.getItem(PRACTICE_PROGRESS_LS_KEY) || 'null');
+                const s = JSON.parse(localStorage.getItem(practiceSlotKey(slot || 'main')) || 'null');
                 if(s && !s.cleared && Array.isArray(s.queueIds) && s.queueIds.length > 0) return s;
             } catch(e) {}
             return null;
@@ -4615,9 +4633,10 @@
                 learned: Array.from(practiceLearnedMaster)
             };
         }
-        function writePracticeProgress(state, immediateCloud) {
+        function writePracticeProgress(state, immediateCloud, slot) {
+            slot = slot || practiceMeta.slot || 'main';
             state.savedAt = Date.now();
-            try { localStorage.setItem(PRACTICE_PROGRESS_LS_KEY, JSON.stringify(state)); } catch(e) {}
+            try { localStorage.setItem(practiceSlotKey(slot), JSON.stringify(state)); } catch(e) {}
             clearTimeout(practiceCloudTimer);
             if(immediateCloud) pushPracticeProgressToCloud();
             else practiceCloudTimer = setTimeout(pushPracticeProgressToCloud, 2500);
@@ -4628,33 +4647,38 @@
             if(st.queueIds.length === 0) { clearPracticeProgress(); return; }
             writePracticeProgress(st, !!immediate);
         }
-        function clearPracticeProgress() {
-            writePracticeProgress({ v: 1, cleared: true }, true);
+        function clearPracticeProgress(slot) {
+            writePracticeProgress({ v: 1, cleared: true }, true, slot || practiceMeta.slot || 'main');
         }
         async function pushPracticeProgressToCloud() {
             clearTimeout(practiceCloudTimer);
             try {
                 if(typeof db === 'undefined' || !db) return;
-                const raw = localStorage.getItem(PRACTICE_PROGRESS_LS_KEY);
-                if(!raw) return;
-                await db.collection("app_data").doc(getPracticeDocId()).set(JSON.parse(raw));
+                for(const slot of ['main', 'other']) {
+                    const raw = localStorage.getItem(practiceSlotKey(slot));
+                    if(!raw) continue;
+                    await db.collection("app_data").doc(practiceSlotDoc(slot)).set(JSON.parse(raw));
+                }
             } catch(e) { console.log("Practice progress cloud save error:", e); }
         }
         async function loadPracticeProgressFromCloud() {
             try {
                 if(typeof db === 'undefined' || !db) return;
-                const snap = await db.collection("app_data").doc(getPracticeDocId()).get();
-                let local = null;
-                try { local = JSON.parse(localStorage.getItem(PRACTICE_PROGRESS_LS_KEY) || 'null'); } catch(e) {}
-                if(snap.exists) {
-                    const cloud = snap.data();
-                    if(!local || (cloud.savedAt || 0) > (local.savedAt || 0)) {
-                        if(!practiceMeta.persist) localStorage.setItem(PRACTICE_PROGRESS_LS_KEY, JSON.stringify(cloud));
-                    } else if((local.savedAt || 0) > (cloud.savedAt || 0)) {
+                for(const slot of ['main', 'other']) {
+                    const snap = await db.collection("app_data").doc(practiceSlotDoc(slot)).get();
+                    let local = null;
+                    try { local = JSON.parse(localStorage.getItem(practiceSlotKey(slot)) || 'null'); } catch(e) {}
+                    const running = practiceMeta.persist && (practiceMeta.slot || 'main') === slot;
+                    if(snap.exists) {
+                        const cloud = snap.data();
+                        if(!local || (cloud.savedAt || 0) > (local.savedAt || 0)) {
+                            if(!running) localStorage.setItem(practiceSlotKey(slot), JSON.stringify(cloud));
+                        } else if((local.savedAt || 0) > (cloud.savedAt || 0)) {
+                            pushPracticeProgressToCloud();
+                        }
+                    } else if(local) {
                         pushPracticeProgressToCloud();
                     }
-                } else if(local) {
-                    pushPracticeProgressToCloud();
                 }
                 const landing = document.getElementById('practice-landing');
                 const sec = document.getElementById('section-practice');
@@ -4670,7 +4694,7 @@
 
         // ---- landing ----
         function initPracticeZone() {
-            if(sampleQuestions.length === 0 && !readPracticeProgress()) {
+            if(sampleQuestions.length === 0 && !readPracticeProgress('main') && !readPracticeProgress('other')) {
                 alert("പ്രാക്ടീസ് ചെയ്യാൻ ചോദ്യങ്ങൾ ഒന്നുമില്ല. ആദ്യം പുതിയ മോക്ക് ടെസ്റ്റുകൾ ആഡ് ചെയ്യുക!");
                 switchTab('dashboard');
                 return;
@@ -4681,29 +4705,38 @@
             renderPracticeLanding();
         }
 
-        function renderPracticeLanding() {
-            const cnt = document.getElementById('practice-all-count');
-            if(cnt) cnt.innerText = `(${sampleQuestions.length} ചോദ്യങ്ങൾ)`;
-            const box = document.getElementById('practice-resume-box');
-            if(!box) return;
-            const st = readPracticeProgress();
-            if(!st) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        function practiceResumeHtml(st, slot) {
             const remaining = st.queueIds.length;
             const learned = (st.learned || []).length;
-            box.classList.remove('hidden');
-            box.innerHTML = `
+            const isMain = slot === 'main';
+            return `
                 <div class="flex items-center space-x-2">
                     <span class="text-xl">⏸</span>
-                    <div class="font-bold text-amber-400 text-sm">പാതിവഴിയിൽ നിർത്തിയ പ്രാക്ടീസ്</div>
+                    <div class="font-bold ${isMain ? 'text-amber-400' : 'text-sky-400'} text-sm">${isMain ? 'മെയിൻ പ്രാക്ടീസ് സെറ്റ് (Pause ചെയ്തത്)' : 'നിർത്തിവച്ച മറ്റൊരു സെറ്റ്'}</div>
                 </div>
                 <div class="text-xs text-slate-300 leading-relaxed">
                     <div class="font-medium text-white">${practiceEsc(st.label || 'Practice')}</div>
                     ബാക്കി: <b>${remaining}</b> ചോദ്യങ്ങൾ${st.total ? ' (ആകെ ' + st.total + ')' : ''} • പഠിച്ചത്: <b>${learned}</b>
                 </div>
                 <div class="flex space-x-2">
-                    <button onclick="resumePractice()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">▶ Resume</button>
-                    <button onclick="discardSavedPractice()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl text-xs font-medium transition">🗑 Discard</button>
+                    <button onclick="resumePractice('${slot}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">▶ Resume</button>
+                    <button onclick="discardSavedPractice('${slot}')" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl text-xs font-medium transition">🗑 Discard</button>
                 </div>`;
+        }
+
+        function renderPracticeLanding() {
+            const cnt = document.getElementById('practice-all-count');
+            if(cnt) cnt.innerText = `(${sampleQuestions.length} ചോദ്യങ്ങൾ)`;
+            const wc = document.getElementById('practice-wrong-count');
+            if(wc) wc.innerText = `(${getPracticeWrongQuestions().length})`;
+            [['main', 'practice-resume-box'], ['other', 'practice-resume-box-other']].forEach(([slot, id]) => {
+                const box = document.getElementById(id);
+                if(!box) return;
+                const st = readPracticeProgress(slot);
+                if(!st) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+                box.classList.remove('hidden');
+                box.innerHTML = practiceResumeHtml(st, slot);
+            });
         }
 
         function backToPracticeLanding() {
@@ -4711,21 +4744,23 @@
             renderPracticeLanding();
         }
 
-        function discardSavedPractice() {
+        function discardSavedPractice(slot) {
+            slot = slot || 'main';
             if(!confirm('സേവ് ചെയ്ത പ്രാക്ടീസ് പുരോഗതി ഒഴിവാക്കണോ?')) return;
-            clearPracticeProgress();
+            clearPracticeProgress(slot);
             renderPracticeLanding();
         }
 
-        function resumePractice() {
-            const st = readPracticeProgress();
+        function resumePractice(slot) {
+            slot = slot || 'main';
+            const st = readPracticeProgress(slot);
             if(!st) { renderPracticeLanding(); return; }
             const pool = practicePoolMap();
             if(pool.size === 0) { alert('ചോദ്യങ്ങൾ ലോഡ് ആകുന്നു. ഇന്റർനെറ്റ് പരിശോധിച്ച് അല്പസമയത്തിനു ശേഷം വീണ്ടും ശ്രമിക്കുക.'); return; }
             const qs = st.queueIds.map(id => pool.get(String(id))).filter(Boolean);
             if(qs.length === 0) {
                 alert('സേവ് ചെയ്ത ചോദ്യങ്ങൾ ഇപ്പോൾ ലഭ്യമല്ല. പുതിയ പ്രാക്ടീസ് തുടങ്ങാം.');
-                clearPracticeProgress();
+                clearPracticeProgress(slot);
                 renderPracticeLanding();
                 return;
             }
@@ -4733,20 +4768,76 @@
             practiceQueue = qs;
             practiceAttemptedMaster = new Set(st.attempted || []);
             practiceLearnedMaster = new Set(st.learned || []);
-            practiceMeta = { persist: true, origin: 'tab', mode: st.mode || '', label: st.label || 'Practice', total: st.total || qs.length };
+            practiceMeta = { persist: true, origin: 'tab', mode: st.mode || '', label: st.label || 'Practice', total: st.total || qs.length, slot: slot };
             loadPracticeQuestion();
         }
 
         function beginPracticeSession(list, meta) {
             if(!list || list.length === 0) { alert("ഈ വിഭാഗത്തിൽ പ്രാക്ടീസ് ചെയ്യാൻ ചോദ്യങ്ങൾ ഒന്നും ലഭ്യമല്ല!"); return; }
-            if(readPracticeProgress() && !confirm('പാതിവഴിയിൽ നിർത്തിയ ഒരു പ്രാക്ടീസ് ഉണ്ട്. പുതിയത് തുടങ്ങിയാൽ അത് ഒഴിവാകും. തുടരണോ?')) return;
+            const slot = practiceSlotFor(meta.mode);
+            if(readPracticeProgress(slot)) {
+                const msg = slot === 'main'
+                    ? 'മെയിൻ പ്രാക്ടീസ് സെറ്റ് പാതിവഴിയിൽ നിർത്തിവച്ചിട്ടുണ്ട്. പുതിയ "പ്രാക്ടീസ് ഓൾ" തുടങ്ങിയാൽ അത് ഒഴിവാകും. തുടരണോ?'
+                    : 'നിർത്തിവച്ച മറ്റൊരു സെറ്റ് ഉണ്ട്. പുതിയത് തുടങ്ങിയാൽ അത് ഒഴിവാകും. (മെയിൻ പ്രാക്ടീസ് സെറ്റ് Pause ആയി തന്നെ സൂക്ഷിക്കും.) തുടരണോ?';
+                if(!confirm(msg)) return;
+            }
             clearTimeout(practiceNextTimer);
             // ഓരോ തവണയും ചോദ്യങ്ങൾ പൂർണ്ണമായും ഷഫിൾ ചെയ്യുന്നു
             practiceQueue = shuffleArray([...list]);
             practiceAttemptedMaster.clear();
             practiceLearnedMaster.clear();
-            practiceMeta = { persist: true, origin: 'tab', mode: meta.mode, label: meta.label, total: list.length };
+            practiceMeta = { persist: true, origin: 'tab', mode: meta.mode, label: meta.label, total: list.length, slot: slot };
             loadPracticeQuestion();
+        }
+
+        // ---- practice mistakes set ----
+        let practiceWrongTimer = null;
+        function getPracticeWrongIds() {
+            if(!userProgressData || typeof userProgressData !== 'object' || Array.isArray(userProgressData)) userProgressData = {};
+            if(!Array.isArray(userProgressData.practiceWrong)) userProgressData.practiceWrong = [];
+            return userProgressData.practiceWrong;
+        }
+        function persistPracticeWrong() {
+            try { localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData)); } catch(e) {}
+            clearTimeout(practiceWrongTimer);
+            practiceWrongTimer = setTimeout(() => { try { saveAllToCloud(); } catch(e) {} }, 4000);
+        }
+        function addPracticeWrong(id) {
+            const list = getPracticeWrongIds();
+            const k = String(id);
+            if(!list.includes(k)) { list.push(k); persistPracticeWrong(); }
+        }
+        function removePracticeWrong(id) {
+            const list = getPracticeWrongIds();
+            const k = String(id);
+            const i = list.indexOf(k);
+            if(i >= 0) { list.splice(i, 1); persistPracticeWrong(); }
+        }
+        function getPracticeWrongQuestions() {
+            const pool = practicePoolMap();
+            const seen = new Set();
+            const out = [];
+            getPracticeWrongIds().forEach(id => {
+                const q = pool.get(String(id));
+                if(!q) return;
+                const t = String(q.q || q.question || '').trim().toLowerCase();
+                if(t && seen.has(t)) return;
+                seen.add(t);
+                out.push(q);
+            });
+            return out;
+        }
+        function startPracticeMistakes() {
+            const list = getPracticeWrongQuestions();
+            if(list.length === 0) { alert('തെറ്റിയ ചോദ്യങ്ങൾ ഒന്നും ഇല്ല. പ്രാക്ടീസ് ചെയ്യുമ്പോൾ തെറ്റുന്നവ ഇവിടെ തനിയെ ചേരും!'); return; }
+            beginPracticeSession(list, { mode: 'mistakes', label: '❌ തെറ്റിയ ചോദ്യങ്ങൾ' });
+        }
+        function clearPracticeWrong() {
+            if(getPracticeWrongIds().length === 0) return;
+            if(!confirm('തെറ്റിയ ചോദ്യങ്ങളുടെ ലിസ്റ്റ് പൂർണ്ണമായി ക്ലിയർ ചെയ്യണോ?')) return;
+            userProgressData.practiceWrong = [];
+            persistPracticeWrong();
+            renderPracticeLanding();
         }
 
         function startPracticeAll() {
@@ -4934,6 +5025,7 @@
             const buttons = parentBox ? parentBox.children : [];
 
             if(selectedIdx === correctIdx) {
+                if(practiceMeta.mode === 'mistakes') removePracticeWrong(currentPracticeQuestion.id);
                 practiceLearnedMaster.add(currentPracticeQuestion.id);
                 practiceCurrentDone = true;
                 savePracticeProgress();
@@ -4945,6 +5037,7 @@
                 clearTimeout(practiceNextTimer);
                 practiceNextTimer = setTimeout(() => { loadPracticeQuestion(); }, 1000);
             } else {
+                addPracticeWrong(currentPracticeQuestion.id);
                 if(buttons[selectedIdx]) {
                     buttons[selectedIdx].className = "w-full text-left p-3.5 border border-red-500 bg-red-950/80 text-red-300 rounded-xl font-medium transition";
                 }
