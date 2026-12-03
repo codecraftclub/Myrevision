@@ -4338,6 +4338,32 @@
             return t.replace(re, '');
         }
 
+        // ചേരുംപടി: ഡാറ്റയിൽ കടന്നുകൂടിയ "A." / "1." / "(a)" ലേബലുകൾ നീക്കുന്നു.
+        // ഒരു പട്ടികയിലെ എല്ലാ ഇനങ്ങൾക്കും ലേബൽ ഉണ്ടെങ്കിൽ മാത്രം (പേരുകളിലെ "C. രാജഗോപാൽ" പോലുള്ളവ സംരക്ഷിക്കാൻ)
+        const MATCH_LABEL_RE = /^\s*\(?(?:[A-Fa-f]|എ|ബി|സി|ഡി|ഇ|എഫ്)[\.\)]\s*|^\s*\(?\d{1,2}(?:\.\s+|\)\s*)/;
+        function stripMatchLabels(list) {
+            const arr = list.map(x => String(x == null ? '' : x));
+            if (arr.length && arr.every(x => MATCH_LABEL_RE.test(x))) {
+                return arr.map(x => x.replace(MATCH_LABEL_RE, ''));
+            }
+            return arr;
+        }
+        // ഏത് പട്ടികയ്ക്ക് അക്ഷരം, ഏതിന് അക്കം എന്ന് ഉത്തര ഓപ്ഷനുകളിൽ നിന്നും (A-3 / 1-C) ഡാറ്റയിൽ നിന്നും കണ്ടെത്തുന്നു
+        function detectMatchScheme(q, listA, listB) {
+            const opts = (q.options || []).map(o => String(o));
+            let lettersFirst = 0, numsFirst = 0;
+            opts.forEach(o => {
+                if (/(^|[^A-Za-z0-9])[A-Fa-f]\s*[-–—:→]\s*\d/.test(o)) lettersFirst++;
+                if (/(^|[^A-Za-z0-9])\d\s*[-–—:→]\s*[A-Fa-f]/.test(o)) numsFirst++;
+            });
+            if (lettersFirst > numsFirst) return 'letters-left';
+            if (numsFirst > lettersFirst) return 'numbers-left';
+            const isL = s => /^\s*\(?[A-Fa-f][\.\)]/.test(String(s));
+            const isN = s => /^\s*\(?\d{1,2}[\.\)]/.test(String(s));
+            if (listA.length && listA.every(isL) && listB.length && listB.every(isN)) return 'letters-left';
+            return 'numbers-left';
+        }
+
         function questionExtrasHtml(q) {
             let html = "";
             if (q.statements && Array.isArray(q.statements) && q.statements.length > 0) {
@@ -4354,26 +4380,34 @@
             }
 
             if (q.matchingPairs && Array.isArray(q.matchingPairs) && q.matchingPairs.length > 0) {
-                html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-3 p-4 rounded-xl border border-slate-700/50 bg-slate-800/40">`;
-                let colAList = [];
-                let colBList = [];
+                const colAList = [];
+                const colBList = [];
                 q.matchingPairs.forEach(pair => {
                     if(pair.left) colAList.push(pair.left);
                     if(pair.right) colBList.push(pair.right);
                 });
 
+                // ഉത്തര ഓപ്ഷനുകൾ നോക്കി ലേബൽ രീതി നിശ്ചയിക്കുന്നു: "A-3" എങ്കിൽ പട്ടിക A = അക്ഷരം, പട്ടിക B = അക്കം
+                const scheme = detectMatchScheme(q, colAList, colBList);
+                const lblA = i => scheme === 'letters-left' ? String.fromCharCode(65 + i) : String(i + 1);
+                const lblB = i => scheme === 'letters-left' ? String(i + 1) : String.fromCharCode(65 + i);
+                const cleanA = stripMatchLabels(colAList);
+                const cleanB = stripMatchLabels(colBList);
+                const badge = t => `<span class="font-bold select-none shrink-0" style="display:inline-flex;align-items:center;justify-content:center;min-width:1.7rem;height:1.7rem;margin-right:.6rem;border:1px solid rgba(148,163,184,.6);border-radius:.45rem;font-size:.8rem;">${t}</span>`;
+
+                html += `<div class="grid grid-cols-1 md:grid-cols-2 gap-3 my-3 p-4 rounded-xl border border-slate-700/50 bg-slate-800/40">`;
+
                 html += `<div class="space-y-2 border-b md:border-b-0 md:border-r border-slate-700 pb-3 md:pb-0 md:pr-3">
                     <div class="text-xs font-bold uppercase tracking-wider mb-2">പട്ടിക A</div>`;
-                colAList.forEach((item, i) => {
-                    html += `<div class="text-sm py-1 leading-relaxed"><span class="font-bold mr-2">${i + 1}.</span>${stripItemLabel(item, 'num')}</div>`;
+                cleanA.forEach((item, i) => {
+                    html += `<div class="flex items-start text-sm py-1 leading-relaxed">${badge(lblA(i))}<span class="flex-1">${item}</span></div>`;
                 });
                 html += `</div>`;
 
                 html += `<div class="space-y-2">
                     <div class="text-xs font-bold uppercase tracking-wider mb-2">പട്ടിക B</div>`;
-                colBList.forEach((item, i) => {
-                    let lKey = String.fromCharCode(65 + i); // ഓപ്ഷനുകളിലെ "1-A, 2-C" പോലെ A, B, C, D
-                    html += `<div class="text-sm py-1 leading-relaxed"><span class="font-bold mr-2">${lKey}.</span>${stripItemLabel(item, 'letter')}</div>`;
+                cleanB.forEach((item, i) => {
+                    html += `<div class="flex items-start text-sm py-1 leading-relaxed">${badge(lblB(i))}<span class="flex-1">${item}</span></div>`;
                 });
                 html += `</div>`;
 
@@ -5409,6 +5443,128 @@
                 clearTimeout(exitTimer);
                 exitTimer = setTimeout(() => { exitArmed = false; }, 2000);
             });
+        })();
+
+        // =================== ഡ്രോപ്പ്ഡൗൺ + "➕ പുതിയത് ചേർക്കുക" (മെയിൻ / സബ് ടോപ്പിക്) ===================
+        // നിലവിലെ ടെക്സ്റ്റ് ഇൻപുട്ട് അതേപടി നിലനിർത്തി മുകളിൽ ഒരു ഡ്രോപ്പ്ഡൗൺ ചേർക്കുന്നു;
+        // അതിനാൽ സേവ് ചെയ്യുന്ന ഫംഗ്ഷനുകൾക്ക് മാറ്റം വേണ്ട.
+        const COMBO_NEW = '__new__';
+        const comboRegistry = {};
+        const comboDeps = {
+            'prog-admin-main-topic': ['prog-admin-sub-topic'],
+            'pdf-category': ['pdf-subtopic'],
+            'gemini-notes-topic': ['gemini-notes-subtopic'],
+            'todo-main': ['todo-sub']
+        };
+        function comboNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
+        function comboEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+        function comboVal(id) { const e = document.getElementById(id); return e ? e.value : ''; }
+
+        function comboMainTopics() { return trackerTopicsData.map(m => m.mainTopic); }
+        function comboTrackerSubsOf(mainId) {
+            const v = comboNorm(comboVal(mainId));
+            if (v) {
+                const m = trackerTopicsData.find(x => comboNorm(x.mainTopic) === v);
+                return m ? m.subtopics.map(s => s.name) : [];
+            }
+            return trackerTopicsData.flatMap(m => m.subtopics.map(s => s.name));
+        }
+        function comboPdfSubs() {
+            const c = categoriesData[comboVal('pdf-category')];
+            return c && c.subtopics ? c.subtopics.map(s => s.name) : [];
+        }
+        function comboGeminiTopics() {
+            const c = categoriesData['gemini_notes'];
+            return c && c.subtopics ? c.subtopics.map(s => s.name) : [];
+        }
+        function comboGeminiTests() {
+            const c = categoriesData['gemini_notes'];
+            const v = comboNorm(comboVal('gemini-notes-topic'));
+            const s = c && c.subtopics ? c.subtopics.find(x => comboNorm(x.name) === v) : null;
+            return s && Array.isArray(s.tests) ? s.tests.map(t => typeof t === 'string' ? t : (t && t.name) || '') : [];
+        }
+
+        function refreshCombo(id) {
+            const c = comboRegistry[id];
+            if (!c) return;
+            const seen = new Set();
+            const opts = (c.getOptions() || []).filter(o => {
+                const k = comboNorm(o);
+                if (!k || seen.has(k)) return false;
+                seen.add(k); return true;
+            });
+            const cur = c.input.value.trim();
+            const wasNew = c.sel.value === COMBO_NEW;
+            c.sel.innerHTML = `<option value="">— തിരഞ്ഞെടുക്കുക —</option>`
+                + opts.map(o => `<option value="${comboEsc(o)}">${comboEsc(o)}</option>`).join('')
+                + `<option value="${COMBO_NEW}">➕ പുതിയത് ചേർക്കുക</option>`;
+            const match = opts.find(o => comboNorm(o) === comboNorm(cur));
+            if (match) { c.sel.value = match; c.input.value = match; c.input.classList.add('hidden'); }
+            else if (cur || wasNew || !opts.length) { c.sel.value = COMBO_NEW; c.input.classList.remove('hidden'); }
+            else { c.sel.value = ''; c.input.classList.add('hidden'); }
+        }
+        function resetCombo(id) {
+            const c = comboRegistry[id];
+            if (!c) return;
+            c.input.value = '';
+            c.sel.value = '';
+            refreshCombo(id);
+        }
+        function refreshAllCombos() {
+            Object.keys(comboRegistry).forEach(refreshCombo);
+        }
+        function setupCombo(inputId, getOptions) {
+            const input = document.getElementById(inputId);
+            if (!input || comboRegistry[inputId]) return;
+            const sel = document.createElement('select');
+            sel.id = inputId + '-combo';
+            sel.className = input.className;
+            input.parentNode.insertBefore(sel, input);
+            input.classList.add('mt-2');
+            comboRegistry[inputId] = { input, sel, getOptions };
+            sel.addEventListener('change', () => {
+                if (sel.value === COMBO_NEW) { input.value = ''; input.classList.remove('hidden'); setTimeout(() => input.focus(), 30); }
+                else { input.value = sel.value; input.classList.add('hidden'); }
+                (comboDeps[inputId] || []).forEach(resetCombo);
+            });
+            refreshCombo(inputId);
+        }
+        function initTopicCombos() {
+            setupCombo('prog-admin-main-topic', comboMainTopics);
+            setupCombo('prog-admin-sub-topic', () => comboTrackerSubsOf('prog-admin-main-topic'));
+            setupCombo('pdf-subtopic', comboPdfSubs);
+            setupCombo('gemini-notes-topic', comboGeminiTopics);
+            setupCombo('gemini-notes-subtopic', comboGeminiTests);
+            setupCombo('todo-main', comboMainTopics);
+            setupCombo('todo-sub', () => comboTrackerSubsOf('todo-main'));
+            const pc = document.getElementById('pdf-category');
+            if (pc && !pc.dataset.comboBound) {
+                pc.dataset.comboBound = '1';
+                pc.addEventListener('change', () => resetCombo('pdf-subtopic'));
+            }
+        }
+        // നിലവിലുള്ള ഫംഗ്ഷനുകൾ പൊതിഞ്ഞ്, പ്രവർത്തിച്ച ശേഷം ഡ്രോപ്പ്ഡൗണുകൾ പുതുക്കുന്നു
+        function comboWrap(name, before, after) {
+            const f = window[name];
+            if (typeof f !== 'function') return;
+            window[name] = function () {
+                try { if (before) before.apply(null, arguments); } catch (e) {}
+                const r = f.apply(this, arguments);
+                const done = () => { try { after(); } catch (e) { console.log('combo', e); } };
+                if (r && typeof r.then === 'function') return r.then(v => { done(); return v; });
+                done();
+                return r;
+            };
+        }
+        (function () {
+            initTopicCombos();
+            const after = () => { initTopicCombos(); refreshAllCombos(); };
+            comboWrap('switchAdminSubSection', (subId) => { if (subId === 'pdf_creator' && typeof populateCategoryDropdowns === 'function') populateCategoryDropdowns(); }, after);
+            comboWrap('adminAddTrackerTopic', null, after);
+            comboWrap('savePastedGeminiMockTest', null, after);
+            comboWrap('saveGeminiNotes', null, after);
+            comboWrap('openTodoModal', null, after);
+            comboWrap('addTodo', null, after);
         })();
     </script>
     <script>
