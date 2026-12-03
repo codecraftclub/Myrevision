@@ -3577,6 +3577,28 @@
             switchTab('dashboard');
         }
 
+        // ഡ്യൂപ്ലിക്കേറ്റ് കണ്ടെത്താൻ: ചോദ്യം + സ്റ്റേറ്റ്മെന്റുകൾ + മാച്ചിംഗ് ജോഡികൾ
+        function questionDupKey(q) {
+            const norm = t => String(t == null ? '' : t).toLowerCase().replace(/<[^>]*>/g, ' ').replace(/[\s\u200c\u200d]+/g, ' ').replace(/[\s\.\?\!:;,]+$/g, '').trim();
+            const text = norm(q.q != null ? q.q : q.question);
+            const st = Array.isArray(q.statements) ? q.statements.map(norm).join('|') : '';
+            const mp = Array.isArray(q.matchingPairs) ? q.matchingPairs.map(p => norm(p.left) + '>' + norm(p.right)).join('|') : '';
+            return text + '##' + st + '##' + mp;
+        }
+        // newList-ൽ നിന്ന് existing-ലുള്ളതും ലിസ്റ്റിനുള്ളിൽ ആവർത്തിക്കുന്നതും ഒഴിവാക്കി (unique, skippedCount) നൽകുന്നു
+        function dedupeIncoming(newList, existing) {
+            const seen = new Set((existing || []).map(questionDupKey));
+            const unique = [];
+            newList.forEach(gq => {
+                if(!gq || !(gq.question || gq.q)) { unique.push(gq); return; }
+                const k = questionDupKey(gq);
+                if(seen.has(k)) return;
+                seen.add(k);
+                unique.push(gq);
+            });
+            return { unique, skipped: newList.length - unique.length };
+        }
+
         async function savePastedGeminiMockTest() {
             const categoryKey = document.getElementById('pdf-category').value;
             const subtopicName = document.getElementById('pdf-subtopic').value.trim();
@@ -3594,6 +3616,10 @@
                 if(!Array.isArray(generatedQuestions) || generatedQuestions.length === 0) {
                     throw new Error("JSON ഫോർമാറ്റിൽ ചോദ്യങ്ങൾ കണ്ടെത്താനായില്ല.");
                 }
+
+                const dd1 = dedupeIncoming(generatedQuestions, []);
+                generatedQuestions = dd1.unique;
+                const skipped1 = dd1.skipped;
 
                 if(!categoriesData[categoryKey]) categoriesData[categoryKey] = { title: categoryKey, subtopics: [] };
                 let existingSub = categoriesData[categoryKey].subtopics.find(s => s.name.toLowerCase() === subtopicName.toLowerCase());
@@ -3641,7 +3667,7 @@
                     await cloudSaveAll();
                 }
 
-                alert(`🎉 വിജയകരമായി ${generatedQuestions.length} ചോദ്യങ്ങൾ സേവ് ചെയ്തു!`);
+                alert(`🎉 വിജയകരമായി ${generatedQuestions.length} ചോദ്യങ്ങൾ സേവ് ചെയ്തു!` + (skipped1 > 0 ? `\n♻️ ${skipped1} ഡ്യൂപ്ലിക്കേറ്റ് ചോദ്യങ്ങൾ ഒഴിവാക്കി.` : ''));
                 document.getElementById('gemini-json-input').value = '';
                 openSubTopics(categoryKey);
 
@@ -3703,6 +3729,15 @@
                     throw new Error("JSON ഫോർമാറ്റിൽ ചോദ്യങ്ങൾ കണ്ടെത്താനായില്ല.");
                 }
 
+                const existingInTest = sampleQuestions.filter(q => q.topic === catKey && q.subtopic === subName && q.testName === testName);
+                const dd2 = dedupeIncoming(newQuestions, existingInTest);
+                const skipped2 = dd2.skipped;
+                if(dd2.unique.length === 0) {
+                    alert(`♻️ നൽകിയ ${newQuestions.length} ചോദ്യങ്ങളും "${testName}" ടെസ്റ്റിൽ നേരത്തെ ഉള്ളവയാണ്. പുതിയതായി ഒന്നും ചേർത്തിട്ടില്ല.`);
+                    return;
+                }
+                newQuestions = dd2.unique;
+
                 newQuestions.forEach((gq, idx) => {
                     sampleQuestions.push({
                         id: Date.now() + idx,
@@ -3726,7 +3761,7 @@
                     await cloudSaveAll();
                 }
 
-                alert(`🎉 വിജയകരമായി ${newQuestions.length} പുതിയ ചോദ്യങ്ങൾ "${testName}" എന്ന മോക്ക് ടെസ്റ്റിലേക്ക് കൂട്ടിച്ചേർത്തു!`);
+                alert(`🎉 വിജയകരമായി ${newQuestions.length} പുതിയ ചോദ്യങ്ങൾ "${testName}" എന്ന മോക്ക് ടെസ്റ്റിലേക്ക് കൂട്ടിച്ചേർത്തു!` + (skipped2 > 0 ? `\n♻️ ${skipped2} ഡ്യൂപ്ലിക്കേറ്റ് ചോദ്യങ്ങൾ ഒഴിവാക്കി.` : ''));
                 document.getElementById('add-more-json-input').value = '';
                 switchTab('dashboard');
 
@@ -4388,8 +4423,15 @@
             });
         }
 
-        function selectOption(idx) { 
-            userAnswers[currentIndex] = idx; 
+        function selectOption(idx) {
+            // തിരഞ്ഞെടുത്ത ഓപ്ഷൻ വീണ്ടും അമർത്തിയാൽ deselect ആകും
+            if(userAnswers[currentIndex] === idx) { clearSelectedOption(); return; }
+            userAnswers[currentIndex] = idx;
+            loadQuestion();
+        }
+        function clearSelectedOption() {
+            delete userAnswers[currentIndex];
+            loadQuestion();
         }
         
         function nextQuestion() { 
