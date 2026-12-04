@@ -1364,7 +1364,9 @@
         // ===================== CLOUD SHARDS (Firestore 1 MiB document limit പരിഹാരം) =====================
         // ഡാറ്റ ഓരോ വിഭാഗമായും, വലുതാണെങ്കിൽ ചെറിയ കഷണങ്ങളായും പല ഡോക്യുമെന്റുകളിൽ സൂക്ഷിക്കുന്നു.
         // manifest ഡോക്യുമെന്റ് ഏത് കഷണങ്ങളാണ് നിലവിലുള്ളതെന്ന് പറയുന്നു. പഴയ ഡോക്യുമെന്റ് ഡിലീറ്റ് ചെയ്യുന്നില്ല.
-        const CLOUD_KEYS = ['categoriesData','sampleQuestions','studyNotesMap','studyHighlightsMap','userProgressData','reportedQuestionsList','trackerTopicsData'];
+        // ഇനി ഓരോ ഉപയോക്താവിന്റെയും സ്വകാര്യ ഡാറ്റ മാത്രം (പൊതു ഉള്ളടക്കം public_content-ലേക്ക് മാറി)
+        const CLOUD_KEYS = ['studyHighlightsMap','userProgressData','reportedQuestionsList','trackerTopicsData','myRevisionQuestions'];
+        const LEGACY_CONTENT_KEYS = ['categoriesData','sampleQuestions','studyNotesMap']; // public_content ലഭ്യമല്ലെങ്കിൽ മാത്രം പഴയ രീതിയിൽ സേവ്
         const CLOUD_CHUNK_CHARS = 250000; // 1 അക്ഷരം പരമാവധി 3 bytes → ഒരു കഷണം ~750 KB
         let _cloudFor = null, _cloudVerified = null, _cloudManifest = {}, _cloudLast = {}, _cloudSeq = 0;
         let _cloudQueue = Promise.resolve();
@@ -1372,7 +1374,7 @@
         function cloudManifestId() { return DB_DOC + '__manifest'; }
         function cloudPartId(key, v, i) { return DB_DOC + '__' + key + '__' + v + '__' + i; }
         function cloudCurrentState() {
-            return { categoriesData, sampleQuestions, studyNotesMap, studyHighlightsMap, userProgressData, reportedQuestionsList, trackerTopicsData };
+            return { categoriesData, sampleQuestions, studyNotesMap, studyHighlightsMap, userProgressData, reportedQuestionsList, trackerTopicsData, myRevisionQuestions: sampleQuestions.filter(isMyRevisionQ) };
         }
         function cloudSplit(str) {
             const out = [];
@@ -1424,7 +1426,12 @@
         // ക്ലൗഡിലേക്ക് സേവ്: മാറിയ വിഭാഗങ്ങൾ മാത്രം, ഒന്നിനുപുറകെ ഒന്നായി (queue)
         function cloudSaveAll() {
             if(!db) return Promise.resolve();
-            const p = _cloudQueue.catch(() => {}).then(cloudSaveRun);
+            const p = _cloudQueue.catch(() => {}).then(async () => {
+                let pubErr = null;
+                try { await publicSaveRun(); } catch(e) { pubErr = e; console.log('Public save error:', e); }
+                await cloudSaveRun();
+                if(pubErr) throw pubErr;
+            });
             _cloudQueue = p;
             return p;
         }
@@ -1441,7 +1448,7 @@
             const newKeys = Object.assign({}, _cloudManifest);
             const newLast = Object.assign({}, _cloudLast);
             const writes = [], oldIds = [];
-            for(const key of CLOUD_KEYS) {
+            for(const key of cloudActiveKeys()) {
                 const json = JSON.stringify(state[key] === undefined ? null : state[key]);
                 if(_cloudLast[key] === json && newKeys[key]) continue;
                 const chunks = cloudSplit(json);
@@ -1470,6 +1477,115 @@
                     await batch.commit();
                 }
             } catch(e) { console.log('Old shard cleanup skipped:', e); }
+        }
+
+        // ===================== PUBLIC CONTENT (എല്ലാ ലോഗിൻ ഉപയോക്താക്കൾക്കും വായിക്കാം; അഡ്മിന് മാത്രം എഴുതാം) =====================
+        const PUBLIC_COLL = 'public_content';
+        const PUBLIC_KEYS = ['categoriesData','sampleQuestions','studyNotesMap'];
+        let _pubVerified = false, _pubManifest = {}, _pubLast = {}, _pubSeq = 0;
+        let _myRevCloud = null, _lastShardBlocked = false;
+
+        function isMyRevisionQ(q) { return !!q && q.topic === REVISION_CAT && q.subtopic === REVISION_SUB && q.testName === REVISION_TEST; }
+        function cloudActiveKeys() { return _pubVerified ? CLOUD_KEYS : CLOUD_KEYS.concat(LEGACY_CONTENT_KEYS); }
+        function pubPartId(key, v, i) { return 'part__' + key + '__' + v + '__' + i; }
+        function publicState() {
+            return { categoriesData, sampleQuestions: sampleQuestions.filter(q => !isMyRevisionQ(q)), studyNotesMap };
+        }
+        function orderCategories(sData) {
+            const ordered = {};
+            for (let k in defaultCategoriesOrder) ordered[k] = sData[k] || defaultCategoriesOrder[k];
+            for (let k in sData) if (!ordered[k]) ordered[k] = sData[k];
+            return ordered;
+        }
+
+        // public_content വായിക്കുക: manifest ഇല്ലെങ്കിൽ null; വായിക്കാൻ കഴിഞ്ഞില്ലെങ്കിൽ error
+        async function publicLoadShards() {
+            const coll = db.collection(PUBLIC_COLL);
+            const m = await coll.doc('manifest').get();
+            if(!m.exists) return null;
+            const keys = (m.data() && m.data().keys) || {};
+            const out = {}, last = {};
+            await Promise.all(Object.keys(keys).map(async key => {
+                const info = keys[key];
+                const snaps = await Promise.all(Array.from({ length: info.n }, (_, i) => coll.doc(pubPartId(key, info.v, i)).get()));
+                let str = '';
+                snaps.forEach((sn, i) => {
+                    if(!sn.exists) throw new Error('പൊതു ഭാഗം കാണുന്നില്ല: ' + key + ' #' + i);
+                    str += sn.data().data;
+                });
+                out[key] = JSON.parse(str);
+                last[key] = str;
+            }));
+            _pubManifest = keys; _pubLast = last; _pubVerified = true;
+            return out;
+        }
+
+        // അഡ്മിൻ മാത്രം: മാറിയ വിഭാഗങ്ങൾ public_content-ലേക്ക് സേവ്
+        async function publicSaveRun() {
+            if(!db || !_pubVerified || !isAdminUser()) return;
+            const coll = db.collection(PUBLIC_COLL);
+            const state = publicState();
+            const newKeys = Object.assign({}, _pubManifest);
+            const newLast = Object.assign({}, _pubLast);
+            const writes = [], oldIds = [];
+            for(const key of PUBLIC_KEYS) {
+                const json = JSON.stringify(state[key] === undefined ? null : state[key]);
+                if(_pubLast[key] === json && newKeys[key]) continue;
+                const chunks = cloudSplit(json);
+                const v = Date.now().toString(36) + (_pubSeq++).toString(36);
+                chunks.forEach((c, i) => writes.push({ id: pubPartId(key, v, i), data: { key: key, v: v, i: i, n: chunks.length, data: c } }));
+                const old = newKeys[key];
+                if(old) { for(let i = 0; i < old.n; i++) oldIds.push(pubPartId(key, old.v, i)); }
+                newKeys[key] = { v: v, n: chunks.length };
+                newLast[key] = json;
+            }
+            if(writes.length === 0) return;
+            for(let i = 0; i < writes.length; i += 8) {
+                const batch = db.batch();
+                writes.slice(i, i + 8).forEach(w => batch.set(coll.doc(w.id), w.data));
+                await batch.commit();
+            }
+            await coll.doc('manifest').set({ format: 2, keys: newKeys, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+            _pubManifest = newKeys; _pubLast = newLast;
+            try {
+                for(let i = 0; i < oldIds.length; i += 400) {
+                    const batch = db.batch();
+                    oldIds.slice(i, i + 400).forEach(id => batch.delete(coll.doc(id)));
+                    await batch.commit();
+                }
+            } catch(e) { console.log('Old public shard cleanup skipped:', e); }
+        }
+
+        // ലോഡ് ചെയ്ത ശേഷം വിളിക്കുന്നു: പൊതു ഉള്ളടക്കം ഉപയോഗിക്കുക (അഡ്മിന് ആദ്യമായി മാത്രം: നിലവിലുള്ള ഡാറ്റ പൊതുവിലേക്ക് മാറ്റുക)
+        async function applyPublicContent() {
+            _pubVerified = false; _pubManifest = {}; _pubLast = {};
+            if(!db || !currentUser) return;
+            let pub = null;
+            try { pub = await publicLoadShards(); }
+            catch(e) { console.log('Public load error:', e); _pubVerified = false; return; }
+            if(pub) {
+                const mine = Array.isArray(_myRevCloud) ? _myRevCloud : sampleQuestions.filter(isMyRevisionQ);
+                if(pub.categoriesData) {
+                    categoriesData = orderCategories(pub.categoriesData);
+                    localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
+                }
+                if(Array.isArray(pub.sampleQuestions)) {
+                    sampleQuestions = pub.sampleQuestions.filter(q => !isMyRevisionQ(q)).concat(mine);
+                    localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+                }
+                if(pub.studyNotesMap) {
+                    studyNotesMap = pub.studyNotesMap;
+                    localStorage.setItem('psc_study_notes_map_anoop', JSON.stringify(studyNotesMap));
+                }
+            } else if(isAdminUser() && !_lastShardBlocked) {
+                const hasData = sampleQuestions.length > 0 || Object.keys(studyNotesMap || {}).length > 0
+                    || Object.values(categoriesData || {}).some(c => c && Array.isArray(c.subtopics) && c.subtopics.length > 0);
+                if(hasData) {
+                    _pubVerified = true; _pubManifest = {}; _pubLast = {};
+                    try { await publicSaveRun(); console.log('Public content migrated.'); }
+                    catch(e) { console.log('Public migration error:', e); _pubVerified = false; _pubManifest = {}; _pubLast = {}; }
+                }
+            }
         }
         // =================== END CLOUD SHARDS ===================
 
@@ -1625,6 +1741,7 @@
 
         async function loadDataFromFirebase() {
             if(!db) return;
+            _pubVerified = false; _myRevCloud = null; _lastShardBlocked = false;
             try {
                 let shardData = null, shardBlocked = false;
                 try { shardData = await cloudLoadShards(); }
@@ -1641,10 +1758,12 @@
                         } catch(e) { console.log("Legacy load skipped:", e); }
                     }
                 }
+                _lastShardBlocked = shardBlocked;
                 if (shardBlocked) {
                     console.log("Cloud shards unreadable - keeping local data untouched.");
                 } else if (shardData || (docSnap && docSnap.exists)) {
                     const serverData = shardData || docSnap.data();
+                    if(Array.isArray(serverData.myRevisionQuestions)) _myRevCloud = serverData.myRevisionQuestions;
                     if(serverData.categoriesData) {
                         let sData = serverData.categoriesData;
                         let ordered = {};
@@ -1688,6 +1807,7 @@
             } catch(err) {
                 console.log("Firebase load error:", err);
             }
+            try { await applyPublicContent(); } catch(e) { console.log('Public content error:', e); }
             renderDashboardCategories();
             populateCategoryDropdowns();
             try {
