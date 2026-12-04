@@ -1501,6 +1501,8 @@
             let skipped = false;
             try { skipped = sessionStorage.getItem('psc_skip_login') === '1'; } catch(e) {}
             if(gate) gate.style.display = (!currentUser && !skipped && authChecked && firebase.auth) ? 'flex' : 'none';
+            const adminBtn = document.getElementById('btn-admin_panel');
+            if(adminBtn) adminBtn.style.display = isAdminUser() ? '' : 'none';
             const info = document.getElementById('settings-account-info');
             const btn = document.getElementById('settings-auth-btn');
             if(!info || !btn) return;
@@ -1714,8 +1716,8 @@
 
         function switchTab(tabId) {
             if(tabId === 'admin_panel') {
-                document.getElementById('admin-pin-input').value = '';
-                document.getElementById('admin-pin-modal').classList.remove('hidden');
+                if(!isAdminUser()) { alert('🔒 ഈ ഭാഗം അഡ്മിന് മാത്രം.'); return; }
+                verifyAdminPin();
                 return;
             }
 
@@ -1767,11 +1769,14 @@
             }
         }
 
-        const ADMIN_SECRET_PIN = "1234";
+        const ADMIN_EMAIL = "anoopfitness91@gmail.com";
+        function isAdminUser() {
+            return !!(currentUser && currentUser.email && currentUser.email.toLowerCase() === ADMIN_EMAIL && currentUser.emailVerified !== false);
+        }
 
-        function verifyAdminPin() {
+        async function verifyAdminPin() {
             let enteredPin = document.getElementById('admin-pin-input').value.trim();
-            if(enteredPin === ADMIN_SECRET_PIN) {
+            if(isAdminUser()) {
                 document.getElementById('admin-pin-modal').classList.add('hidden');
                 
                 document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
@@ -1794,6 +1799,7 @@
                 populateCategoryDropdowns();
                 renderDeleteMockList();
                 renderDeleteNotesList();
+                await loadCloudReports();
                 renderAdminReports();
                 renderAdminTrackerChecklist();
                 closeAllAdminSub();
@@ -4048,6 +4054,18 @@
                 }))
             };
 
+            if(!currentUser) { alert('റിപ്പോർട്ട് അഡ്മിന് എത്താൻ Google ലോഗിൻ ചെയ്യുക.'); return; }
+            try {
+                await db.collection('reports').doc(reportObj.reportId + '_' + currentUser.uid).set(Object.assign({}, reportObj, {
+                    uid: currentUser.uid,
+                    reporter: currentUser.email || '',
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                }));
+            } catch(e) {
+                console.log('Report send error:', e);
+                alert('റിപ്പോർട്ട് അയക്കാൻ കഴിഞ്ഞില്ല. ഇന്റർനെറ്റ് / Firestore rules പരിശോധിക്കുക.');
+                return;
+            }
             reportedQuestionsList.push(reportObj);
             localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
 
@@ -4064,6 +4082,18 @@
             if(resUi && !resUi.classList.contains('hidden')) renderResultAnswers(lastResultFilter);
         }
 
+        async function loadCloudReports() {
+            if(!db || !isAdminUser()) return;
+            try {
+                const snap = await db.collection('reports').get();
+                reportedQuestionsList = snap.docs.map(d => Object.assign({}, d.data(), { _docId: d.id }));
+                reportedQuestionsList.forEach(r => { delete r.createdAt; });
+            } catch(e) { console.log('Load reports error:', e); }
+        }
+        function deleteCloudReports(arr) {
+            if(!db || !isAdminUser()) return;
+            arr.forEach(r => { if(r._docId) db.collection('reports').doc(r._docId).delete().catch(e => console.log('Report delete error:', e)); });
+        }
         function updateReportCountLabels() {
             document.querySelectorAll('.rep-count-label').forEach(el => { el.textContent = reportedQuestionsList.length; });
         }
@@ -4101,7 +4131,7 @@
                         </div>
                         <div class="text-white font-medium">${rep.questionText}</div>
                         ${detailHtml}
-                        <div class="text-indigo-300 bg-indigo-950/40 p-2 rounded">💬 ഉപയോക്താവിന്റെ കമന്റ്: ${rep.comment}</div>
+                        <div class="text-indigo-300 bg-indigo-950/40 p-2 rounded">💬 ${rep.reporter ? rep.reporter + " : " : "ഉപയോക്താവിന്റെ കമന്റ്: "}${rep.comment}</div>
                     </div>
                 `;
             });
@@ -4110,6 +4140,8 @@
         function removeReportsLike(reportId) {
             const base = reportedQuestionsList.find(r => r.reportId === reportId);
             if(!base) return;
+            deleteCloudReports(reportedQuestionsList.filter(r => (r.reportId === reportId ||
+                (r.questionText === base.questionText && (r.testName || '') === (base.testName || '') && (r.subtopic || '') === (base.subtopic || '')))));
             reportedQuestionsList = reportedQuestionsList.filter(r => !(r.reportId === reportId ||
                 (r.questionText === base.questionText && (r.testName || '') === (base.testName || '') && (r.subtopic || '') === (base.subtopic || ''))));
         }
@@ -4196,7 +4228,7 @@
             localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
 
             removeReportsLike(reportId);
-            if(questionId) reportedQuestionsList = reportedQuestionsList.filter(r => r.questionId !== questionId);
+            if(questionId) { deleteCloudReports(reportedQuestionsList.filter(r => r.questionId === questionId)); reportedQuestionsList = reportedQuestionsList.filter(r => r.questionId !== questionId); }
             localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
 
             if(db) {
