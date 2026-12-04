@@ -576,9 +576,9 @@
             <button onclick="switchTab('revision')" id="btn-revision" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">🎯 Custom Revision</button>
             <button onclick="switchTab('practice')" id="btn-practice" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">✍️ Practice Zone</button>
             <button onclick="switchTab('study_zone')" id="btn-study_zone" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">📚 Study Zone</button>
-            <button onclick="switchTab('admin_panel')" id="btn-admin_panel" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">🛡️ Admin Panel</button>
             <button onclick="switchTab('todo')" id="btn-todo" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">✅ Todo List</button>
             <button onclick="switchTab('tracker')" id="btn-tracker" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">📊 Progress Tracker</button>
+            <button onclick="switchTab('admin_panel')" id="btn-admin_panel" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">🛡️ Admin Panel</button>
             <button onclick="switchTab('settings')" id="btn-settings" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">⚙️ Settings</button>
         </div>
 
@@ -3668,6 +3668,7 @@
                         answer: gq.answer !== undefined ? gq.answer : 0,
                         explanation: gq.explanation || ""
                     });
+                    try { fixMatchingAnswer(sampleQuestions[sampleQuestions.length - 1]); } catch (e) {}
                 });
 
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
@@ -3762,6 +3763,7 @@
                         answer: gq.answer !== undefined ? gq.answer : 0,
                         explanation: gq.explanation || ""
                     });
+                    try { fixMatchingAnswer(sampleQuestions[sampleQuestions.length - 1]); } catch (e) {}
                 });
 
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
@@ -4388,6 +4390,49 @@
             return 'numbers-left';
         }
 
+        function cmpMatchLabel(a, b) {
+            const na = /^\d+$/.test(a), nb = /^\d+$/.test(b);
+            if (na && nb) return Number(a) - Number(b);
+            return String(a).localeCompare(String(b));
+        }
+        // ജോഡികളിൽ നിന്ന് ശരിയായ ഉത്തര-മാപ്പ് ഉണ്ടാക്കുന്നു: {"1":"C","2":"D",...}
+        function deriveMatchMap(q) {
+            const pairs = (q.matchingPairs || []).filter(p => p && p.left && p.right);
+            if (!pairs.length) return null;
+            const L = pairs.map(p => p.left), R = pairs.map(p => p.right);
+            const scheme = detectMatchScheme(q, L, R);
+            const eL = extractMatchLabels(L), eR = extractMatchLabels(R);
+            const lab = (emb, i, isLeft) => emb ? emb[i] : ((scheme === 'letters-left') === isLeft ? String.fromCharCode(65 + i) : String(i + 1));
+            const map = {};
+            for (let i = 0; i < pairs.length; i++) map[lab(eL, i, true)] = lab(eR, i, false);
+            return map;
+        }
+        function parseMatchAnswerText(t) {
+            const map = {}; let n = 0;
+            String(t).replace(/([A-Fa-f]|\d{1,2})\s*[-–—:→]\s*([A-Fa-f]|\d{1,2})/g, (m, a, b) => { map[a.toUpperCase()] = b.toUpperCase(); n++; return m; });
+            return n ? map : null;
+        }
+        // ജോഡികളാണ് ശരി എന്ന് കണക്കാക്കി, ഉത്തരസൂചിക ജോഡികളുമായി യോജിക്കുന്നില്ലെങ്കിൽ ശരിയായ ഓപ്ഷനിലേക്ക് മാറ്റുന്നു
+        function fixMatchingAnswer(q) {
+            try {
+                if (!q || !Array.isArray(q.matchingPairs) || q.matchingPairs.length < 2 || !Array.isArray(q.options)) return false;
+                const want = deriveMatchMap(q);
+                if (!want) return false;
+                const same = m => m && Object.keys(want).length === Object.keys(m).length && Object.keys(want).every(k => m[k] === want[k]);
+                const cur = parseMatchAnswerText(q.options[q.answer]);
+                if (same(cur)) return false;
+                const idx = q.options.findIndex(o => same(parseMatchAnswerText(o)));
+                if (idx >= 0 && idx !== q.answer) { q.answer = idx; return true; }
+            } catch (e) {}
+            return false;
+        }
+        function fixAllMatchingAnswers() {
+            let n = 0;
+            try { sampleQuestions.forEach(q => { if (fixMatchingAnswer(q)) n++; }); } catch (e) {}
+            if (n) console.log('ചേരുംപടി ഉത്തരം ശരിയാക്കിയവ:', n);
+            return n;
+        }
+
         function questionExtrasHtml(q) {
             let html = "";
             if (q.statements && Array.isArray(q.statements) && q.statements.length > 0) {
@@ -4426,15 +4471,15 @@
 
                 html += `<div class="space-y-2 border-b md:border-b-0 md:border-r border-slate-700 pb-3 md:pb-0 md:pr-3">
                     <div class="text-xs font-bold uppercase tracking-wider mb-2">പട്ടിക A</div>`;
-                cleanA.forEach((item, i) => {
-                    html += `<div class="flex items-start text-sm py-1 leading-relaxed">${badge(lblA(i))}<span class="flex-1">${item}</span></div>`;
+                cleanA.map((item, i) => ({ l: lblA(i), t: item })).sort((x, y) => cmpMatchLabel(x.l, y.l)).forEach(e => {
+                    html += `<div class="flex items-start text-sm py-1 leading-relaxed">${badge(e.l)}<span class="flex-1">${e.t}</span></div>`;
                 });
                 html += `</div>`;
 
                 html += `<div class="space-y-2">
                     <div class="text-xs font-bold uppercase tracking-wider mb-2">പട്ടിക B</div>`;
-                cleanB.forEach((item, i) => {
-                    html += `<div class="flex items-start text-sm py-1 leading-relaxed">${badge(lblB(i))}<span class="flex-1">${item}</span></div>`;
+                cleanB.map((item, i) => ({ l: lblB(i), t: item })).sort((x, y) => cmpMatchLabel(x.l, y.l)).forEach(e => {
+                    html += `<div class="flex items-start text-sm py-1 leading-relaxed">${badge(e.l)}<span class="flex-1">${e.t}</span></div>`;
                 });
                 html += `</div>`;
 
@@ -5607,6 +5652,9 @@
             comboWrap('openTodoModal', null, after);
             comboWrap('addTodo', null, after);
         })();
+        fixAllMatchingAnswers();
+        comboWrap('loadDataFromFirebase', null, fixAllMatchingAnswers);
+        comboWrap('renderPracticeLanding', fixAllMatchingAnswers, null);
     </script>
     <script>
         // IndexedDB ഡാറ്റ ലോഡ് ആയ ശേഷം മാത്രം ആപ്പിന്റെ പ്രധാന സ്ക്രിപ്റ്റ് പ്രവർത്തിപ്പിക്കുന്നു
