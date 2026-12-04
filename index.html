@@ -1112,10 +1112,11 @@
             <h2 class="text-lg font-bold text-indigo-400">📊 പ്രോഗ്രസ് ട്രാക്കർ (Progress Tracker)</h2>
             <div class="flex space-x-2 overflow-x-auto custom-scrollbar pb-1">
                 <button id="trk-btn-graph" onclick="switchTrackerTab('graph')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-indigo-600 text-white shadow">📈 Progress Graph</button>
-                <button id="trk-btn-marks" onclick="switchTrackerTab('marks')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📝 Mock Marks</button>
+                <button id="trk-btn-syllabus" onclick="switchTrackerTab('syllabus')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📋 Syllabus</button>
                 <button id="trk-btn-topics" onclick="switchTrackerTab('topics')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📚 Topic Progress</button>
                 <button id="trk-btn-daily" onclick="switchTrackerTab('daily')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📰 Daily Current Affairs</button>
                 <button id="trk-btn-monthly" onclick="switchTrackerTab('monthly')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">🗓️ Monthly Current Affairs</button>
+                <button id="trk-btn-marks" onclick="switchTrackerTab('marks')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📝 Mock Marks</button>
             </div>
             <div id="trk-panel-graph"></div>
             <div id="trk-panel-marks" class="hidden"></div>
@@ -1142,6 +1143,7 @@
             </div>
             <div id="trk-panel-daily" class="hidden"></div>
             <div id="trk-panel-monthly" class="hidden"></div>
+            <div id="trk-panel-syllabus" class="hidden"></div>
         </section>
 
         <!-- ACTIVE MOCK TEST -->
@@ -2689,9 +2691,158 @@
                 </div>`;
         }
 
+
+        // ===================== SYLLABUS TAB =====================
+        let sylOpen = -1, sylMenu = false;
+        function sylToggleEditor(){
+            const box = document.getElementById('syl-editor-box');
+            if(box && !box.classList.contains('hidden')){ box.classList.add('hidden'); return; }
+            document.getElementById('syl-editor').value = sylToText(); box.classList.remove('hidden');
+        }
+        function sylSeed(){
+            userProgressData.sylSeeded = true;
+            sylApplyText(SYL_LDC.map(r => { const [h, it] = r.split('|'); return '# ' + h + '\n' + it.split(';').map(x => '- ' + x).join('\n'); }).join('\n'));
+        }
+        function sylShowEditor(){ sylMenu = false; renderSyllabus(); document.getElementById('syl-editor').value = sylToText(); document.getElementById('syl-editor-box').classList.remove('hidden'); }
+        const SYL_LDC = [
+"ചരിത്രം (5) › കേരളം|യൂറോപ്യന്മാരുടെ വരവ്;യൂറോപ്യന്മാരുടെ സംഭാവന;മാർത്താണ്ഡവർമ്മ മുതൽ ശ്രീചിത്തിര തിരുനാൾ വരെയുള്ള തിരുവിതാംകൂർ ചരിത്രം;സാമൂഹ്യ, മത, നവോത്ഥാന പ്രസ്ഥാനങ്ങൾ;കേരളത്തിലെ ദേശീയ പ്രസ്ഥാനങ്ങൾ;കേരള ചരിത്രത്തിന്റെ സാഹിത്യ സ്രോതസ്സുകൾ;ഐക്യകേരള പ്രസ്ഥാനം;1956-ന് ശേഷമുള്ള കേരളത്തിന്റെ സാമൂഹ്യ-രാഷ്ട്രീയ ചരിത്രം",
+"ചരിത്രം (5) › ഇന്ത്യ|രാഷ്ട്രീയ ചരിത്രം;ബ്രിട്ടീഷ് ആധിപത്യം;ഒന്നാം സ്വാതന്ത്ര്യസമരം;ഇന്ത്യൻ നാഷണൽ കോൺഗ്രസിന്റെ രൂപീകരണം;സ്വദേശി പ്രസ്ഥാനം;സാമൂഹ്യപരിഷ്കരണ പ്രസ്ഥാനങ്ങൾ;വർത്തമാനപത്രങ്ങൾ;സ്വാതന്ത്ര്യസമര ചരിത്രകാലത്തെ സാഹിത്യവും കലയും;സ്വാതന്ത്ര്യ സമരവും മഹാത്മാഗാന്ധിയും;ഇന്ത്യയുടെ സ്വാതന്ത്ര്യാനന്തര കാലഘട്ടം;സംസ്ഥാനങ്ങളുടെ പുനഃസംഘടന;ശാസ്ത്ര-വിദ്യാഭ്യാസ-സാങ്കേതിക മേഖലയിലെ പുരോഗതി;വിദേശ നയം",
+"ചരിത്രം (5) › ലോകം|ഇംഗ്ലണ്ടിലെ മഹത്തായ വിപ്ലവം (Great Revolution);അമേരിക്കൻ സ്വാതന്ത്ര്യ സമരം;ഫ്രഞ്ച് വിപ്ലവം;റഷ്യൻ വിപ്ലവം;ചൈനീസ് വിപ്ലവം;രണ്ടാം ലോക മഹായുദ്ധാനന്തര രാഷ്ട്രീയ ചരിത്രം;ഐക്യരാഷ്ട്രസംഘടന, മറ്റ് അന്താരാഷ്ട്ര സംഘടനകൾ",
+"ഭൂമിശാസ്ത്രം (5) › പൊതു|ഭൂമിശാസ്ത്രത്തിന്റെ അടിസ്ഥാന തത്വങ്ങൾ;ഭൂമിയുടെ ഘടന;അന്തരീക്ഷം;പാറകൾ;ഭൗമോപരിതലം;അന്തരീക്ഷ മർദവും കാറ്റും;താപനിലയും ഋതുക്കളും;ആഗോളപ്രശ്നങ്ങൾ;ആഗോളതാപനം;വിവിധതരം മലിനീകരണങ്ങൾ;മാപ്പുകൾ - ടോപ്പോഗ്രഫിക് മാപ്പുകൾ, അടയാളങ്ങൾ;വിദൂരസംവേദനം;ഭൂമിശാസ്ത്രപരമായ വിവരസംവിധാനം (GIS);മഹാസമുദ്രങ്ങൾ;സമുദ്രചലനങ്ങൾ;ഭൂഖണ്ഡങ്ങൾ;ലോകരാഷ്ട്രങ്ങളും അവയുടെ സവിശേഷതകളും",
+"ഭൂമിശാസ്ത്രം (5) › ഇന്ത്യ|ഭൂപ്രകൃതി;സംസ്ഥാനങ്ങളും സവിശേഷതകളും;ഉത്തരപർവത മേഖല;നദികൾ;ഉത്തരമഹാസമതലം;ഉപദ്വീപീയ പീഠഭൂമി;തീരപ്രദേശം;കാലാവസ്ഥ;സ്വാഭാവിക സസ്യപ്രകൃതി;കൃഷി;ധാതുക്കളും വ്യവസായവും;ഊർജസ്രോതസ്സുകൾ;റോഡ് ഗതാഗതം;ജലഗതാഗതം;റെയിൽ ഗതാഗതം;വ്യോമ ഗതാഗതം",
+"ഭൂമിശാസ്ത്രം (5) › കേരളം|ഭൂപ്രകൃതി;ജില്ലകൾ, സവിശേഷതകൾ;നദികൾ;കാലാവസ്ഥ;സ്വാഭാവിക സസ്യപ്രകൃതി;വന്യജീവി;കൃഷിയും ഗവേഷണ സ്ഥാപനങ്ങളും;ധാതുക്കളും വ്യവസായവും;ഊർജസ്രോതസ്സുകൾ;റോഡ് ഗതാഗതം;ജലഗതാഗതം;റെയിൽ ഗതാഗതം;വ്യോമ ഗതാഗതം",
+"ധനതത്വശാസ്ത്രം (5) › ഇന്ത്യ|സാമ്പത്തിക രംഗം;പഞ്ചവത്സര പദ്ധതികൾ;പ്ലാനിംഗ് കമ്മീഷൻ;നീതി ആയോഗ്;നവസാമ്പത്തിക പരിഷ്കാരങ്ങൾ;ധനകാര്യ സ്ഥാപനങ്ങൾ;കാർഷിക വിളകൾ;ധാതുക്കൾ;ഹരിത വിപ്ലവം",
+"ഇന്ത്യൻ ഭരണഘടന (5)|ഭരണഘടനാ നിർമാണ സമിതി;ആമുഖം;പൗരത്വം;മൗലികാവകാശങ്ങൾ;നിർദ്ദേശക തത്വങ്ങൾ;മൗലിക കടമകൾ;ഗവൺമെന്റിന്റെ ഘടകങ്ങൾ;പ്രധാന ഭരണഘടനാ ഭേദഗതികൾ (42, 44, 52, 73, 74, 86, 91);പഞ്ചായത്തീരാജ്;ഭരണഘടനാ സ്ഥാപനങ്ങളും അവയുടെ ചുമതലകളും;യൂണിയൻ ലിസ്റ്റ്;സ്റ്റേറ്റ് ലിസ്റ്റ്;കൺകറന്റ് ലിസ്റ്റ്",
+"കേരളം - ഭരണവും ഭരണസംവിധാനങ്ങളും (5)|സംസ്ഥാന സിവിൽ സർവീസ്;ഭരണഘടനാ സ്ഥാപനങ്ങൾ;വിവിധ കമ്മീഷനുകൾ;സാമൂഹിക-സാമ്പത്തിക-വാണിജ്യ-ആസൂത്രണ അടിസ്ഥാന വിവരങ്ങൾ;ദുരന്ത നിവാരണ അതോറിറ്റി;തണ്ണീർത്തട സംരക്ഷണം;തൊഴിലും ജോലിയും;ദേശീയ ഗ്രാമീണ തൊഴിൽ പദ്ധതികൾ;ഭൂപരിഷ്കരണങ്ങൾ;സ്ത്രീകളുടെ സംരക്ഷണം;കുട്ടികളുടെ സംരക്ഷണം;മുതിർന്ന പൗരന്മാരുടെ സംരക്ഷണം;സാമൂഹ്യക്ഷേമം;സാമൂഹ്യ സുരക്ഷിതത്വം",
+"ജീവശാസ്ത്രവും പൊതുജനാരോഗ്യവും (6)|മനുഷ്യ ശരീരത്തെക്കുറിച്ചുള്ള പൊതു അറിവ്;ജീവകങ്ങളും ധാതുക്കളും, അപര്യാപ്തതാ രോഗങ്ങളും;സാംക്രമിക രോഗങ്ങളും രോഗകാരികളും;കേരളത്തിലെ ആരോഗ്യക്ഷേമ പ്രവർത്തനങ്ങൾ;ജീവിതശൈലീ രോഗങ്ങൾ;അടിസ്ഥാന ആരോഗ്യ വിജ്ഞാനം;പരിസ്ഥിതിയും പരിസ്ഥിതി പ്രശ്നങ്ങളും",
+"ഭൗതികശാസ്ത്രം (3)|ശാഖകൾ, ദ്രവ്യം - യൂണിറ്റ്, അളവുകളും തോതും;ചലനം - ന്യൂട്ടന്റെ ചലന നിയമങ്ങൾ, ആക്കം, പ്രൊജക്ടൈൽ മോഷൻ, ISRO യുടെ ബഹിരാകാശ നേട്ടങ്ങൾ;പ്രകാശം - ലെൻസ്, ദർപ്പണം, r=2f ഗണിതപ്രശ്നങ്ങൾ, പ്രതിഭാസങ്ങൾ, മഴവില്ല്, വസ്തുക്കളുടെ വർണങ്ങൾ;ഇലക്ട്രോമാഗ്നറ്റിക് സ്പെക്ട്രം - IR, UV, X-Rays, ഫോട്ടോ ഇലക്ട്രിക് ഇഫക്റ്റ്;ശബ്ദം - തരംഗങ്ങൾ, പ്രവേഗം, അനുരണനം, ആവർത്തന പ്രതിപതനം;ബലം - ഘർഷണം, ദ്രാവക മർദം, പ്ലവക്ഷമ ബലം, ആർക്കിമിഡീസ് തത്വം, പാസ്കൽ നിയമം, സാന്ദ്രത, ആപേക്ഷിക സാന്ദ്രത, കോഹിഷൻ/അഡ്ഹിഷൻ, കേശിക ഉയർച്ച, വിസ്കസ്/പ്രതല ബലം;ഗുരുത്വാകർഷണം - അഭികേന്ദ്ര/അപകേന്ദ്ര ബലം, ഉപഗ്രഹങ്ങൾ, പലായന പ്രവേഗം, പിണ്ഡവും ഭാരവും, 'g' യുടെ മൂല്യം;താപം - താപനില, തെർമോമീറ്ററുകൾ, ആർദ്രത, ആപേക്ഷിക ആർദ്രത;പ്രവൃത്തി, ഊർജം, പവർ - ഗണിതപ്രശ്നങ്ങൾ, ഉത്തോലകങ്ങൾ",
+"രസതന്ത്രം (3)|ആറ്റം, തന്മാത്ര;ദ്രവ്യത്തിന്റെ അവസ്ഥകൾ;രൂപാന്തരത്വം;വാതക നിയമങ്ങൾ;അവോഗാഡ്രോ നിയമം;മൂലകങ്ങൾ, ആവർത്തനപ്പട്ടിക;ലോഹങ്ങളും അലോഹങ്ങളും;രാസ-ഭൗതിക മാറ്റങ്ങൾ, രാസപ്രവർത്തനങ്ങൾ;ലായനികൾ, മിശ്രിതങ്ങൾ, സംയുക്തങ്ങൾ;ലോഹസങ്കരങ്ങൾ;ആസിഡും ആൽക്കലിയും, pH മൂല്യം;ആൽക്കലോയിഡുകൾ",
+"കല (5)|പ്രധാന ദൃശ്യ-ശ്രാവ്യകലകൾ: ഉത്ഭവം, വ്യാപനം, പരിശീലനം;പ്രശസ്തമായ സ്ഥലങ്ങൾ;പ്രശസ്തമായ സ്ഥാപനങ്ങൾ;പ്രശസ്തരായ വ്യക്തികൾ;പ്രശസ്തരായ കലാകാരന്മാർ;പ്രശസ്തരായ എഴുത്തുകാർ",
+"കായികം (5)|പ്രധാന കായികതാരങ്ങൾ (കേരളം, ഇന്ത്യ, ലോകം): ഇനങ്ങൾ, നേട്ടങ്ങൾ, ബഹുമതികൾ;പ്രധാന അവാർഡുകളും ജേതാക്കളും;പ്രധാന ട്രോഫികൾ - ബന്ധപ്പെട്ട മത്സരങ്ങൾ;പ്രധാന കായിക ഇനങ്ങൾ - കളിക്കാരുടെ എണ്ണം;കളികളുമായി ബന്ധപ്പെട്ട പ്രധാന പദങ്ങൾ;ഒളിമ്പിക്സ് - അടിസ്ഥാന വിവരങ്ങൾ, വേദികൾ, പ്രശസ്ത വിജയങ്ങൾ;ഒളിമ്പിക്സിൽ ഇന്ത്യയുടെ ശ്രദ്ധേയ പ്രകടനങ്ങൾ;വിന്റർ ഒളിമ്പിക്സ്;പാര ഒളിമ്പിക്സ്;ഏഷ്യൻ ഗെയിംസ്, ആഫ്രോ-ഏഷ്യൻ ഗെയിംസ്, കോമൺവെൽത്ത് ഗെയിംസ്, സാഫ് ഗെയിംസ്;ദേശീയ ഗെയിംസ്;ഗെയിംസ് ഇനങ്ങൾ - മത്സരങ്ങൾ, താരങ്ങൾ, നേട്ടങ്ങൾ;ഓരോ രാജ്യത്തിന്റെയും ദേശീയ കായിക ഇനങ്ങൾ/വിനോദങ്ങൾ",
+"സാഹിത്യം (5)|മലയാളത്തിലെ പ്രധാന സാഹിത്യ പ്രസ്ഥാനങ്ങൾ - ആദ്യകൃതികൾ, കർത്താക്കൾ;ഓരോ പ്രസ്ഥാനത്തിലെയും പ്രധാനകൃതികളും കർത്താക്കളും;എഴുത്തുകാർ - തൂലികാനാമങ്ങൾ, അപരനാമങ്ങൾ;കഥാപാത്രങ്ങൾ - കൃതികൾ;പ്രശസ്തമായ വരികൾ - കൃതികൾ - എഴുത്തുകാർ;മലയാള പത്രപ്രവർത്തനത്തിന്റെ ആരംഭം, തുടക്കം കുറിച്ചവർ, ആനുകാലികങ്ങൾ;പ്രധാന അവാർഡുകൾ/ബഹുമതികൾ - ജേതാക്കൾ, കൃതികൾ;ജ്ഞാനപീഠം നേടിയ മലയാളികൾ;മലയാള സിനിമ - ഉത്ഭവം, വളർച്ച, നാഴികക്കല്ലുകൾ, സംഭാവന നൽകിയവർ, ദേശീയ അവാർഡ്",
+"സംസ്കാരം (5)|കേരളത്തിലെ പ്രധാന ആഘോഷങ്ങൾ, ബന്ധപ്പെട്ട സ്ഥലങ്ങൾ, പ്രശസ്തമായ ഉത്സവങ്ങൾ;സാംസ്കാരിക കേന്ദ്രങ്ങൾ, ആരാധനാലയങ്ങൾ;സാംസ്കാരിക നായകർ, അവരുടെ സംഭാവനകൾ",
+"കമ്പ്യൂട്ടർ - അടിസ്ഥാന വിവരങ്ങൾ (3)|Input Devices (names, uses);Output Devices (names, uses, features);Memory devices - Primary & Secondary;Software classification - System & Application;Operating System - functions, examples;Application packages - Word processor, Spreadsheet, Database, Presentation, Image editor;Basics of programming - types of instructions;Networks - LAN, WAN, MAN;Network devices - Media, Switch, Hub, Router, Bridge, Gateway;Internet services - WWW, E-mail, Search engines;Social Media;Web Designing - Browser, HTML basics;E-governance;Cyber Crimes (awareness);IT Act and other laws (awareness)",
+"സുപ്രധാന നിയമങ്ങൾ (5)|Right to Information Act - exempted information;Information Commissions - constitution, powers, functions;Protection of Consumers - rights of consumers;Protection of Civil Rights;Atrocities against SC & ST;National Commission for SC/ST;Kerala State SC/ST Commission;National & State Minority Commission;National & State Human Rights Commission;Protection of Senior Citizens;Offences affecting Public Decency and Morals;National & State Commission for Women;Protection of Women from Domestic Violence Act, 2005;POCSO Act, 2012",
+"ആനുകാലിക വിഷയങ്ങൾ (20)|ആനുകാലിക വിഷയങ്ങൾ",
+"ലഘുഗണിതം (5)|സംഖ്യകളും അടിസ്ഥാന ക്രിയകളും;ഭിന്നസംഖ്യകളും ദശാംശ സംഖ്യകളും;ശതമാനം;ലാഭവും നഷ്ടവും;സാധാരണ പലിശയും കൂട്ടുപലിശയും;അംശബന്ധവും അനുപാതവും;സമയവും ദൂരവും;സമയവും പ്രവൃത്തിയും;ശരാശരി;കൃത്യങ്കങ്ങൾ (Laws of Exponents);ചുറ്റളവ്, വിസ്തീർണം, വ്യാപ്തം (Mensuration);പ്രോഗ്രഷനുകൾ",
+"മാനസിക ശേഷി, നിരീക്ഷണപാടവം (5)|ശ്രേണികൾ - സംഖ്യ, അക്ഷര ശ്രേണികൾ;ഗണിത ചിഹ്നങ്ങൾ ഉപയോഗിച്ചുള്ള ചോദ്യങ്ങൾ;സ്ഥാന നിർണയ പരിശോധന;സമാന ബന്ധങ്ങൾ (Word, Alphabet, Number Analogy);ഒറ്റയാനെ കണ്ടെത്തുക;സംഖ്യാവലോകന ചോദ്യങ്ങൾ;കോഡിംഗും ഡീകോഡിംഗും;കുടുംബ ബന്ധങ്ങൾ;ദിശാബോധം;ക്ലോക്കിലെ സമയവും കോണളവും;ക്ലോക്കിലെ സമയവും പ്രതിബിംബവും;കലണ്ടറും തീയതിയും;ക്ലറിക്കൽ ശേഷി പരിശോധന",
+"English Grammar (5)|Types of Sentences & Interchange;Parts of Speech;Agreement of Subject and Verb;Articles;Primary & Modal Auxiliary Verbs;Question Tags;Infinitive and Gerunds;Tenses;Tenses in Conditional Sentences;Prepositions;Correlatives;Direct and Indirect Speech;Active and Passive voice;Correction of Sentences;Degrees of Comparison",
+"English Vocabulary (5)|Singular & Plural, Change of Gender, Collective Nouns;Word formation, Prefix/Suffix;Compound words;Synonyms;Antonyms;Phrasal Verbs;Foreign Words and Phrases;One Word Substitutes;Words often confused;Spelling Test;Idioms and their Meanings;Common Abbreviations",
+"പ്രാദേശിക ഭാഷ › മലയാളം (10)|പദശുദ്ധി;വാക്യശുദ്ധി;പരിഭാഷ;ഒറ്റപ്പദം;പര്യായം;വിപരീത പദം;ശൈലികൾ, പഴഞ്ചൊല്ലുകൾ;സമാനപദം;ചേർത്തെഴുതുക;സ്ത്രീലിംഗം, പുല്ലിംഗം;വചനം;പിരിച്ചെഴുതുക;ഘടക പദം (വാക്യം ചേർത്തെഴുതുക)",
+"പ്രാദേശിക ഭാഷ › കന്നഡ (10)|Word Purity / Correct Word;Correct Sentence;Translation;One Word Substitution;Synonyms;Antonyms;Idioms and Proverbs;Equivalent Word;Join the Word;Feminine/Masculine Gender;Number;Sort and Write",
+"പ്രാദേശിക ഭാഷ › തമിഴ് (10)|Correct Word;Correct Structure of Sentence;Translation;Single Word;Synonyms;Antonyms / Opposite;Phrases and Proverbs;Equal Word;Join the Word;Gender Classification;Singular, Plural;Separate;Adding Phrases"
+        ];
+        function sylEsc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+        function sylGet(){
+            if(!userProgressData || typeof userProgressData !== 'object' || Array.isArray(userProgressData)) userProgressData = {};
+            if(!Array.isArray(userProgressData.syllabus)) userProgressData.syllabus = [];
+            return userProgressData.syllabus;
+        }
+        function sylSave(){
+            try { localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData)); } catch(e) {}
+            saveTrackerDataAndSync();
+        }
+        // "# തലക്കെട്ട്" / "- ഇനം" ടെക്സ്റ്റ് → ഡാറ്റ (പഴയ ടിക്കുകൾ നിലനിർത്തും)
+        function sylApplyText(text){
+            const old = {};
+            sylGet().forEach(h => h.items.forEach(i => { if(i.done) old[h.title + '||' + i.t] = true; }));
+            const out = []; let cur = null;
+            text.split('\n').forEach(raw => {
+                const l = raw.trim(); if(!l) return;
+                if(l[0] === '#'){ cur = { title: l.replace(/^#+\s*/, ''), items: [] }; out.push(cur); }
+                else { if(!cur){ cur = { title: 'പൊതുവായത്', items: [] }; out.push(cur); }
+                       const t = l.replace(/^[-•]\s*/, ''); cur.items.push({ t: t, done: !!old[cur.title + '||' + t] }); }
+            });
+            userProgressData.syllabus = out.filter(h => h.title);
+            sylSave();
+        }
+        function sylToText(){ return sylGet().map(h => '# ' + h.title + '\n' + h.items.map(i => '- ' + i.t).join('\n')).join('\n'); }
+        function sylLoadLDC(){
+            if(sylGet().length && !confirm('നിലവിലെ സിലബസ് മാറ്റി LDC സിലബസ് ചേർക്കണോ?')) return;
+            sylApplyText(SYL_LDC.map(r => { const [h, it] = r.split('|'); return '# ' + h + '\n' + it.split(';').map(x => '- ' + x).join('\n'); }).join('\n'));
+            sylOpen = -1; sylMenu = false; renderSyllabus();
+        }
+        async function sylLoadPdfJs(){
+            if(window.pdfjsLib) return;
+            await new Promise((res, rej) => { const s = document.createElement('script');
+                s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = res; s.onerror = () => rej(new Error('pdf.js load failed')); document.head.appendChild(s); });
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+        function sylLinesToMarked(lines){
+            const isHead = l => /^\(?[ivxIVX]{1,5}[\.\)]\s/.test(l) || /\(\s*\d+\s*(മാര്‍ക്ക്|മാർക്ക്|marks?)/i.test(l);
+            const out = []; let last = null;
+            lines.forEach(l => {
+                if(!l) return;
+                if(isHead(l)){ out.push('# ' + l.replace(/^\(?[ivxIVX]{1,5}[\.\)]\s*/, '')); last = 'h'; }
+                else if(/^\d{1,2}\s*[\.\)]\s*/.test(l) || /^[•\-–]\s+/.test(l)){ out.push('- ' + l.replace(/^(\d{1,2}\s*[\.\)]|[•\-–])\s*/, '')); last = 'i'; }
+                else if(last === 'i'){ out[out.length - 1] += ' ' + l; }
+                else { out.push('- ' + l); last = 'i'; }
+            });
+            return out.join('\n');
+        }
+        async function sylHandleFile(inp){
+            const f = inp.files && inp.files[0]; if(!f) return;
+            const st = document.getElementById('syl-status'); st.textContent = 'PDF വായിക്കുന്നു...';
+            try {
+                await sylLoadPdfJs();
+                const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+                const lines = [];
+                for(let p = 1; p <= pdf.numPages; p++){
+                    const c = await (await pdf.getPage(p)).getTextContent(); const rows = {};
+                    c.items.forEach(it => { const y = Math.round(it.transform[5] / 4); (rows[y] = rows[y] || []).push(it); });
+                    Object.keys(rows).map(Number).sort((a, b) => b - a).forEach(y =>
+                        lines.push(rows[y].sort((a, b) => a.transform[4] - b.transform[4]).map(i => i.str).join(' ').replace(/\s+/g, ' ').trim()));
+                }
+                document.getElementById('syl-editor').value = sylLinesToMarked(lines);
+                document.getElementById('syl-editor-box').classList.remove('hidden');
+                st.textContent = 'വായിച്ചു. അക്ഷരത്തെറ്റുണ്ടെങ്കിൽ തിരുത്തി "സേവ്" ചെയ്യുക (# = തലക്കെട്ട്, - = ഇനം).';
+            } catch(e){ st.textContent = 'PDF വായിക്കാൻ കഴിഞ്ഞില്ല: ' + e.message; }
+            inp.value = '';
+        }
+        function sylSaveEditor(){
+            sylApplyText(document.getElementById('syl-editor').value);
+            document.getElementById('syl-editor-box').classList.add('hidden'); sylOpen = -1; renderSyllabus();
+        }
+        function sylToggle(h, i){ const it = sylGet()[h].items[i]; it.done = !it.done; sylSave(); renderSyllabus(); }
+        function sylSelect(h){ sylOpen = sylOpen === h ? -1 : h; renderSyllabus(); }
+        function sylClear(){ if(confirm('സിലബസ് മുഴുവൻ ഡിലീറ്റ് ചെയ്യണോ?')){ userProgressData.syllabus = []; sylSave(); renderSyllabus(); } }
+        function renderSyllabus(){
+            const p = document.getElementById('trk-panel-syllabus'); if(!p) return;
+            if(!sylGet().length && !userProgressData.sylSeeded) sylSeed();
+            const d = sylGet(); let tot = 0, dn = 0;
+            d.forEach(h => h.items.forEach(i => { tot++; if(i.done) dn++; }));
+            const pc = tot ? Math.round(dn * 100 / tot) : 0;
+            const keep = document.getElementById('syl-editor') ? document.getElementById('syl-editor').value : '';
+            const boxHidden = document.getElementById('syl-editor-box') ? document.getElementById('syl-editor-box').classList.contains('hidden') : true;
+            const stTxt = document.getElementById('syl-status') ? document.getElementById('syl-status').textContent : '';
+            const list = d.map((h, hi) => {
+                const t = h.items.length, c = h.items.filter(i => i.done).length, open = hi === sylOpen; const hp = t ? Math.round(c * 100 / t) : 0;
+                return `<div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                  <button onclick="sylSelect(${hi})" style="background:linear-gradient(to right, rgba(16,185,129,.45) ${hp}%, transparent ${hp}%)" class="w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold text-slate-200 text-left transition-all">
+                    <span>${open ? '▾' : '▸'} ${sylEsc(h.title)}</span><span class="${c === t && t ? 'text-emerald-300' : 'text-slate-300'} shrink-0 ml-2">${c}/${t} · ${hp}%</span></button>
+                  ${open ? `<div class="px-3 pb-2 space-y-1">${h.items.map((i, ii) => `<label class="flex items-start gap-2 text-xs ${i.done ? 'text-slate-500 line-through' : 'text-slate-300'} py-1 cursor-pointer"><input type="checkbox" ${i.done ? 'checked' : ''} onchange="sylToggle(${hi},${ii})" class="mt-0.5 accent-emerald-500"><span>${sylEsc(i.t)}</span></label>`).join('')}</div>` : ''}</div>`;
+            }).join('') || '<p class="text-xs text-slate-500 text-center py-4">സിലബസ് ഇല്ല. PDF അപ്‌ലോഡ് ചെയ്യുക.</p>';
+            p.innerHTML = `<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-md space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-bold text-slate-200">📋 സിലബസ്</span>
+                <button onclick="sylToggleEditor()" class="w-9 h-9 flex items-center justify-center rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 text-base shadow" title="എഡിറ്റ്">✏️</button>
+              </div>
+              <p id="syl-status" class="text-[11px] text-amber-400">${sylEsc(stTxt)}</p>
+              <div id="syl-editor-box" class="${boxHidden ? 'hidden' : ''} space-y-2">
+                <textarea id="syl-editor" rows="12" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-2 text-xs text-slate-200">${sylEsc(keep)}</textarea>
+                <p class="text-[11px] text-slate-400"># = തലക്കെട്ട്, - = ടിക്ക് ഇനം. തിരുത്തിയ ശേഷം സേവ് അമർത്തുക.</p>
+                <div class="flex gap-2"><button onclick="sylSaveEditor()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-medium">സേവ്</button><button onclick="sylToggleEditor()" class="px-4 bg-slate-700 text-slate-200 py-2 rounded-xl text-xs font-medium">റദ്ദാക്കുക</button></div>
+              </div>
+              <div class="bg-slate-900 border border-slate-700 p-3 rounded-xl space-y-1.5">
+                <div class="flex justify-between text-xs font-bold"><span class="text-slate-300">സിലബസ് പുരോഗതി</span><span class="text-emerald-400">${pc}% (${dn}/${tot})</span></div>
+                <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden"><div class="bg-emerald-500 h-full" style="width:${pc}%"></div></div>
+              </div>
+              <div class="space-y-2">${list}</div></div>`;
+        }
+
         function switchTrackerTab(t) {
             trackerTab = t;
-            ['graph', 'marks', 'topics', 'daily', 'monthly'].forEach(k => {
+            ['graph', 'marks', 'topics', 'daily', 'monthly', 'syllabus'].forEach(k => {
                 const p = document.getElementById('trk-panel-' + k);
                 const b = document.getElementById('trk-btn-' + k);
                 if(p) p.classList.toggle('hidden', k !== t);
@@ -2703,6 +2854,7 @@
             if(t === 'marks') renderMockMarks();
             if(t === 'daily') renderCompletedCA('ca_daily', 'trk-panel-daily', 'Daily Current Affairs');
             if(t === 'monthly') renderCompletedCA('ca_monthly', 'trk-panel-monthly', 'Monthly Current Affairs');
+            if(t === 'syllabus') renderSyllabus();
         }
 
         function renderCompletedCA(topicKey, panelId, title) {
