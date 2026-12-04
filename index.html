@@ -984,6 +984,16 @@
                                 <span class="text-slate-400 text-lg">›</span>
                             </div>
                         </button>
+                        <button onclick="startPracticeMatching()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-indigo-500 rounded-2xl p-4 transition shadow-md">
+                            <div class="flex items-center space-x-3">
+                                <span class="text-3xl">🔗</span>
+                                <div class="flex-1">
+                                    <div class="font-bold text-white text-base">ചേരുംപടി ചേർക്കുക</div>
+                                    <div class="text-xs text-slate-400 mt-0.5">ചേരുംപടി ചോദ്യങ്ങൾ മാത്രം <span id="practice-matching-count" class="font-bold text-indigo-400"></span></div>
+                                </div>
+                                <span class="text-slate-400 text-lg">›</span>
+                            </div>
+                        </button>
                         <div>
                             <button onclick="startPracticeMistakes()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-rose-500 rounded-2xl p-4 transition shadow-md">
                                 <div class="flex items-center space-x-3">
@@ -4348,6 +4358,20 @@
             }
             return arr;
         }
+        // ഡാറ്റയിൽ ഉള്ള ലേബൽ (A/B/C.. അല്ലെങ്കിൽ 1/2/3..) അതേപടി വായിക്കുന്നു; ഉത്തര ഓപ്ഷനുകൾ ആ ലേബലിനെ അടിസ്ഥാനമാക്കിയാണ്.
+        // എല്ലാ ഇനത്തിനും വ്യത്യസ്ത ലേബൽ ഉണ്ടെങ്കിൽ മാത്രം ഉപയോഗിക്കും; ഇല്ലെങ്കിൽ null (ക്രമം അനുസരിച്ച് ജനറേറ്റ് ചെയ്യും)
+        function extractMatchLabels(list) {
+            const mal = { 'എ': 'A', 'ബി': 'B', 'സി': 'C', 'ഡി': 'D', 'ഇ': 'E', 'എഫ്': 'F' };
+            const re = /^\s*\(?([A-Fa-f]|എ|ബി|സി|ഡി|ഇ|എഫ്|\d{1,2})[\.\)]/;
+            const out = [];
+            for (const x of list) {
+                const m = re.exec(String(x == null ? '' : x));
+                if (!m) return null;
+                const t = m[1];
+                out.push(mal[t] || t.toUpperCase());
+            }
+            return new Set(out).size === out.length ? out : null;
+        }
         // ഏത് പട്ടികയ്ക്ക് അക്ഷരം, ഏതിന് അക്കം എന്ന് ഉത്തര ഓപ്ഷനുകളിൽ നിന്നും (A-3 / 1-C) ഡാറ്റയിൽ നിന്നും കണ്ടെത്തുന്നു
         function detectMatchScheme(q, listA, listB) {
             const opts = (q.options || []).map(o => String(o));
@@ -4389,8 +4413,11 @@
 
                 // ഉത്തര ഓപ്ഷനുകൾ നോക്കി ലേബൽ രീതി നിശ്ചയിക്കുന്നു: "A-3" എങ്കിൽ പട്ടിക A = അക്ഷരം, പട്ടിക B = അക്കം
                 const scheme = detectMatchScheme(q, colAList, colBList);
-                const lblA = i => scheme === 'letters-left' ? String.fromCharCode(65 + i) : String(i + 1);
-                const lblB = i => scheme === 'letters-left' ? String(i + 1) : String.fromCharCode(65 + i);
+                // ഡാറ്റയിലെ ലേബൽ ഉണ്ടെങ്കിൽ അത് തന്നെ കാണിക്കുന്നു (ഉത്തരം ശരിയാകാൻ); ഇല്ലെങ്കിൽ ക്രമം അനുസരിച്ച്
+                const embA = extractMatchLabels(colAList);
+                const embB = extractMatchLabels(colBList);
+                const lblA = i => embA ? embA[i] : (scheme === 'letters-left' ? String.fromCharCode(65 + i) : String(i + 1));
+                const lblB = i => embB ? embB[i] : (scheme === 'letters-left' ? String(i + 1) : String.fromCharCode(65 + i));
                 const cleanA = stripMatchLabels(colAList);
                 const cleanB = stripMatchLabels(colBList);
                 const badge = t => `<span class="font-bold select-none shrink-0" style="display:inline-flex;align-items:center;justify-content:center;min-width:1.7rem;height:1.7rem;margin-right:.6rem;border:1px solid rgba(148,163,184,.6);border-radius:.45rem;font-size:.8rem;">${t}</span>`;
@@ -4889,6 +4916,8 @@
         function renderPracticeLanding() {
             const cnt = document.getElementById('practice-all-count');
             if(cnt) cnt.innerText = `(${sampleQuestions.length} ചോദ്യങ്ങൾ)`;
+            const mc = document.getElementById('practice-matching-count');
+            if(mc) mc.innerText = `(${getMatchingQuestions().length} ചോദ്യങ്ങൾ)`;
             const wc = document.getElementById('practice-wrong-count');
             if(wc) wc.innerText = `(${getPracticeWrongQuestions().length})`;
             [['main', 'practice-resume-box'], ['other', 'practice-resume-box-other']].forEach(([slot, id]) => {
@@ -5000,6 +5029,18 @@
             userProgressData.practiceWrong = [];
             persistPracticeWrong();
             renderPracticeLanding();
+        }
+
+        function isMatchingQuestion(q) {
+            return !!(q && Array.isArray(q.matchingPairs) && q.matchingPairs.length > 0);
+        }
+        function getMatchingQuestions() {
+            return sampleQuestions.filter(isMatchingQuestion);
+        }
+        function startPracticeMatching() {
+            const list = getMatchingQuestions();
+            if(list.length === 0) { alert('ചേരുംപടി ചോദ്യങ്ങൾ ഒന്നും ഇല്ല!'); return; }
+            beginPracticeSession(list, { mode: 'matching', label: '🔗 ചേരുംപടി ചേർക്കുക' });
         }
 
         function startPracticeAll() {
