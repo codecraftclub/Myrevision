@@ -172,6 +172,33 @@
         .admin-sub-btn:nth-child(6) { --s1:#0284c7; --s1rgb:2,132,199; --s2:#0e7490; }
         .admin-sub-btn:nth-child(7) { --s1:#ca8a04; --s1rgb:202,138,4; --s2:#b45309; }
         .admin-sub-btn:nth-child(8) { --s1:#dc2626; --s1rgb:220,38,38; --s2:#c2410c; }
+
+        /* ===== അഡ്മിൻ പാനൽ: ഓപ്ഷൻ തിരഞ്ഞെടുത്താൽ വിശദാംശങ്ങൾ പോപ്-അപ് ഷീറ്റിൽ തുറക്കും ===== */
+        #section-admin_panel .admin-sub-btn { min-height: 52px; display:flex; align-items:center; justify-content:center; text-align:center; line-height:1.25; }
+        #admin-sheet-backdrop { position:fixed; inset:0; z-index:44; background:rgba(2,6,23,0.72); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+        .admin-sub-section.admin-sheet-open {
+            position:fixed !important; z-index:45; left:50%; top:50%; transform:translate(-50%,-50%);
+            width:min(94vw, 720px); max-height:88vh; overflow-y:auto; margin:0 !important;
+            padding:0 1.25rem 1.25rem !important; border-radius:1.25rem !important;
+            box-shadow:0 24px 60px rgba(0,0,0,0.55) !important; -webkit-overflow-scrolling:touch;
+        }
+        .admin-sub-section.admin-sheet-open > h3:first-of-type { display:none; }
+        .admin-sheet-head {
+            position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:.75rem;
+            margin:0 -1.25rem 1rem; padding:.85rem 1.25rem; background:inherit; border-bottom:1px solid rgba(148,163,184,0.25);
+        }
+        .admin-sheet-title { font-weight:800; font-size:.95rem; color:#fbbf24; letter-spacing:.01em; }
+        .admin-sheet-close { width:34px; height:34px; border-radius:9999px; background:rgba(148,163,184,0.18); color:#e2e8f0; font-size:15px; line-height:1; border:1px solid rgba(148,163,184,0.35); flex:none; }
+        html.theme-light .admin-sheet-title { color:#b45309; }
+        html.theme-light .admin-sheet-close { color:#334155; }
+        @media (max-width: 640px) {
+            .admin-sub-section.admin-sheet-open { top:auto; bottom:0; left:0; transform:none; width:100vw; max-height:90vh; border-radius:1.25rem 1.25rem 0 0 !important; }
+        }
+        /* റിപ്പോർട്ട് കാർഡുകൾ (ചെറുതായി, വൃത്തിയായി) */
+        .rep-card { border-radius:.9rem; padding:.8rem .9rem; }
+        .rep-clamp { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+        .rep-card summary { cursor:pointer; list-style:none; }
+        .rep-card summary::-webkit-details-marker { display:none; }
         /* ===== ബട്ടണുകൾ: പ്രൊഫഷണൽ ലുക്ക് (ഫങ്ഷനിൽ മാറ്റമില്ല) ===== */
         button {
             -webkit-tap-highlight-color: transparent;
@@ -911,7 +938,7 @@
             <!-- ADMIN SUB-SECTION 5: Reported Questions -->
             <div id="admin-sub-reported_qns" class="admin-sub-section hidden bg-slate-800 border border-slate-700 p-5 rounded-2xl space-y-4 shadow-md">
                 <h3 class="text-md font-bold text-amber-400">🚩 റിപ്പോർട്ട് ചെയ്ത ചോദ്യങ്ങൾ (<span class="rep-count-label">0</span>)</h3>
-                <div id="admin-reports-container" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar p-1">
+                <div id="admin-reports-container" class="space-y-3">
                     <p class="text-xs text-slate-500 text-center py-4">റിപ്പോർട്ട് ചെയ്ത ചോദ്യങ്ങൾ ഒന്നും ലഭ്യമല്ല.</p>
                 </div>
             </div>
@@ -1281,6 +1308,8 @@
         </div>
     </div>
 
+    <div id="admin-sheet-backdrop" class="hidden" onclick="closeAllAdminSub()"></div>
+
     <!-- Report Question Modal with Comment Box -->
     <div id="report-modal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex justify-center items-center p-4 z-50">
         <div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl max-w-md w-full space-y-4 shadow-2xl">
@@ -1486,7 +1515,7 @@
 
         // ===================== PUBLIC CONTENT (എല്ലാ ലോഗിൻ ഉപയോക്താക്കൾക്കും വായിക്കാം; അഡ്മിന് മാത്രം എഴുതാം) =====================
         const PUBLIC_COLL = 'public_content';
-        const PUBLIC_KEYS = ['categoriesData','sampleQuestions','studyNotesMap'];
+        const PUBLIC_KEYS = ['categoriesData','sampleQuestions','studyNotesMap','questionFixes'];
         let _pubVerified = false, _pubManifest = {}, _pubLast = {}, _pubSeq = 0;
         let _myRevCloud = null, _lastShardBlocked = false;
 
@@ -1494,7 +1523,7 @@
         function cloudActiveKeys() { return _pubVerified ? CLOUD_KEYS : CLOUD_KEYS.concat(LEGACY_CONTENT_KEYS); }
         function pubPartId(key, v, i) { return 'part__' + key + '__' + v + '__' + i; }
         function publicState() {
-            return { categoriesData, sampleQuestions: sampleQuestions.filter(q => !isMyRevisionQ(q)), studyNotesMap };
+            return { categoriesData, sampleQuestions: sampleQuestions.filter(q => !isMyRevisionQ(q)), studyNotesMap, questionFixes };
         }
         function orderCategories(sData) {
             const ordered = {};
@@ -1582,6 +1611,11 @@
                     studyNotesMap = pub.studyNotesMap;
                     localStorage.setItem('psc_study_notes_map_anoop', JSON.stringify(studyNotesMap));
                 }
+                if(Array.isArray(pub.questionFixes)) {
+                    questionFixes = pub.questionFixes;
+                    try { localStorage.setItem('psc_question_fixes_anoop', JSON.stringify(questionFixes)); } catch(e) {}
+                }
+                try { syncPrivateCopies(); } catch(e) { console.log('Copy sync error:', e); }
             } else if(isAdminUser() && !_lastShardBlocked) {
                 const hasData = sampleQuestions.length > 0 || Object.keys(studyNotesMap || {}).length > 0
                     || Object.values(categoriesData || {}).some(c => c && Array.isArray(c.subtopics) && c.subtopics.length > 0);
@@ -1840,6 +1874,7 @@
         let practiceLearnedMaster = new Set();
 
         function switchTab(tabId) {
+            try { closeAllAdminSub(); } catch(e) {}
             clearInterval(timerInterval); // ടെസ്റ്റ് ഇടയ്ക്ക് വിട്ടാൽ ടൈമർ തീർന്ന് റിസൾട്ട് മറ്റ് പേജിൽ പൊങ്ങിവരാതിരിക്കാൻ
             if(tabId === 'admin_panel') {
                 if(!isAdminUser()) { alert('🔒 ഈ ഭാഗം അഡ്മിന് മാത്രം.'); return; }
@@ -1940,7 +1975,10 @@
         }
 
         function closeAllAdminSub() {
-            document.querySelectorAll('.admin-sub-section').forEach(sec => sec.classList.add('hidden'));
+            document.querySelectorAll('.admin-sub-section').forEach(sec => { sec.classList.add('hidden'); sec.classList.remove('admin-sheet-open'); });
+            const _bd = document.getElementById('admin-sheet-backdrop');
+            if(_bd) _bd.classList.add('hidden');
+            document.body.style.overflow = '';
             document.querySelectorAll('.admin-sub-btn').forEach(btn => {
                 btn.className = "admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition";
             });
@@ -1957,7 +1995,22 @@
             const targetSec = document.getElementById(`admin-sub-${subId}`);
             const targetBtn = document.getElementById(`admin-btn-${subId}`);
 
-            if(targetSec) targetSec.classList.remove('hidden');
+            if(targetSec) {
+                targetSec.classList.remove('hidden');
+                targetSec.classList.add('admin-sheet-open');
+                let head = targetSec.querySelector(':scope > .admin-sheet-head');
+                if(!head) {
+                    head = document.createElement('div');
+                    head.className = 'admin-sheet-head';
+                    head.innerHTML = '<span class="admin-sheet-title"></span><button type="button" class="admin-sheet-close" aria-label="Close" onclick="closeAllAdminSub()">✕</button>';
+                    targetSec.insertBefore(head, targetSec.firstChild);
+                }
+                head.querySelector('.admin-sheet-title').textContent = targetBtn ? targetBtn.textContent.replace(/\s+/g, ' ').trim() : '';
+                const bd = document.getElementById('admin-sheet-backdrop');
+                if(bd) bd.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+                targetSec.scrollTop = 0;
+            }
             if(targetBtn) {
                 targetBtn.className = "admin-sub-btn p-3 bg-indigo-600 text-white rounded-xl text-xs font-bold transition shadow";
             }
@@ -1978,7 +2031,6 @@
             } else if(subId === 'reported_qns') {
                 renderAdminReports();
             }
-            if(targetSec) setTimeout(() => { try { targetSec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch(e) {} }, 60);
         }
 
         // Admin Progress Manager Functions
@@ -3164,11 +3216,48 @@
             }
         }
 
+        // ===== സ്റ്റഡി നോട്ട്സ്: മോക്ക് ടെസ്റ്റിലെ ചോദ്യവും ശരിയായ ഉത്തരവും വിശദീകരണവും തനിയെ (ഓപ്ഷനുകൾ ഇല്ലാതെ) =====
+        // നോട്ട് തുറക്കുമ്പോൾ ചോദ്യങ്ങളിൽ നിന്ന് അപ്പോൾ തന്നെ ഉണ്ടാക്കുന്നു; അതിനാൽ എഡിറ്റ് ചെയ്താലും പുതിയ ചോദ്യം ചേർത്താലും നോട്ട് സ്വയം പുതുക്കും.
+        function autoQaAnswerHtml(q) {
+            if(Array.isArray(q.matchingPairs) && q.matchingPairs.length) {
+                const pairs = q.matchingPairs.filter(p => p && p.left && p.right);
+                if(pairs.length) {
+                    const L = stripMatchLabels(pairs.map(p => p.left)), R = stripMatchLabels(pairs.map(p => p.right));
+                    return pairs.map((_, i) => `${L[i]} → ${R[i]}`).join('<br>');
+                }
+            }
+            const opts = Array.isArray(q.options) ? q.options : [];
+            return opts[q.answer] !== undefined ? String(opts[q.answer]) : '';
+        }
+        function buildAutoQaNotes(topicKey, subName, testName) {
+            const qs = sampleQuestions.filter(q => q && q.topic === topicKey && q.subtopic === subName && q.testName === testName);
+            if(!qs.length) return '';
+            const roman = ['i.', 'ii.', 'iii.', 'iv.', 'v.', 'vi.'];
+            const flat = t => String(t == null ? '' : t).replace(/\s*\n+\s*/g, ' ').trim();
+            const lines = ['# ചോദ്യങ്ങളും ശരിയായ ഉത്തരങ്ങളും'];
+            qs.forEach((q, i) => {
+                let line = `${i + 1}. ${flat(q.q || q.question)}`;
+                if(Array.isArray(q.statements) && q.statements.length) {
+                    line += '<br>' + q.statements.map((st, k) => `${roman[k] || (k + 1) + '.'} ${flat(stripItemLabel(st, 'roman'))}`).join('<br>');
+                }
+                const ans = autoQaAnswerHtml(q);
+                if(ans) line += `<br><strong class="text-emerald-700">✅ ഉത്തരം:</strong> ${ans}`;
+                const exp = flat(q.explanation).replace(/\[span_\d+\]|\(start_span\)|\(end_span\)/g, '').trim();
+                if(exp) line += `<br><strong class="text-indigo-700">💡 വിശദീകരണം:</strong> ${exp}`;
+                lines.push(line);
+            });
+            return lines.join('\n');
+        }
+
         // View Study Notes with Full Table & Markdown Support
         function startStudyNotesView(topicKey, subName, testName) {
             activeCategoryKey = topicKey;
             activeCurrentNoteKey = `${topicKey}|${subName}|${testName}`;
             let notesData = studyNotesMap[activeCurrentNoteKey];
+            try {
+                const autoQa = buildAutoQaNotes(topicKey, subName, testName);
+                if(autoQa) notesData = ((typeof notesData === 'string' && notesData.trim()) ? notesData.trim() + '\n\n' : '') + autoQa;
+            } catch(e) { console.log('Auto notes error:', e); }
 
             document.getElementById('study-notes-title').innerText = testName;
             const container = document.getElementById('study-notes-scroll-container');
@@ -4136,6 +4225,48 @@
             renderDeleteMockList();
         }
 
+
+        // ===== അഡ്മിൻ തിരുത്തിയ ചോദ്യങ്ങൾ ഉപയോക്താവിന്റെ സ്വന്തം പകർപ്പുകളിലും (മൈ റിവിഷൻ, സ്പെഷ്യൽ എക്സാം) തനിയെ പുതുക്കാൻ =====
+        let questionFixes = (() => { try { const a = JSON.parse(localStorage.getItem('psc_question_fixes_anoop') || '[]'); return Array.isArray(a) ? a : []; } catch(e) { return []; } })();
+        function qHash(str) {
+            let h = 5381;
+            for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+            return (h >>> 0).toString(36) + '_' + str.length;
+        }
+        function qPayload(src) { return { q: qStemOf(src), options: Array.isArray(src.options) ? src.options.slice() : [], answer: src.answer, explanation: src.explanation || '' }; }
+        function adoptQuestionFields(c, p) {
+            const same = qStemOf(c) === p.q && JSON.stringify(c.options || []) === JSON.stringify(p.options) && c.answer === p.answer && (c.explanation || '') === p.explanation;
+            if(same) return false;
+            c.q = p.q;
+            if(c.question !== undefined) c.question = p.q;
+            c.options = p.options.slice();
+            c.answer = p.answer;
+            c.explanation = p.explanation;
+            return true;
+        }
+        function syncPrivateCopies() {
+            const originals = sampleQuestions.filter(q => !isMyRevisionQ(q));
+            const byStem = new Map();
+            originals.forEach(q => { const k = qStemOf(q); if(!k) return; if(!byStem.has(k)) byStem.set(k, []); byStem.get(k).push(q); });
+            const fixCopy = c => {
+                let changed = false;
+                for(const fx of questionFixes) {
+                    if(fx && fx.h === qHash(qObjKey(c))) { if(adoptQuestionFields(c, { q: fx.q, options: fx.options || [], answer: fx.answer, explanation: fx.explanation || '' })) changed = true; }
+                }
+                const cands = byStem.get(qStemOf(c));
+                if(cands && cands.length === 1 && adoptQuestionFields(c, qPayload(cands[0]))) changed = true;
+                return changed;
+            };
+            let chgS = false, chgSp = false;
+            sampleQuestions.forEach(c => { if(isMyRevisionQ(c) && fixCopy(c)) chgS = true; });
+            try { specialExamQuestions.forEach(c => { if(fixCopy(c)) chgSp = true; }); } catch(e) {}
+            if(chgS) {
+                try { localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions)); } catch(e) {}
+                if(db && currentUser) cloudSaveAll().catch(e => console.log('Copy sync save error:', e));
+            }
+            if(chgSp) { try { persistSpecialExam(); } catch(e) {} }
+        }
+
         // ---- ലാഗ് കുറയ്ക്കാൻ: ക്ലൗഡ് സേവ് പശ്ചാത്തലത്തിൽ, ബട്ടൺ ഉടൻ പ്രതികരിക്കും ----
         function showToast(msg, ms) {
             let t = document.getElementById('app-toast');
@@ -4290,18 +4421,18 @@
                         (exp ? `<div class="text-indigo-300 bg-indigo-950/40 p-2 rounded">💡 വിശദീകരണം: ${exp}</div>` : '');
                 }
                 container.innerHTML += `
-                    <div class="bg-slate-900 border border-slate-700 p-4 rounded-xl space-y-2 text-xs">
-                        <div class="flex justify-between items-center text-amber-400 font-bold">
-                            <span>ടെസ്റ്റ്: ${rep.testName} (${rep.subtopic})</span>
-                            <div class="flex space-x-1.5 flex-wrap">
-                                <button onclick="openAdminEditModal('${rep.reportId}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-1 rounded-lg font-medium transition">എഡിറ്റ്</button>
-                                <button onclick="noActionNeeded('${rep.reportId}')" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded-lg font-medium transition">No Action Needed</button>
-                                <button onclick="deleteReportedQuestion('${rep.reportId}')" class="bg-red-950/80 border border-red-800 text-red-400 hover:bg-red-900 px-2 py-1 rounded-lg font-medium transition">ഡിലീറ്റ്</button>
-                            </div>
+                    <div class="rep-card bg-slate-900 border border-slate-700 space-y-2 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <span class="text-amber-400 font-bold leading-snug">${rep.testName}${rep.subtopic ? ' · ' + rep.subtopic : ''}</span>
                         </div>
-                        <div class="text-white font-medium">${rep.questionText}</div>
-                        ${detailHtml}
-                        <div class="text-indigo-300 bg-indigo-950/40 p-2 rounded">💬 ${rep.reporter ? rep.reporter + " : " : "ഉപയോക്താവിന്റെ കമന്റ്: "}${rep.comment}</div>
+                        <div class="text-white font-medium leading-relaxed rep-clamp">${rep.questionText}</div>
+                        <div class="text-indigo-300 bg-indigo-950/40 p-2 rounded leading-relaxed">💬 ${rep.reporter ? rep.reporter + " : " : ""}${rep.comment}</div>
+                        ${detailHtml ? `<details class="rounded-lg border border-slate-700/60 px-2.5 py-1.5"><summary class="text-slate-300 font-medium">▾ ഓപ്ഷനുകളും ഉത്തരവും കാണുക</summary><div class="space-y-2 pt-2">${detailHtml}</div></details>` : ''}
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            <button onclick="openAdminEditModal('${rep.reportId}')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg font-semibold transition">✏️ എഡിറ്റ്</button>
+                            <button onclick="noActionNeeded('${rep.reportId}')" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 py-2 rounded-lg font-semibold transition">✔ No Action</button>
+                            <button onclick="deleteReportedQuestion('${rep.reportId}')" class="flex-1 bg-red-950/80 border border-red-800 text-red-400 hover:bg-red-900 px-3 py-2 rounded-lg font-semibold transition">🗑 ഡിലീറ്റ്</button>
+                        </div>
                     </div>
                 `;
             });
@@ -4414,6 +4545,11 @@
 
             // ഒരേ ചോദ്യത്തിന്റെ എല്ലാ പകർപ്പുകളും (മൈ റിവിഷൻ, സ്പെഷ്യൽ എക്സാം) ഒരുമിച്ച് അപ്ഡേറ്റ് ചെയ്യുന്നു
             const oldKey = qObjKey(target);
+            if(isAdminUser()) {
+                questionFixes.push({ h: qHash(oldKey), q: newQText, options: opts.slice(), answer: newAns, explanation: newExp, at: Date.now() });
+                if(questionFixes.length > 400) questionFixes = questionFixes.slice(-400);
+                try { localStorage.setItem('psc_question_fixes_anoop', JSON.stringify(questionFixes)); } catch(e) {}
+            }
             let touchedSpecial = false;
             const apply = q => {
                 q.q = newQText;
@@ -5904,6 +6040,7 @@
                 } else if(specialExamQuestions.length > 0) {
                     persistSpecialExam();
                 }
+                try { syncPrivateCopies(); } catch(e) { console.log('Copy sync error:', e); }
             } catch(e) { console.log("Special exam cloud load error:", e); }
         }
         // =================== END SPECIAL EXAM ===================
@@ -5916,6 +6053,7 @@
             const vis = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
             const modals = [['report-modal', closeReportModal], ['admin-edit-modal', closeAdminEditModal], ['palette-modal', closePaletteModal], ['admin-pin-modal', closeAdminPinModal], ['todo-add-modal', closeTodoModal]];
             for(const m of modals) { if(vis(m[0])) { m[1](); return true; } }
+            if(vis('admin-sheet-backdrop')) { closeAllAdminSub(); return true; }
             if(vis('section-study-notes')) { closeStudyNotesView(); return true; }
             if(vis('mock-interface')) {
                 if(confirm('ടെസ്റ്റ് ഇടയ്ക്ക് നിർത്തി പുറത്തുപോകണോ? (ഉത്തരങ്ങൾ സേവ് ആകില്ല)')) { clearInterval(timerInterval); backToTestList(); }
