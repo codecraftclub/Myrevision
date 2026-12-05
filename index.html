@@ -1315,8 +1315,13 @@
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs font-medium text-slate-300 mb-1">ശരിയായ ഉത്തരം (Index 0-3):</label>
-                    <input autocomplete="off" type="number" id="edit-ans-index" min="0" max="3" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
+                    <label class="block text-xs font-medium text-slate-300 mb-1">ശരിയായ ഉത്തരം:</label>
+                    <select id="edit-ans-index" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded-lg text-xs">
+                        <option value="0">ഓപ്ഷൻ 1</option>
+                        <option value="1">ഓപ്ഷൻ 2</option>
+                        <option value="2">ഓപ്ഷൻ 3</option>
+                        <option value="3">ഓപ്ഷൻ 4</option>
+                    </select>
                 </div>
             </div>
 
@@ -1835,6 +1840,7 @@
         let practiceLearnedMaster = new Set();
 
         function switchTab(tabId) {
+            clearInterval(timerInterval); // ടെസ്റ്റ് ഇടയ്ക്ക് വിട്ടാൽ ടൈമർ തീർന്ന് റിസൾട്ട് മറ്റ് പേജിൽ പൊങ്ങിവരാതിരിക്കാൻ
             if(tabId === 'admin_panel') {
                 if(!isAdminUser()) { alert('🔒 ഈ ഭാഗം അഡ്മിന് മാത്രം.'); return; }
                 verifyAdminPin();
@@ -3934,7 +3940,7 @@
 
                 generatedQuestions.forEach((gq, idx) => {
                     sampleQuestions.push({
-                        id: Date.now() + idx,
+                        id: nextQid(),
                         topic: categoryKey,
                         subtopic: subtopicName,
                         testName: testName,
@@ -3952,9 +3958,7 @@
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
 
-                if(db) {
-                    await cloudSaveAll();
-                }
+                saveCloudInBackground();
 
                 alert(`🎉 വിജയകരമായി ${generatedQuestions.length} ചോദ്യങ്ങൾ സേവ് ചെയ്തു!` + (skipped1 > 0 ? `\n♻️ ${skipped1} ഡ്യൂപ്ലിക്കേറ്റ് ചോദ്യങ്ങൾ ഒഴിവാക്കി.` : ''));
                 document.getElementById('gemini-json-input').value = '';
@@ -4029,7 +4033,7 @@
 
                 newQuestions.forEach((gq, idx) => {
                     sampleQuestions.push({
-                        id: Date.now() + idx,
+                        id: nextQid(),
                         topic: catKey,
                         subtopic: subName,
                         testName: testName,
@@ -4047,9 +4051,7 @@
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
 
-                if(db) {
-                    await cloudSaveAll();
-                }
+                saveCloudInBackground();
 
                 alert(`🎉 വിജയകരമായി ${newQuestions.length} പുതിയ ചോദ്യങ്ങൾ "${testName}" എന്ന മോക്ക് ടെസ്റ്റിലേക്ക് കൂട്ടിച്ചേർത്തു!` + (skipped2 > 0 ? `\n♻️ ${skipped2} ഡ്യൂപ്ലിക്കേറ്റ് ചോദ്യങ്ങൾ ഒഴിവാക്കി.` : ''));
                 document.getElementById('add-more-json-input').value = '';
@@ -4134,6 +4136,47 @@
             renderDeleteMockList();
         }
 
+        // ---- ലാഗ് കുറയ്ക്കാൻ: ക്ലൗഡ് സേവ് പശ്ചാത്തലത്തിൽ, ബട്ടൺ ഉടൻ പ്രതികരിക്കും ----
+        function showToast(msg, ms) {
+            let t = document.getElementById('app-toast');
+            if(!t) {
+                t = document.createElement('div');
+                t.id = 'app-toast';
+                t.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:84px;max-width:90%;background:#1e293b;color:#e2e8f0;border:1px solid #475569;padding:10px 16px;border-radius:12px;font-size:13px;z-index:9999;box-shadow:0 4px 16px rgba(0,0,0,.4);text-align:center';
+                document.body.appendChild(t);
+            }
+            t.textContent = msg;
+            t.style.display = 'block';
+            clearTimeout(t._h);
+            if(ms !== 0) t._h = setTimeout(() => { t.style.display = 'none'; }, ms || 2500);
+        }
+        let _bgSaves = 0;
+        function saveCloudInBackground(okMsg) {
+            if(!db) return Promise.resolve();
+            _bgSaves++;
+            showToast('☁️ ക്ലൗഡിലേക്ക് സേവ് ചെയ്യുന്നു… (പൂർത്തിയാകും വരെ ആപ്പ് ക്ലോസ് ചെയ്യരുത്)', 0);
+            return cloudSaveAll().then(() => {
+                _bgSaves--;
+                if(isAdminUser() && !_pubVerified) {
+                    showToast('⚠️ പൊതു ഡാറ്റാബേസ് ലോഡ് ആയിട്ടില്ല; മാറ്റം മറ്റുള്ളവർക്ക് എത്തിയില്ല. ആപ്പ് റീലോഡ് ചെയ്യുക.', 6000);
+                } else if(_bgSaves === 0) showToast(okMsg || '✅ ക്ലൗഡ് സേവ് പൂർത്തിയായി');
+            }).catch(e => {
+                _bgSaves--;
+                console.log('Background cloud save error:', e);
+                showToast('⚠️ ക്ലൗഡ് സേവ് പരാജയപ്പെട്ടു. ഇന്റർനെറ്റ് പരിശോധിച്ച് ആപ്പ് റീലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.', 7000);
+            });
+        }
+        window.addEventListener('beforeunload', e => { if(_bgSaves > 0) { e.preventDefault(); e.returnValue = ''; } });
+
+        // പുതിയ ചോദ്യങ്ങൾക്ക് ഒരിക്കലും ആവർത്തിക്കാത്ത id
+        let _qidCursor = 0;
+        function nextQid() {
+            let v = Date.now();
+            if(v <= _qidCursor) v = _qidCursor + 1;
+            _qidCursor = v;
+            return v;
+        }
+
         let reportTargetQuestion = null;
 
         function openReportModalForCurrentMock() {
@@ -4155,26 +4198,30 @@
 
         async function submitQuestionReport() {
             if(!reportTargetQuestion) return;
+            const target = reportTargetQuestion;
             const comment = document.getElementById('report-comment-input').value.trim();
             if(!comment) { alert('ദയവായി പ്രശ്നം എന്താണെന്ന് ചെറിയൊരു കമന്റ് എഴുതുക!'); return; }
+            if(!currentUser) { alert('റിപ്പോർട്ട് അഡ്മിന് എത്താൻ Google ലോഗിൻ ചെയ്യുക.'); return; }
 
             let reportObj = {
                 reportId: Date.now(),
-                questionId: reportTargetQuestion.id || 0,
-                questionText: reportTargetQuestion.q || reportTargetQuestion.question || "",
-                testName: reportTargetQuestion.testName || "General",
-                subtopic: reportTargetQuestion.subtopic || "",
+                questionId: target.id || 0,
+                questionText: target.q || target.question || "",
+                testName: target.testName || "General",
+                subtopic: target.subtopic || "",
                 comment: comment,
                 qSnapshot: JSON.parse(JSON.stringify({
-                    statements: reportTargetQuestion.statements || null,
-                    matchingPairs: reportTargetQuestion.matchingPairs || null,
-                    options: reportTargetQuestion.options || [],
-                    answer: reportTargetQuestion.answer,
-                    explanation: reportTargetQuestion.explanation || ''
+                    statements: target.statements || null,
+                    matchingPairs: target.matchingPairs || null,
+                    options: target.options || [],
+                    answer: target.answer,
+                    explanation: target.explanation || ''
                 }))
             };
 
-            if(!currentUser) { alert('റിപ്പോർട്ട് അഡ്മിന് എത്താൻ Google ലോഗിൻ ചെയ്യുക.'); return; }
+            // ബട്ടൺ അമർത്തിയ ഉടൻ വിൻഡോ അടച്ച് പ്രതികരിക്കുന്നു; അയക്കൽ പശ്ചാത്തലത്തിൽ
+            closeReportModal();
+            showToast('🚩 റിപ്പോർട്ട് അയക്കുന്നു…', 0);
             try {
                 await db.collection('reports').doc(reportObj.reportId + '_' + currentUser.uid).set(Object.assign({}, reportObj, {
                     uid: currentUser.uid,
@@ -4183,20 +4230,18 @@
                 }));
             } catch(e) {
                 console.log('Report send error:', e);
+                showToast('', 1);
                 alert('റിപ്പോർട്ട് അയക്കാൻ കഴിഞ്ഞില്ല. ഇന്റർനെറ്റ് / Firestore rules പരിശോധിക്കുക.');
                 return;
             }
+            reportObj.uid = currentUser.uid;
+            reportObj.reporter = currentUser.email || '';
+            reportObj._docId = reportObj.reportId + '_' + currentUser.uid;
             reportedQuestionsList.push(reportObj);
             localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
+            // റിപ്പോർട്ട് 'reports' കളക്ഷനിൽ എത്തിക്കഴിഞ്ഞു; മുഴുവൻ ഡാറ്റ വീണ്ടും അപ്‌ലോഡ് ചെയ്യേണ്ടതില്ല
 
-            if(db) {
-                try {
-                    await cloudSaveAll();
-                } catch(e) { console.log("Report sync error:", e); }
-            }
-
-            alert("🚩 ചോദ്യം വിജയകരമായി അഡ്മിൻ പാനലിലേക്ക് റിപ്പോർട്ട് ചെയ്തു!");
-            closeReportModal();
+            showToast('🚩 ചോദ്യം അഡ്മിൻ പാനലിലേക്ക് റിപ്പോർട്ട് ചെയ്തു!');
             updateReportCountLabels();
             const resUi = document.getElementById('result-interface');
             if(resUi && !resUi.classList.contains('hidden')) renderResultAnswers(lastResultFilter);
@@ -4211,8 +4256,13 @@
             } catch(e) { console.log('Load reports error:', e); }
         }
         function deleteCloudReports(arr) {
-            if(!db || !isAdminUser()) return;
-            arr.forEach(r => { if(r._docId) db.collection('reports').doc(r._docId).delete().catch(e => console.log('Report delete error:', e)); });
+            if(!db || !isAdminUser()) return Promise.resolve(0);
+            let failed = 0;
+            return Promise.all(arr.map(r => {
+                const id = r._docId || ((r.uid && r.reportId) ? (r.reportId + '_' + r.uid) : null);
+                if(!id) return null;
+                return db.collection('reports').doc(id).delete().catch(e => { failed++; console.log('Report delete error:', e); });
+            })).then(() => failed);
         }
         function updateReportCountLabels() {
             document.querySelectorAll('.rep-count-label').forEach(el => { el.textContent = reportedQuestionsList.length; });
@@ -4229,7 +4279,7 @@
             }
 
             reportedQuestionsList.forEach((rep) => {
-                const qo = (rep.questionId && sampleQuestions.find(q => q.id === rep.questionId)) || rep.qSnapshot || null;
+                const qo = findReportedQuestion(rep) || rep.qSnapshot || null;
                 let detailHtml = '';
                 if(qo) {
                     const opts = Array.isArray(qo.options) ? qo.options : [];
@@ -4244,9 +4294,9 @@
                         <div class="flex justify-between items-center text-amber-400 font-bold">
                             <span>ടെസ്റ്റ്: ${rep.testName} (${rep.subtopic})</span>
                             <div class="flex space-x-1.5 flex-wrap">
-                                <button onclick="openAdminEditModal(${rep.reportId}, ${rep.questionId})" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-1 rounded-lg font-medium transition">എഡിറ്റ്</button>
-                                <button onclick="noActionNeeded(${rep.reportId})" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded-lg font-medium transition">No Action Needed</button>
-                                <button onclick="deleteReportedQuestion(${rep.reportId}, ${rep.questionId})" class="bg-red-950/80 border border-red-800 text-red-400 hover:bg-red-900 px-2 py-1 rounded-lg font-medium transition">ഡിലീറ്റ്</button>
+                                <button onclick="openAdminEditModal('${rep.reportId}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2 py-1 rounded-lg font-medium transition">എഡിറ്റ്</button>
+                                <button onclick="noActionNeeded('${rep.reportId}')" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded-lg font-medium transition">No Action Needed</button>
+                                <button onclick="deleteReportedQuestion('${rep.reportId}')" class="bg-red-950/80 border border-red-800 text-red-400 hover:bg-red-900 px-2 py-1 rounded-lg font-medium transition">ഡിലീറ്റ്</button>
                             </div>
                         </div>
                         <div class="text-white font-medium">${rep.questionText}</div>
@@ -4257,16 +4307,55 @@
             });
         }
 
+        // ---- റിപ്പോർട്ട് ചെയ്ത ചോദ്യം തിരിച്ചറിയൽ (id മാത്രം വിശ്വസിക്കരുത്: പല ചോദ്യങ്ങൾക്ക് ഒരേ id വരാം) ----
+        let adminEditTarget = null;
+        function qStemOf(x) { return String((x && (x.q || x.question)) || '').trim(); }
+        function qContentKey(stem, statements, options) {
+            const st = Array.isArray(statements) ? statements.map(String).join('|') : '';
+            const op = Array.isArray(options) ? options.map(String).sort().join('|') : '';
+            return stem + '##' + st + '##' + op;
+        }
+        function qObjKey(q) { return qContentKey(qStemOf(q), q && q.statements, q && q.options); }
+        function sameReportedQuestion(a, b) {
+            if(String(a.reportId) === String(b.reportId)) return true;
+            if((a.testName || 'General') !== (b.testName || 'General') || (a.subtopic || '') !== (b.subtopic || '')) return false;
+            const stemA = String(a.questionText || '').trim(), stemB = String(b.questionText || '').trim();
+            if(stemA !== stemB) return false;
+            if(a.qSnapshot && b.qSnapshot) {
+                return qContentKey(stemA, a.qSnapshot.statements, a.qSnapshot.options) === qContentKey(stemB, b.qSnapshot.statements, b.qSnapshot.options);
+            }
+            return !!stemA && String(a.questionId || '') === String(b.questionId || '');
+        }
+        function findReportedQuestion(rep) {
+            if(!rep) return null;
+            const stem = String(rep.questionText || '').trim();
+            const snap = rep.qSnapshot;
+            const tn = rep.testName || 'General', sb = rep.subtopic || '';
+            const pool = (Array.isArray(sampleQuestions) ? sampleQuestions : []).concat(Array.isArray(specialExamQuestions) ? specialExamQuestions : []);
+            const inTest = q => (q.testName || 'General') === tn && (q.subtopic || '') === sb;
+            const snapKey = snap ? qContentKey(stem, snap.statements, snap.options) : null;
+            const steps = [
+                q => snapKey && qObjKey(q) === snapKey && inTest(q),
+                q => snapKey && qObjKey(q) === snapKey,
+                q => stem && rep.questionId && String(q.id) === String(rep.questionId) && qStemOf(q) === stem,
+                q => stem && qStemOf(q) === stem && inTest(q),
+                q => stem && qStemOf(q) === stem,
+                q => !stem && rep.questionId && String(q.id) === String(rep.questionId)
+            ];
+            for(const f of steps) { const hit = pool.find(q => q && f(q)); if(hit) return hit; }
+            return null;
+        }
+
+        // ഒരേ ചോദ്യത്തിന്റെ റിപ്പോർട്ടുകൾ മാത്രം നീക്കുന്നു (മറ്റ് ചോദ്യങ്ങളുടേത് തൊടില്ല)
         function removeReportsLike(reportId) {
-            const base = reportedQuestionsList.find(r => r.reportId === reportId);
-            if(!base) return;
-            deleteCloudReports(reportedQuestionsList.filter(r => (r.reportId === reportId ||
-                (r.questionText === base.questionText && (r.testName || '') === (base.testName || '') && (r.subtopic || '') === (base.subtopic || '')))));
-            reportedQuestionsList = reportedQuestionsList.filter(r => !(r.reportId === reportId ||
-                (r.questionText === base.questionText && (r.testName || '') === (base.testName || '') && (r.subtopic || '') === (base.subtopic || ''))));
+            const base = reportedQuestionsList.find(r => String(r.reportId) === String(reportId));
+            if(!base) return Promise.resolve(0);
+            const gone = reportedQuestionsList.filter(r => sameReportedQuestion(r, base));
+            reportedQuestionsList = reportedQuestionsList.filter(r => !gone.includes(r));
+            return deleteCloudReports(gone);
         }
         async function noActionNeeded(reportId) {
-            removeReportsLike(reportId);
+            const failed = await removeReportsLike(reportId);
             localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
 
             if(db) {
@@ -4274,27 +4363,27 @@
                     await cloudSaveAll();
                 } catch(e) { console.log("No action sync error:", e); }
             }
-
+            if(failed) alert('⚠️ റിപ്പോർട്ട് ക്ലൗഡിൽ നിന്ന് നീക്കാൻ കഴിഞ്ഞില്ല (Firestore rules പരിശോധിക്കുക). വീണ്ടും തുറക്കുമ്പോൾ തിരിച്ചുവരാം.');
             renderAdminReports();
         }
 
-        function openAdminEditModal(reportId, questionId) {
-            let qObj = sampleQuestions.find(q => q.id === questionId);
+        function openAdminEditModal(reportId) {
+            const rep = reportedQuestionsList.find(r => String(r.reportId) === String(reportId));
+            const qObj = findReportedQuestion(rep);
             if(!qObj) {
                 alert("ഈ ചോദ്യം ഡാറ്റാബേസിൽ കണ്ടെത്താനായില്ല!");
                 return;
             }
-
-            document.getElementById('edit-target-question-id').value = questionId;
+            adminEditTarget = qObj;
+            document.getElementById('edit-target-question-id').value = '';
             document.getElementById('edit-target-report-id').value = reportId;
             document.getElementById('edit-q-text').value = qObj.q || qObj.question || "";
             const exBox = document.getElementById('edit-q-extras');
             if(exBox) exBox.innerHTML = questionExtrasHtml(qObj);
-            document.getElementById('edit-opt-0').value = qObj.options && qObj.options[0] ? qObj.options[0] : "";
-            document.getElementById('edit-opt-1').value = qObj.options && qObj.options[1] ? qObj.options[1] : "";
-            document.getElementById('edit-opt-2').value = qObj.options && qObj.options[2] ? qObj.options[2] : "";
-            document.getElementById('edit-opt-3').value = qObj.options && qObj.options[3] ? qObj.options[3] : "";
-            document.getElementById('edit-ans-index').value = qObj.answer !== undefined ? qObj.answer : 0;
+            for(let i = 0; i < 4; i++) {
+                document.getElementById('edit-opt-' + i).value = qObj.options && qObj.options[i] ? qObj.options[i] : "";
+            }
+            document.getElementById('edit-ans-index').value = String(qObj.answer !== undefined && qObj.answer >= 0 && qObj.answer <= 3 ? qObj.answer : 0);
             document.getElementById('edit-explanation').value = qObj.explanation || "";
 
             document.getElementById('admin-edit-modal').classList.remove('hidden');
@@ -4305,59 +4394,89 @@
         }
 
         async function saveEditedQuestion() {
-            let qId = parseInt(document.getElementById('edit-target-question-id').value);
-            let rId = parseInt(document.getElementById('edit-target-report-id').value);
+            const rId = document.getElementById('edit-target-report-id').value;
+            const rep = reportedQuestionsList.find(r => String(r.reportId) === String(rId)) || null;
+            let target = adminEditTarget;
+            if(!target || !(sampleQuestions.includes(target) || specialExamQuestions.includes(target))) target = findReportedQuestion(rep);
+            if(!target) { alert('ഈ ചോദ്യം ഡാറ്റാബേസിൽ കണ്ടെത്താനായില്ല! ആപ്പ് റീലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.'); return; }
 
-            let newQText = document.getElementById('edit-q-text').value.trim();
-            let opt0 = document.getElementById('edit-opt-0').value.trim();
-            let opt1 = document.getElementById('edit-opt-1').value.trim();
-            let opt2 = document.getElementById('edit-opt-2').value.trim();
-            let opt3 = document.getElementById('edit-opt-3').value.trim();
-            let newAns = parseInt(document.getElementById('edit-ans-index').value);
-            let newExp = document.getElementById('edit-explanation').value.trim();
+            const newQText = document.getElementById('edit-q-text').value.trim();
+            const opts = [0, 1, 2, 3].map(i => document.getElementById('edit-opt-' + i).value.trim());
+            while(opts.length > 2 && !opts[opts.length - 1]) opts.pop();
+            const newAns = parseInt(document.getElementById('edit-ans-index').value);
+            const newExp = document.getElementById('edit-explanation').value.trim();
 
             if(!newQText) { alert('ചോദ്യം നൽകുക!'); return; }
-
-            let qIndex = sampleQuestions.findIndex(q => q.id === qId);
-            if(qIndex !== -1) {
-                sampleQuestions[qIndex].q = newQText;
-                sampleQuestions[qIndex].options = [opt0, opt1, opt2, opt3];
-                sampleQuestions[qIndex].answer = isNaN(newAns) ? 0 : newAns;
-                sampleQuestions[qIndex].explanation = newExp;
-                localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+            if(isNaN(newAns) || newAns < 0 || newAns >= opts.length || !opts[newAns]) {
+                alert('ശരിയായ ഉത്തരമായി തിരഞ്ഞെടുത്ത ഓപ്ഷൻ ശൂന്യമാണ്! ശരിയായ ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക.');
+                return;
             }
 
-            removeReportsLike(rId);
-            localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
+            // ഒരേ ചോദ്യത്തിന്റെ എല്ലാ പകർപ്പുകളും (മൈ റിവിഷൻ, സ്പെഷ്യൽ എക്സാം) ഒരുമിച്ച് അപ്ഡേറ്റ് ചെയ്യുന്നു
+            const oldKey = qObjKey(target);
+            let touchedSpecial = false;
+            const apply = q => {
+                q.q = newQText;
+                if(q.question !== undefined) q.question = newQText;
+                q.options = opts.slice();
+                q.answer = newAns;
+                q.explanation = newExp;
+            };
+            sampleQuestions.forEach(q => { if(q === target || qObjKey(q) === oldKey) apply(q); });
+            specialExamQuestions.forEach(q => { if(q === target || qObjKey(q) === oldKey) { apply(q); touchedSpecial = true; } });
+            if(!sampleQuestions.includes(target) && !specialExamQuestions.includes(target)) apply(target);
+            localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+            if(touchedSpecial) { try { persistSpecialExam(); } catch(e) { console.log(e); } }
 
+            const delPromise = removeReportsLike(rId);
+            localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
+            closeAdminEditModal();
+            adminEditTarget = null;
+            renderAdminReports();
+            showToast('💾 സേവ് ചെയ്യുന്നു…', 0);
+            const delFailed = await delPromise;
+
+            let cloudOk = true;
             if(db) {
                 try {
                     await cloudSaveAll();
-                } catch(e) { console.log("Edit sync error:", e); }
+                } catch(e) { cloudOk = false; console.log("Edit sync error:", e); }
+                if(isAdminUser() && !_pubVerified) cloudOk = false; // പൊതു ഡാറ്റാബേസ് ലോഡ് ആയിട്ടില്ലെങ്കിൽ എഡിറ്റ് മറ്റുള്ളവർക്ക് എത്തില്ല
             }
-
-            alert("🎉 ചോദ്യം വിജയകരമായി എഡിറ്റ് ചെയ്ത് അപ്ഡേറ്റ് ചെയ്തു!");
-            closeAdminEditModal();
-            renderAdminReports();
+            showToast('', 1);
+            if(!cloudOk) alert("⚠️ എഡിറ്റ് ഈ ഫോണിൽ സേവ് ആയി, പക്ഷേ ക്ലൗഡിലേക്ക് അപ്ലോഡ് ആയില്ല. ഇന്റർനെറ്റ് ഓൺ ആക്കി ആപ്പ് റീലോഡ് ചെയ്ത് (അഡ്മിൻ ലോഗിൻ ഉറപ്പാക്കി) വീണ്ടും സേവ് ചെയ്യുക; അല്ലെങ്കിൽ റീലോഡ് ചെയ്യുമ്പോൾ പഴയ ഉത്തരം തിരിച്ചുവരും.");
+            else if(delFailed) alert("✅ ചോദ്യം അപ്ഡേറ്റ് ചെയ്തു. പക്ഷേ റിപ്പോർട്ട് ക്ലൗഡിൽ നിന്ന് നീക്കാൻ കഴിഞ്ഞില്ല (Firestore rules പരിശോധിക്കുക).");
+            else alert("🎉 ചോദ്യം വിജയകരമായി എഡിറ്റ് ചെയ്ത് അപ്ഡേറ്റ് ചെയ്തു!");
         }
 
-        async function deleteReportedQuestion(reportId, questionId) {
+        async function deleteReportedQuestion(reportId) {
             if(!confirm("⚠️ ഈ ചോദ്യം ഡാറ്റാബേസിൽ നിന്ന് പൂർണ്ണമായി ഡിലീറ്റ് ചെയ്യണമെന്നുറപ്പാണോ?")) return;
+            const rep = reportedQuestionsList.find(r => String(r.reportId) === String(reportId));
+            const target = findReportedQuestion(rep);
+            if(target) {
+                const key = qObjKey(target);
+                // ഈ ഒരു ചോദ്യവും അതിന്റെ റിവിഷൻ/സ്പെഷ്യൽ പകർപ്പുകളും മാത്രം (id വെച്ച് ഫിൽട്ടർ ചെയ്യില്ല)
+                sampleQuestions = sampleQuestions.filter(q => q !== target && !(isMyRevisionQ(q) && qObjKey(q) === key));
+                localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+                const before = specialExamQuestions.length;
+                specialExamQuestions = specialExamQuestions.filter(q => q !== target && qObjKey(q) !== key);
+                if(specialExamQuestions.length !== before) { try { persistSpecialExam(); } catch(e) { console.log(e); } }
+            }
 
-            sampleQuestions = sampleQuestions.filter(q => q.id !== questionId);
-            localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
-
-            removeReportsLike(reportId);
-            if(questionId) { deleteCloudReports(reportedQuestionsList.filter(r => r.questionId === questionId)); reportedQuestionsList = reportedQuestionsList.filter(r => r.questionId !== questionId); }
+            const failed = await removeReportsLike(reportId);
             localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
 
+            let cloudOk = true;
             if(db) {
                 try {
                     await cloudSaveAll();
-                } catch(e) { console.log("Admin delete sync error:", e); }
+                } catch(e) { cloudOk = false; console.log("Admin delete sync error:", e); }
+                if(isAdminUser() && !_pubVerified) cloudOk = false;
             }
 
-            alert("ചോദ്യം വിജയകരമായി ഡിലീറ്റ് ചെയ്തു!");
+            if(!cloudOk) alert("⚠️ ഡിലീറ്റ് ഈ ഫോണിൽ മാത്രം നടന്നു; ക്ലൗഡിലേക്ക് അപ്ലോഡ് ആയില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് ആപ്പ് റീലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.");
+            else if(failed) alert("ചോദ്യം ഡിലീറ്റ് ചെയ്തു. പക്ഷേ റിപ്പോർട്ട് ക്ലൗഡിൽ നിന്ന് നീക്കാൻ കഴിഞ്ഞില്ല (Firestore rules പരിശോധിക്കുക).");
+            else alert("ചോദ്യം വിജയകരമായി ഡിലീറ്റ് ചെയ്തു!");
             renderAdminReports();
         }
 
@@ -4633,6 +4752,8 @@
             testTimeLeft = currentTestQuestions.length * 50;
             updateTimerDisplay();
             timerInterval = setInterval(() => {
+                const _mi = document.getElementById('mock-interface');
+                if(!_mi || _mi.classList.contains('hidden')) { clearInterval(timerInterval); return; }
                 testTimeLeft--;
                 updateTimerDisplay();
                 if(testTimeLeft <= 0) { clearInterval(timerInterval); finishMockTest(); }
@@ -4961,7 +5082,7 @@
                 have.add(k);
                 sampleQuestions.push({
                     ...JSON.parse(JSON.stringify(wq)),
-                    id: Date.now() + idx + added,
+                    id: nextQid(),
                     topic: REVISION_CAT,
                     subtopic: REVISION_SUB,
                     testName: REVISION_TEST
@@ -5309,7 +5430,16 @@
             practiceAttemptedMaster = new Set(st.attempted || []);
             practiceLearnedMaster = new Set(st.learned || []);
             practiceMeta = { persist: true, origin: 'tab', mode: st.mode || '', label: st.label || 'Practice', total: st.total || qs.length, slot: slot };
+            hideTestScreens();
             loadPracticeQuestion();
+        }
+
+        function hideTestScreens() {
+            clearInterval(timerInterval);
+            ['mock-interface', 'result-interface', 'practice-result-interface'].forEach(id => {
+                const el = document.getElementById(id);
+                if(el) el.classList.add('hidden');
+            });
         }
 
         function beginPracticeSession(list, meta) {
@@ -5327,6 +5457,7 @@
             practiceAttemptedMaster.clear();
             practiceLearnedMaster.clear();
             practiceMeta = { persist: true, origin: 'tab', mode: meta.mode, label: meta.label, total: list.length, slot: slot };
+            hideTestScreens();
             loadPracticeQuestion();
         }
 
