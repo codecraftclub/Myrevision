@@ -467,7 +467,7 @@
         html.theme-light #dashboard-categories-grid .snap-start .text-white { color:#ffffff !important; }
         html.theme-light #login-gate { background:#f1f5f9 !important; }
     </style>
-    <script>try{if(localStorage.getItem('psc_theme')==='light')document.documentElement.classList.add('theme-light');}catch(e){}</script>
+    <script>try{var _t=localStorage.getItem('psc_theme');if(_t==='light'||(_t==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches))document.documentElement.classList.add('theme-light');}catch(e){}</script>
     <script>
 (function () {
     // ===== psc_* ഡാറ്റ IndexedDB-യിൽ (localStorage-ന്റെ ~5 MB പരിധി ഒഴിവാക്കാൻ) =====
@@ -624,10 +624,23 @@
             <h2 class="text-lg font-bold text-indigo-400">⚙️ Settings</h2>
 
             <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3">
+                <h3 class="text-sm font-bold text-slate-200">🔔 ദിവസേന പഠന റിമൈൻഡർ</h3>
+                <div class="flex items-center space-x-3">
+                    <button id="remind-toggle-btn" onclick="pscRemindToggle()" class="px-4 py-2 rounded-xl text-sm font-bold border border-slate-700 bg-slate-900 text-slate-300">🔕 ഓഫ്</button>
+                    <input type="time" id="remind-time" value="19:00" onchange="pscRemindSetTime(this.value)" class="p-2 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    <button onclick="pscRemindTest()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-700 text-white">ടെസ്റ്റ്</button>
+                </div>
+                <p id="remind-status" class="text-[11px] text-slate-400"></p>
+                <p class="text-[10px] text-slate-500">ആപ്പ് തുറന്നിരിക്കുമ്പോഴോ പശ്ചാത്തലത്തിൽ ഉള്ളപ്പോഴോ ആണ് ഇത് പ്രവർത്തിക്കുക. ആപ്പ് പൂർണ്ണമായി അടച്ചാലും വരണമെങ്കിൽ സെർവർ പുഷ് (Firebase Cloud Messaging) വേണം.</p>
+            </div>
+
+            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3">
                 <h3 class="text-sm font-bold text-slate-200">🎨 Theme</h3>
+                <p class="text-[11px] text-slate-400">System തിരഞ്ഞെടുത്താൽ ഫോൺ/ബ്രൗസർ ഏത് തീമിലാണോ, ആപ്പും അതേ തീമിൽ പ്രവർത്തിക്കും.</p>
                 <div class="flex space-x-2">
                     <button id="theme-btn-dark" onclick="applyTheme('dark')" class="flex-1 py-2.5 rounded-xl text-sm font-bold border border-slate-700">🌙 Dark</button>
                     <button id="theme-btn-light" onclick="applyTheme('light')" class="flex-1 py-2.5 rounded-xl text-sm font-bold border border-slate-700">☀️ Light</button>
+                    <button id="theme-btn-system" onclick="applyTheme('system')" class="flex-1 py-2.5 rounded-xl text-sm font-bold border border-slate-700">📱 System</button>
                 </div>
             </div>
 
@@ -697,7 +710,7 @@
         <section id="section-notes-subtopics" class="hidden space-y-4">
             <div class="flex items-center space-x-3">
                 <button onclick="switchTab('dashboard')" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg font-medium">← തിരികെ ഹോമിലേക്ക്</button>
-                <h2 class="text-lg font-bold text-emerald-400">📝 സ്റ്റഡി നോട്ട്സ് (Study Notes - Topic-wise)</h2>
+                <h2 class="text-lg font-bold text-emerald-400">📝 സ്റ്റഡി നോട്ട്സ് (Study Notes)</h2>
             </div>
             <div id="notes-subtopics-container" class="space-y-4"></div>
         </section>
@@ -945,6 +958,14 @@
         </section>
 
         <!-- TAB 2: Custom Revision -->
+        <section id="section-autorev" class="hidden space-y-4">
+            <div class="flex items-center space-x-3">
+                <button onclick="switchTab('dashboard')" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-medium">← തിരികെ</button>
+                <h2 class="text-lg font-bold text-rose-400">🔁 Revision Test</h2>
+            </div>
+            <div id="autorev-box" class="space-y-4"></div>
+        </section>
+
         <section id="section-revision" class="hidden space-y-6">
             <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl space-y-4 shadow-md">
                 <h2 class="text-lg font-bold text-indigo-400">🎯 മൾട്ടി-സെലക്ട് റിവിഷൻ ടെസ്റ്റ് (Accordion View)</h2>
@@ -1144,6 +1165,7 @@
                 <button id="trk-btn-daily" onclick="switchTrackerTab('daily')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📰 Daily Current Affairs</button>
                 <button id="trk-btn-monthly" onclick="switchTrackerTab('monthly')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">🗓️ Monthly Current Affairs</button>
                 <button id="trk-btn-marks" onclick="switchTrackerTab('marks')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📝 Mock Marks</button>
+                <button id="trk-btn-ai" onclick="switchTrackerTab('ai')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">🤖 AI Insights</button>
             </div>
             <div id="trk-panel-graph"></div>
             <div id="trk-panel-marks" class="hidden"></div>
@@ -1171,6 +1193,7 @@
             <div id="trk-panel-daily" class="hidden"></div>
             <div id="trk-panel-monthly" class="hidden"></div>
             <div id="trk-panel-syllabus" class="hidden"></div>
+            <div id="trk-panel-ai" class="hidden space-y-4"></div>
         </section>
 
         <!-- ACTIVE MOCK TEST -->
@@ -1680,15 +1703,16 @@
         }
 
         function applyTheme(t) {
-            document.documentElement.classList.toggle('theme-light', t === 'light');
+            if(t !== 'light' && t !== 'system') t = 'dark';
+            let eff = t;
+            if(t === 'system') { try { eff = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; } catch(e) { eff = 'dark'; } }
+            document.documentElement.classList.toggle('theme-light', eff === 'light');
             try { localStorage.setItem('psc_theme', t); } catch(e) {}
             const m = document.querySelector('meta[name="theme-color"]');
-            if(m) m.content = t === 'light' ? '#f1f5f9' : '#0f172a';
+            if(m) m.content = eff === 'light' ? '#f1f5f9' : '#0f172a';
             const on = 'flex-1 py-2.5 rounded-xl text-sm font-bold border border-indigo-500 bg-indigo-600 text-white';
             const off = 'flex-1 py-2.5 rounded-xl text-sm font-bold border border-slate-700 bg-slate-900 text-slate-300';
-            const d = document.getElementById('theme-btn-dark'), l = document.getElementById('theme-btn-light');
-            if(d) d.className = t === 'light' ? off : on;
-            if(l) l.className = t === 'light' ? on : off;
+            ['dark', 'light', 'system'].forEach(k => { const b = document.getElementById('theme-btn-' + k); if(b) b.className = (k === t) ? on : off; });
         }
 
         async function sendFeedback() {
@@ -1873,6 +1897,373 @@
         let practiceAttemptedMaster = new Set();
         let practiceLearnedMaster = new Set();
 
+        // =================== PSC ADDITIONS (theme / date-sort / notes tabs / auto revision / AI insights) ===================
+        function pscStoredTheme() { try { const t = localStorage.getItem('psc_theme'); return (t === 'light' || t === 'system') ? t : 'dark'; } catch(e) { return 'dark'; } }
+        try { matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if(pscStoredTheme() === 'system') applyTheme('system'); }); } catch(e) {}
+
+        function pscJs(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+        // ---- തീയതി അടിസ്ഥാനമാക്കി ക്രമം (1.12.2026, 2.12.2026 ...) ----
+        function pscDateKey(s) {
+            s = String(s || '');
+            let m = s.match(/(\d{1,2})\s*[.\/\-]\s*(\d{1,2})\s*[.\/\-]\s*(\d{2,4})/);
+            if(m) { let y = +m[3]; if(y < 100) y += 2000; return y * 10000 + (+m[2]) * 100 + (+m[1]); }
+            const MON = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+            m = s.match(/(\d{1,2})\s*(?:st|nd|rd|th)?\s*([A-Za-z]{3,9})\.?,?\s*(\d{4})/);
+            if(m) { const mi = MON.indexOf(m[2].slice(0, 3).toLowerCase()); if(mi >= 0) return (+m[3]) * 10000 + (mi + 1) * 100 + (+m[1]); }
+            return null;
+        }
+        function pscCmpKeys(a, b) { return (a.k === null && b.k === null) ? a.i - b.i : a.k === null ? 1 : b.k === null ? -1 : (a.k - b.k) || (a.i - b.i); }
+        function pscSortByDate(arr, nameOf) {
+            return arr.map((x, i) => ({ x, i, k: pscDateKey(nameOf(x)) })).sort(pscCmpKeys).map(o => o.x);
+        }
+        function pscSortedSubs(cat) {
+            const subs = (cat.subtopics || []).map(s => ({ ...s, tests: pscSortByDate(s.tests || [], t => t) }));
+            const keyOf = s => { const k = pscDateKey(s.name); if(k !== null) return k; const ks = s.tests.map(pscDateKey).filter(v => v !== null); return ks.length ? Math.min(...ks) : null; };
+            return subs.map((s, i) => ({ s, i, k: keyOf(s) })).sort(pscCmpKeys).map(o => o.s);
+        }
+
+        // ---- Study Notes: Exam Packs / Previous Year Questions ടാബുകൾ ----
+        let notesTabSel = 'packs', notesSearchText = '';
+        function pscNotesKeys(g) {
+            const all = Object.keys(categoriesData);
+            if(g === 'pyq') return all.filter(k => /^pyq_/.test(k));
+            const weekly = all.filter(k => /weekly/i.test(categoriesData[k].title || '') || /weekly/i.test(k));
+            return ['topic_wise', 'scert', 'ca_daily', 'ca_monthly', ...weekly, 'malayalam', 'english'].filter((k, i, a) => categoriesData[k] && a.indexOf(k) === i);
+        }
+        function setNotesTab(g) { notesTabSel = g; renderNotesTabs(); }
+        function renderNotesTabs() {
+            const box = document.getElementById('notes-subtopics-container'); if(!box) return;
+            const tb = (g, label) => `<button onclick="setNotesTab('${g}')" class="px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap ${notesTabSel === g ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 text-slate-300 border border-slate-700'}">${label}</button>`;
+            box.innerHTML = `<div class="flex space-x-2 overflow-x-auto custom-scrollbar pb-1">${tb('packs', '🎓 Exam Packs')}${tb('pyq', '📜 Previous Year Questions')}</div>
+                <input type="text" id="notes-search" placeholder="🔎 നോട്ട് തിരയുക..." value="${notesSearchText.replace(/"/g, '&quot;')}" oninput="notesSearchText=this.value; renderNotesList()" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                <div id="notes-list" class="space-y-4"></div>`;
+            renderNotesList();
+        }
+        function renderNotesList() {
+            const list = document.getElementById('notes-list'); if(!list) return;
+            const q = (notesSearchText || '').trim().toLowerCase();
+            let html = '', any = false;
+            pscNotesKeys(notesTabSel).forEach(key => {
+                const cat = categoriesData[key];
+                const subs = key === 'ca_daily' ? pscSortedSubs(cat) : (cat.subtopics || []);
+                let items = '';
+                subs.forEach(sub => (sub.tests || []).forEach(t => {
+                    if(q && !(t + ' ' + sub.name + ' ' + cat.title).toLowerCase().includes(q)) return;
+                    items += `<div class="flex items-center justify-between bg-slate-900 border border-slate-700 hover:border-emerald-500 rounded-xl px-4 py-3 shadow-sm">
+                        <div class="min-w-0 pr-2"><div class="text-xs text-indigo-400 font-semibold truncate">${sub.name}</div><div class="text-sm font-medium text-white">${t}</div></div>
+                        <button onclick="startStudyNotesView('${pscJs(key)}', '${pscJs(sub.name)}', '${pscJs(t)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg font-medium whitespace-nowrap">📖 Notes</button>
+                    </div>`;
+                }));
+                if(items) { any = true; html += `<div class="space-y-2"><h3 class="text-sm font-extrabold text-emerald-400">${cat.title}</h3>${items}</div>`; }
+            });
+            list.innerHTML = any ? html : `<p class="text-xs text-slate-500 text-center py-6">ഈ വിഭാഗത്തിൽ ടെസ്റ്റുകൾ/നോട്ടുകൾ ഒന്നും ലഭ്യമല്ല.</p>`;
+        }
+
+        // ---- ചോദ്യ ലോഗ് (AI ഇൻസൈറ്റ്സിനും റിവിഷനും) ----
+        let autoRevActive = null;
+        function pscUD() { if(!userProgressData || typeof userProgressData !== 'object' || Array.isArray(userProgressData)) userProgressData = {}; return userProgressData; }
+        function pscSaveUD(sync) { try { localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData)); } catch(e) {} if(sync) { try { saveAllToCloud(); } catch(e) {} } }
+        function pscLogQ(q, ok) {
+            try {
+                if(!q || q.id === undefined || isMyRevisionQ(q)) return;
+                const ud = pscUD(); if(!Array.isArray(ud.qLog)) ud.qLog = [];
+                ud.qLog.push([q.id, Date.now(), ok === null ? -1 : (ok ? 1 : 0), q.topic || '', q.subtopic || '']);
+                if(ud.qLog.length > 3000) ud.qLog = ud.qLog.slice(-3000);
+            } catch(e) {}
+        }
+        function pscLogTest() {
+            currentTestQuestions.forEach((q, idx) => pscLogQ(q, userAnswers[idx] === undefined ? null : userAnswers[idx] === q.answer));
+        }
+
+        // ---- ഓട്ടോ റിവിഷൻ ടെസ്റ്റ് (Weekly / Monthly) ----
+        function pscRevBuild(kind) {
+            const N = 100, now = Date.now();
+            const base = sampleQuestions.filter(q => !isMyRevisionQ(q));
+            let pool = base;
+            if(kind === 'weekly') {
+                const since = now - 7 * 864e5, ids = new Set();
+                (pscUD().qLog || []).forEach(e => { if(e[1] >= since) ids.add(String(e[0])); });
+                pool = base.filter(q => ids.has(String(q.id)));
+            }
+            const groups = {};
+            shuffleArray(pool).forEach(q => { const k = [q.topic, q.subtopic, q.testName].join('|'); (groups[k] = groups[k] || []).push(q); });
+            const keys = shuffleArray(Object.keys(groups)), out = [], seen = new Set();
+            let progress = true;
+            while(out.length < N && progress) {
+                progress = false;
+                for(const k of keys) {
+                    if(out.length >= N) break;
+                    while(groups[k].length) {
+                        const q = groups[k].shift(), s = qStemOf(q) || String(q.id);
+                        if(seen.has(s)) continue;
+                        seen.add(s); out.push(q.id); progress = true; break;
+                    }
+                }
+            }
+            return out;
+        }
+        function pscRevFirstTs() { const l = pscUD().qLog || []; return l.length ? l[0][1] : null; }
+        function pscRevEnsure() {
+            try {
+                const ud = pscUD(); const r = (ud.rev = ud.rev || {}); const now = Date.now(); let ch = false;
+                [['weekly', 7, 'lastWeekly'], ['monthly', 30, 'lastMonthly']].forEach(([k, d, lk]) => {
+                    if(r[k]) return;
+                    const b = r[lk] || pscRevFirstTs();
+                    if(!b || now - b < d * 864e5) return;
+                    const ids = pscRevBuild(k);
+                    if(ids.length >= 10) { r[k] = { t: now, ids }; ch = true; }
+                });
+                if(ch) pscSaveUD(true);
+            } catch(e) { console.log('Revision ensure error:', e); }
+        }
+        function pscRevBannerHtml() {
+            pscRevEnsure();
+            const w = (pscUD().rev || {}).weekly; if(!w) return '';
+            return `<div onclick="startAutoRevision('weekly')" class="cursor-pointer rounded-3xl p-4 shadow-lg active:scale-[0.99] transition flex items-center space-x-3" style="background:linear-gradient(135deg,#7c2d12,#be123c);border:1px solid #fb7185aa;color:#fff;">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:rgba(255,255,255,0.2);">🔁</div>
+                <div class="flex-1"><div class="font-extrabold text-sm" style="color:#fff;">ഈ ആഴ്ചത്തെ റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!</div><div class="text-xs" style="color:rgba(255,255,255,0.85);">${w.ids.length} ചോദ്യങ്ങൾ · എഴുതാൻ ടാപ്പ് ചെയ്യൂ</div></div>
+                <div class="text-xl" style="color:#fff;">›</div></div>`;
+        }
+        function pscRevCardHtml(cardHtml) { return cardHtml('openAutoRevision()', '🔁', 'Revision Test', 'Weekly & Monthly', ['#4a1d36', '#1e293b', '#fb7185', '#f43f5e']); }
+        function openAutoRevision() {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            ['mock-interface', 'result-interface', 'practice-result-interface', 'section-study-notes'].forEach(id => { const e = document.getElementById(id); if(e) e.classList.add('hidden'); });
+            document.getElementById('section-autorev').classList.remove('hidden');
+            pscRenderAutoRev();
+        }
+        function generateAutoRevision(k) {
+            const ids = pscRevBuild(k);
+            if(ids.length < 5) { alert('ടെസ്റ്റ് ഉണ്ടാക്കാൻ മതിയായ ചോദ്യങ്ങൾ ഇല്ല. കൂടുതൽ മോക്ക് ടെസ്റ്റ്/പ്രാക്ടീസ് ചെയ്യുക.'); return; }
+            const r = (pscUD().rev = pscUD().rev || {}); r[k] = { t: Date.now(), ids };
+            pscSaveUD(true); pscRenderAutoRev();
+        }
+        function pscRenderAutoRev() {
+            pscRevEnsure();
+            const box = document.getElementById('autorev-box'); if(!box) return;
+            const r = pscUD().rev || {};
+            const fmt = t => new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            const card = (k, title, desc, days, lk) => {
+                const p = r[k]; let body;
+                if(p) {
+                    body = `<div class="text-xs text-slate-400">${p.ids.length} ചോദ്യങ്ങൾ · ${fmt(p.t)}-ന് തയ്യാറായി</div>
+                        <button onclick="startAutoRevision('${k}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">▶ ടെസ്റ്റ് എഴുതുക</button>`;
+                } else {
+                    const b = r[lk] || pscRevFirstTs(), due = b ? b + days * 864e5 : null;
+                    const msg = !due ? 'ഇതുവരെ ചോദ്യങ്ങൾ ശേഖരിച്ചു തുടങ്ങിയിട്ടില്ല (മോക്ക് ടെസ്റ്റ്/പ്രാക്ടീസ് ചെയ്യുമ്പോൾ തനിയെ ശേഖരിക്കും).' : (due > Date.now() ? 'അടുത്ത ടെസ്റ്റ് തനിയെ തയ്യാറാകുന്നത്: ' + fmt(due) : 'ചോദ്യങ്ങൾ പോരാ - കൂടുതൽ ടെസ്റ്റ്/പ്രാക്ടീസ് ചെയ്യുക.');
+                    body = `<div class="text-xs text-slate-400">${msg}</div>
+                        <button onclick="generateAutoRevision('${k}')" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-xl text-xs font-bold transition">⚡ ഇപ്പോൾ തന്നെ ഉണ്ടാക്കുക</button>`;
+                }
+                return `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3"><div><h3 class="text-base font-bold text-rose-400">${title}</h3><p class="text-xs text-slate-400 mt-0.5">${desc}</p></div>${body}</div>`;
+            };
+            const hist = (r.hist || []).slice(0, 10).map(h => `<div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-3 rounded-xl text-xs">
+                <div><div class="text-slate-200 font-bold">${h.k === 'weekly' ? 'Weekly' : 'Monthly'} Revision</div><div class="text-slate-500">${fmt(h.t)}</div></div>
+                <div class="text-right"><div class="text-emerald-400 font-bold">${h.c}/${h.n} ശരി</div><div class="text-slate-500">Score ${h.s}</div></div></div>`).join('');
+            box.innerHTML = card('weekly', '📅 Weekly Revision Test', 'കഴിഞ്ഞ 7 ദിവസം പഠിച്ച/മോക്ക് ടെസ്റ്റ് ചെയ്ത ചോദ്യങ്ങളിൽ നിന്ന് 100 ചോദ്യങ്ങൾ - ഓരോ ടെസ്റ്റിൽ നിന്നും തുല്യ എണ്ണം.', 7, 'lastWeekly')
+                + card('monthly', '🗓️ Monthly Revision Test', 'ചേർത്ത എല്ലാ ടെസ്റ്റുകളിൽ നിന്നും തുല്യ എണ്ണം വീതം, ആകെ 100 ചോദ്യങ്ങൾ.', 30, 'lastMonthly')
+                + `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-2"><h3 class="text-base font-bold text-indigo-400">📜 മുൻ റിവിഷൻ ടെസ്റ്റുകൾ</h3>${hist || '<p class="text-xs text-slate-500 text-center py-3">ഇതുവരെ എഴുതിയിട്ടില്ല.</p>'}</div>`;
+        }
+        function startAutoRevision(k) {
+            const p = (pscUD().rev || {})[k]; if(!p) return;
+            const byId = new Map(sampleQuestions.map(q => [String(q.id), q]));
+            const qs = p.ids.map(id => byId.get(String(id))).filter(Boolean);
+            if(qs.length < 5) { alert('ചോദ്യങ്ങൾ ലഭ്യമല്ല!'); return; }
+            autoRevActive = k;
+            currentTestTitle = k === 'weekly' ? 'Weekly Revision Test' : 'Monthly Revision Test';
+            activeTestKeyForTracking = currentTestTitle; activeOriginalTestName = currentTestTitle;
+            prepareFinalTestQuestions(shuffleArray(qs));
+            setTestOrigin('autorev');
+            launchMockTest();
+        }
+        function pscAfterRevision(correct, wrong, un, score) {
+            if(testOrigin !== 'autorev' || !autoRevActive) return;
+            const r = (pscUD().rev = pscUD().rev || {}), k = autoRevActive;
+            r.hist = r.hist || [];
+            r.hist.unshift({ k, t: Date.now(), c: correct, w: wrong, n: correct + wrong + un, s: Number(score) || 0 });
+            r.hist = r.hist.slice(0, 40);
+            r[k === 'weekly' ? 'lastWeekly' : 'lastMonthly'] = Date.now();
+            delete r[k];
+            autoRevActive = null;
+            pscSaveUD(true);
+        }
+
+        // ---- AI Insights (ഫോണിൽ തന്നെ കണക്കാക്കുന്ന സ്മാർട്ട് പെർഫോമൻസ് അനാലിസിസ്) ----
+        function pscRenderAI() {
+            const panel = document.getElementById('trk-panel-ai'); if(!panel) return;
+            const ud = pscUD(), D = 864e5, now = Date.now();
+            const log = (ud.qLog || []).filter(e => e[2] >= 0);
+            const hist = Array.isArray(ud.testHistory) ? ud.testHistory : [];
+            const card = (title, inner) => `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3"><h3 class="text-sm font-bold text-indigo-400">${title}</h3>${inner}</div>`;
+            if(log.length < 15 && hist.length < 2) {
+                panel.innerHTML = card('🤖 AI Performance Insights', `<p class="text-xs text-slate-400 leading-relaxed">വിശകലനത്തിനുള്ള ഡാറ്റ ശേഖരിച്ചുകൊണ്ടിരിക്കുന്നു. കുറഞ്ഞത് 15 ചോദ്യങ്ങൾ (മോക്ക് ടെസ്റ്റ്/പ്രാക്ടീസ്) ഉത്തരം നൽകിയാൽ ഇവിടെ നിങ്ങളുടെ Readiness Score, ദുർബല വിഷയങ്ങൾ, പ്രവചനം, പഠന പ്ലാൻ എന്നിവ കാണാം.</p><p class="text-xs text-slate-500">ഇതുവരെ: ${log.length} ചോദ്യങ്ങൾ · ${hist.length} ടെസ്റ്റുകൾ</p>`);
+                return;
+            }
+            const acc = a => a.length ? a.filter(e => e[2] === 1).length / a.length : null;
+            const pct = v => v === null ? '—' : Math.round(v * 100) + '%';
+            const weeks = [3, 2, 1, 0].map(w => acc(log.filter(e => e[1] >= now - (w + 1) * 7 * D && e[1] < now - w * 7 * D)));
+            const wp = weeks.map((y, x) => ({ x, y })).filter(p => p.y !== null);
+            let slope = 0;
+            if(wp.length >= 2) { const n = wp.length, sx = wp.reduce((s, p) => s + p.x, 0), sy = wp.reduce((s, p) => s + p.y, 0), sxy = wp.reduce((s, p) => s + p.x * p.y, 0), sxx = wp.reduce((s, p) => s + p.x * p.x, 0); slope = (n * sxy - sx * sy) / ((n * sxx - sx * sx) || 1); }
+            const dl = ud.dailyLog || {}; let active = 0, idle = null;
+            for(let i = 0; i < 14; i++) { const e = dl[dayKey(new Date(now - i * D))]; if(e && e.questions > 0) { active++; if(idle === null) idle = i; } }
+            if(idle === null) idle = 14;
+            let ws = 0, wc = 0; log.forEach(e => { const w = Math.pow(0.5, (now - e[1]) / (7 * D)); ws += w; if(e[2] === 1) wc += w; });
+            const wAcc = ws > 0 ? wc / ws : (hist.length ? hist.slice(-5).reduce((s, h) => s + (h.total ? h.correct / h.total : 0), 0) / Math.min(5, hist.length) : 0);
+            const bank = Math.max(1, sampleQuestions.filter(q => !isMyRevisionQ(q)).length);
+            const cov = Math.min(1, new Set(log.map(e => String(e[0]))).size / bank);
+            const trendScore = Math.max(0, Math.min(1, 0.5 + slope * 2));
+            const ready = Math.round(100 * (0.5 * wAcc + 0.25 * (active / 14) + 0.15 * Math.sqrt(cov) + 0.10 * trendScore));
+            const rLabel = ready >= 75 ? ['മികച്ച നില 🔥', '#10b981'] : ready >= 55 ? ['നല്ല പുരോഗതി 👍', '#f59e0b'] : ready >= 35 ? ['ഇനിയും പരിശ്രമം വേണം', '#f97316'] : ['തുടക്കഘട്ടം - സ്ഥിരത പ്രധാനം', '#ef4444'];
+            const circ = 2 * Math.PI * 42;
+            const gauge = `<div class="flex items-center space-x-4"><svg viewBox="0 0 100 100" width="104" height="104"><circle cx="50" cy="50" r="42" fill="none" stroke="#334155" stroke-width="9" opacity="0.5"/><circle cx="50" cy="50" r="42" fill="none" stroke="${rLabel[1]}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(circ * ready / 100).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="56" text-anchor="middle" font-size="24" font-weight="800" fill="${rLabel[1]}">${ready}</text></svg>
+                <div class="space-y-1 text-xs"><div class="font-bold text-slate-200 text-sm">Readiness Score</div><div style="color:${rLabel[1]}" class="font-bold">${rLabel[0]}</div><div class="text-slate-400">കൃത്യത (സമീപകാല വെയ്റ്റഡ്): ${pct(wAcc)}</div><div class="text-slate-400">സ്ഥിരത: ${active}/14 ദിവസം · Coverage: ${pct(cov)}</div></div></div>`;
+            const bars = weeks.map((v, i) => { const h = v === null ? 2 : Math.max(3, Math.round(v * 60)); return `<div class="flex-1 flex flex-col items-center justify-end space-y-1"><span class="text-[10px] text-slate-400">${pct(v)}</span><div style="height:${h}px;background:${v === null ? '#475569' : '#6366f1'};" class="w-full rounded-t"></div><span class="text-[10px] text-slate-500">${i === 3 ? 'ഈ ആഴ്ച' : (3 - i) + 'w മുൻപ്'}</span></div>`; }).join('');
+            const trendTxt = wp.length < 2 ? 'ട്രെൻഡ് അറിയാൻ ഒരാഴ്ചയിൽ കൂടുതൽ ഡാറ്റ വേണം.' : slope > 0.03 ? `📈 കൃത്യത ആഴ്ചതോറും ഉയരുന്നു (ആഴ്ചയിൽ ≈ +${Math.round(slope * 100)}%).` : slope < -0.03 ? `📉 കൃത്യത താഴുന്നു (ആഴ്ചയിൽ ≈ ${Math.round(slope * 100)}%) - റിവിഷൻ കൂട്ടുക.` : '➡️ കൃത്യത ഏകദേശം സ്ഥിരം.';
+            const g = {};
+            log.forEach(e => { const cat = (categoriesData[e[3]] && categoriesData[e[3]].title) || e[3] || 'Other'; const k = cat + ' › ' + (e[4] || '-'); const o = (g[k] = g[k] || { n: 0, c: 0 }); o.n++; if(e[2] === 1) o.c++; });
+            const rows = Object.entries(g).map(([k, o]) => ({ k, n: o.n, a: (o.c + 1) / (o.n + 2), raw: o.c / o.n })).filter(r => r.n >= 4);
+            const weak = rows.slice().sort((a, b) => a.a - b.a).slice(0, 4).filter(r => r.a < 0.75);
+            const strong = rows.slice().sort((a, b) => b.a - a.a).slice(0, 3).filter(r => r.a >= 0.7);
+            const bar = (r, col) => `<div class="space-y-1"><div class="flex justify-between text-xs"><span class="text-slate-200 truncate pr-2">${r.k}</span><span class="font-bold" style="color:${col}">${pct(r.raw)} · ${r.n}Q</span></div><div class="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-700"><div style="width:${Math.round(r.raw * 100)}%;background:${col};" class="h-full"></div></div></div>`;
+            const last = {}; log.forEach(e => { last[e[0]] = e; });
+            const due = Object.values(last).filter(e => e[2] === 0 && now - e[1] >= 2 * D).length;
+            const slots = [['രാവിലെ (5-12)', 5, 12], ['ഉച്ച (12-17)', 12, 17], ['വൈകിട്ട് (17-21)', 17, 21], ['രാത്രി (21-5)', 21, 29]].map(([n, a, b]) => { const s = log.filter(e => { let h = new Date(e[1]).getHours(); if(h < 5) h += 24; return h >= a && h < b; }); return { n, c: s.length, a: acc(s) }; }).filter(s => s.c >= 10);
+            const bestSlot = slots.length >= 2 ? slots.slice().sort((a, b) => b.a - a.a)[0] : null;
+            const hs = hist.slice(-10).map(h => ({ p: h.total ? (h.score / h.total) * 100 : 0, c: h.correct, w: h.wrong, u: h.un, t: h.total }));
+            let predTxt = 'പ്രവചനത്തിന് കുറഞ്ഞത് 3 മോക്ക് ടെസ്റ്റ് വേണം.';
+            if(hs.length >= 3) { const n = hs.length, xs = hs.map((_, i) => i), mx = (n - 1) / 2, my = hs.reduce((s, h) => s + h.p, 0) / n; const sl = xs.reduce((s, x, i) => s + (x - mx) * (hs[i].p - my), 0) / (xs.reduce((s, x) => s + (x - mx) * (x - mx), 0) || 1); const nxt = Math.max(0, Math.min(100, my + sl * (n - mx))); predTxt = `അവസാന ${n} ടെസ്റ്റുകളുടെ ശരാശരി മാർക്ക് ${my.toFixed(0)}% · അടുത്ത ടെസ്റ്റിലെ പ്രതീക്ഷിത മാർക്ക് ≈ ${nxt.toFixed(0)}% (${sl >= 0.5 ? 'ഉയരുന്നു 📈' : sl <= -0.5 ? 'താഴുന്നു 📉' : 'സ്ഥിരം ➡️'}).`; }
+            const tot = hs.reduce((s, h) => s + h.t, 0) || 1, wr = hs.reduce((s, h) => s + h.w, 0), cr = hs.reduce((s, h) => s + h.c, 0), ur = hs.reduce((s, h) => s + h.u, 0);
+            const tips = [];
+            if(idle >= 2) tips.push(`⏰ ${idle} ദിവസമായി പഠനം ഇല്ല - ഇന്ന് ചെറിയൊരു ടെസ്റ്റെങ്കിലും ചെയ്ത് സ്ഥിരത തിരിച്ചുപിടിക്കുക.`);
+            if(weak.length) tips.push(`🎯 ഏറ്റവും ദുർബലം: ${weak[0].k} (${pct(weak[0].raw)}). ഇതിന്റെ നോട്ട്സ് വായിച്ച ശേഷം Practice ചെയ്യുക.`);
+            if(due > 0) tips.push(`🧠 ${due} തെറ്റിയ ചോദ്യങ്ങൾ ഓർമ്മ മങ്ങുന്ന ഘട്ടത്തിലാണ് (2+ ദിവസം) - Special Exam ചെയ്യൂ.`);
+            if(wr + cr > 0 && wr / (wr + cr) > 0.35) tips.push('⚠️ തെറ്റുത്തരങ്ങൾ കൂടുതലാണ് (negative mark 0.33). ഉറപ്പില്ലാത്തവ ഊഹിച്ച് എഴുതുന്നത് കുറയ്ക്കുക.');
+            if(ur / tot > 0.25) tips.push('📝 വിട്ടുപോകുന്ന ചോദ്യങ്ങൾ കൂടുതലാണ് - സമയം വിഭജിച്ച് കൂടുതൽ ചോദ്യങ്ങൾ attempt ചെയ്യുക.');
+            if(bestSlot) tips.push(`🕒 നിങ്ങളുടെ ഏറ്റവും മികച്ച പഠനസമയം: ${bestSlot.n} (കൃത്യത ${pct(bestSlot.a)}). കഠിനമായ വിഷയങ്ങൾ ഈ സമയത്ത് വയ്ക്കുക.`);
+            if(slope < -0.03) tips.push('📉 കഴിഞ്ഞ ആഴ്ചകളെ അപേക്ഷിച്ച് പ്രകടനം താഴ്ന്നു - പുതിയ ടോപ്പിക്കിനു പകരം റിവിഷനിൽ ശ്രദ്ധിക്കുക.');
+            if(!tips.length) tips.push('👏 നിലവിലെ രീതി തുടരുക. ഓരോ ആഴ്ചയും Revision Test എഴുതാൻ മറക്കരുത്.');
+            const plan = [weak[0] ? `1️⃣ ${weak[0].k} - 20 ചോദ്യങ്ങൾ Practice` : '1️⃣ ഇഷ്ടമുള്ള ടോപ്പിക്കിൽ 20 ചോദ്യങ്ങൾ Practice', due > 0 ? `2️⃣ Special Exam (${due} തെറ്റിയവ) - റിവിഷൻ` : '2️⃣ ഇന്നത്തെ Current Affairs ടെസ്റ്റ്', '3️⃣ ഒരു മോക്ക് ടെസ്റ്റ് + തെറ്റിയവയുടെ നോട്ട്സ് വായന'];
+            panel.innerHTML = card('🤖 AI Performance Insights', gauge + `<p class="text-[10px] text-slate-500">ഈ വിശകലനം നിങ്ങളുടെ ഫോണിൽ തന്നെ കണക്കാക്കുന്നു (ഇന്റർനെറ്റ്/API ആവശ്യമില്ല).</p>`)
+                + card('📈 പ്രതിവാര കൃത്യത (Accuracy Trend)', `<div class="flex items-end space-x-3 h-24">${bars}</div><p class="text-xs text-slate-300">${trendTxt}</p>`)
+                + card('🎯 ശ്രദ്ധിക്കേണ്ട വിഷയങ്ങൾ (Weak Areas)', weak.length ? weak.map(r => bar(r, '#ef4444')).join('') : '<p class="text-xs text-slate-500">ഇപ്പോൾ വ്യക്തമായ ദുർബല മേഖല ഇല്ല (ഒരു വിഷയത്തിൽ 4+ ചോദ്യങ്ങൾ വേണം).</p>')
+                + (strong.length ? card('💪 ശക്തമായ വിഷയങ്ങൾ', strong.map(r => bar(r, '#10b981')).join('')) : '')
+                + card('🔮 മോക്ക് ടെസ്റ്റ് പ്രവചനം', `<p class="text-xs text-slate-300 leading-relaxed">${predTxt}</p>`)
+                + card('💡 സ്മാർട്ട് നിർദ്ദേശങ്ങൾ', tips.map(t => `<p class="text-xs text-slate-300 leading-relaxed">${t}</p>`).join(''))
+                + card('🗓️ ഇന്നത്തെ പഠന പ്ലാൻ', plan.map(t => `<p class="text-xs text-slate-300">${t}</p>`).join('') + `<div class="flex space-x-2 pt-1"><button onclick="openSpecialExam()" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2 rounded-xl text-xs font-bold">🎯 Special Exam</button><button onclick="openAutoRevision()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-bold">🔁 Revision Test</button></div>`);
+        }
+        // =================== END PSC ADDITIONS ===================
+
+        // =================== MOTIVATION BANNER + DAILY REMINDER ===================
+        const PSC_QUOTES = [
+            'ഇന്നത്തെ ഒരു മണിക്കൂർ പഠനം, നാളത്തെ ഒരു ജോലിയുടെ ആദ്യ ചുവടാണ്.',
+            'ലക്ഷ്യം വലുതാണെങ്കിൽ ഓരോ ദിവസവും ചെറിയ ചുവടുകൾ മതി - പക്ഷേ മുടങ്ങരുത്.',
+            'മടി തോന്നുന്ന ദിവസമാണ് പഠിക്കേണ്ട ദിവസം. 10 ചോദ്യമെങ്കിലും ചെയ്യൂ.',
+            'റാങ്ക് ലിസ്റ്റിൽ പേര് വരുന്നത് ഭാഗ്യം കൊണ്ടല്ല, മുടങ്ങാതെ പഠിച്ച ദിവസങ്ങൾ കൊണ്ടാണ്.',
+            'നിങ്ങൾ വിശ്രമിക്കുമ്പോൾ മറ്റൊരാൾ പഠിക്കുന്നുണ്ടാകും. ഇന്ന് നിങ്ങളുടെ ഊഴം.',
+            'തോൽവി ഒരു അവസാനമല്ല; തെറ്റിയ ചോദ്യങ്ങൾ നിങ്ങളുടെ ഏറ്റവും നല്ല അധ്യാപകരാണ്.',
+            'സ്ഥിരത പ്രതിഭയെ തോൽപ്പിക്കും. ഇന്നും തുടങ്ങൂ.',
+            'ഇന്ന് ചെയ്യാത്ത പഠനം നാളെ ഇരട്ടി ഭാരമാകും. ഇപ്പോൾ തന്നെ തുടങ്ങൂ.',
+            'സർക്കാർ ജോലി എന്ന സ്വപ്നത്തിലേക്ക് ഇന്നത്തെ ഒരു ടെസ്റ്റ് കൂടി.',
+            'പഠിക്കാൻ പറ്റിയ സമയം വരില്ല; ഉള്ള സമയത്ത് തുടങ്ങുകയാണ് വേണ്ടത്.',
+            'ഒരു ദിവസം വിട്ടാൽ അത് ശീലമാകും - ഇന്ന് തന്നെ ആ ചെയിൻ വീണ്ടും കൂട്ടിയോജിപ്പിക്കൂ.',
+            'വിയർപ്പൊഴുക്കുന്ന ഓരോ പേജും നിങ്ങളെ നിയമന ഉത്തരവിലേക്ക് അടുപ്പിക്കുന്നു.'
+        ];
+        function pscDayDiff(a, b) { return Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5); }
+        function pscQuoteOfDay(random) { return PSC_QUOTES[random ? Math.floor(Math.random() * PSC_QUOTES.length) : (new Date().getDate() + new Date().getMonth()) % PSC_QUOTES.length]; }
+        function pscStudiedToday() { const e = ((pscUD().dailyLog) || {})[dayKey()]; return !!(e && e.questions > 0); }
+        function pscLastStudyKey() {
+            const ud = pscUD(); const ks = Object.keys(ud.dailyLog || {}).filter(k => (ud.dailyLog[k].questions || 0) > 0);
+            (ud.completedTests ? Object.values(ud.completedTests) : []).forEach(x => { if(x.lastDone) ks.push(dayKey(new Date(x.lastDone))); });
+            return ks.length ? ks.sort().pop() : null;
+        }
+        function pscMotiBannerHtml() {
+            if(pscStudiedToday()) return '';
+            const ls = pscLastStudyKey(); const idle = ls ? pscDayDiff(ls, dayKey()) : null;
+            const head = idle === null ? 'ഇന്ന് പഠിച്ചു തുടങ്ങാം! 💪' : idle >= 1 ? `നിങ്ങൾ ${idle} ദിവസമായി പഠിച്ചിട്ടില്ല! 📖` : 'ഇന്ന് ഇതുവരെ പഠിച്ചില്ല 📖';
+            return `<div class="rounded-3xl p-4 shadow-lg space-y-1" style="background:linear-gradient(135deg,#1e3a8a,#6d28d9);border:1px solid #a78bfaaa;color:#fff;">
+                <div class="font-extrabold text-sm" style="color:#fff;">${head}</div>
+                <div class="text-xs leading-relaxed" style="color:rgba(255,255,255,0.9);">“${pscQuoteOfDay(false)}”</div></div>`;
+        }
+        function pscCloseMoti() { const e = document.getElementById('psc-moti-modal'); if(e) e.remove(); }
+        function pscShowMoti(gapDays, idle) {
+            if(document.getElementById('psc-moti-modal')) return;
+            const msg = idle !== null && idle >= 2 ? `നിങ്ങൾ ${idle} ദിവസമായി ഒന്നും പഠിക്കുന്നില്ല!` : `ആപ്പ് തുറന്നിട്ട് ${gapDays} ദിവസമായി!`;
+            const d = document.createElement('div'); d.id = 'psc-moti-modal';
+            d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.8);display:flex;align-items:center;justify-content:center;padding:20px;';
+            d.innerHTML = `<div style="max-width:380px;width:100%;border-radius:24px;padding:24px;background:linear-gradient(145deg,#1e3a8a,#6d28d9);color:#fff;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+                <div style="font-size:44px;">🔥</div>
+                <div style="font-size:18px;font-weight:800;margin:8px 0;color:#fff;">${msg}</div>
+                <div style="font-size:14px;line-height:1.6;margin-bottom:18px;color:rgba(255,255,255,0.92);">“${pscQuoteOfDay(true)}”</div>
+                <button onclick="pscCloseMoti(); switchTab('dashboard');" style="width:100%;padding:12px;border-radius:14px;background:#fff;color:#4c1d95;font-weight:800;font-size:14px;border:none;margin-bottom:8px;">📚 ഇപ്പോൾ പഠിക്കാം</button>
+                <button onclick="pscCloseMoti()" style="width:100%;padding:8px;background:transparent;color:rgba(255,255,255,0.75);font-size:12px;border:none;">പിന്നീട്</button></div>`;
+            document.body.appendChild(d);
+        }
+        function pscMotivationInit(tries) {
+            try {
+                const lg = document.getElementById('login-gate');
+                if(lg && !lg.classList.contains('hidden') && getComputedStyle(lg).display !== 'none' && (tries || 0) < 15) { setTimeout(() => pscMotivationInit((tries || 0) + 1), 2000); return; }
+                const today = dayKey(); const lo = localStorage.getItem('psc_last_open');
+                const gap = lo ? pscDayDiff(lo, today) : 0;
+                const ls = pscLastStudyKey(); const idle = ls ? pscDayDiff(ls, today) : null;
+                if((gap >= 2 || (idle !== null && idle >= 2)) && localStorage.getItem('psc_moti_shown') !== today) {
+                    localStorage.setItem('psc_moti_shown', today); pscShowMoti(gap, idle);
+                }
+                localStorage.setItem('psc_last_open', today);
+                renderDashboardCategories();
+            } catch(e) { console.log('Moti error:', e); }
+            pscRemindTick();
+        }
+
+        // ---- ദിവസേനയുള്ള പഠന നോട്ടിഫിക്കേഷൻ ----
+        function pscRemindOn() { return localStorage.getItem('psc_remind_on') === '1' && 'Notification' in window && Notification.permission === 'granted'; }
+        function pscRemindTime() { return localStorage.getItem('psc_remind_time') || '19:00'; }
+        function pscNotify(title, body) {
+            const opt = { body, icon: 'icon-192.png', tag: 'psc-daily' };
+            try {
+                if(navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+                    navigator.serviceWorker.getRegistration().then(reg => { if(reg) reg.showNotification(title, opt); else new Notification(title, opt); }).catch(() => { try { new Notification(title, opt); } catch(e) {} });
+                } else new Notification(title, opt);
+            } catch(e) { console.log(e); }
+        }
+        function pscRemindTick() {
+            try {
+                if(!pscRemindOn() || pscStudiedToday()) return;
+                const today = dayKey(); if(localStorage.getItem('psc_remind_last') === today) return;
+                const [h, m] = pscRemindTime().split(':').map(Number); const n = new Date();
+                if(n.getHours() * 60 + n.getMinutes() < h * 60 + m) return;
+                localStorage.setItem('psc_remind_last', today);
+                pscNotify('📚 ഇന്നത്തെ പഠനം ബാക്കിയാണ്!', pscQuoteOfDay(true));
+            } catch(e) {}
+        }
+        async function pscRemindToggle() {
+            if(!('Notification' in window)) { alert('ഈ ബ്രൗസർ നോട്ടിഫിക്കേഷൻ പിന്തുണയ്ക്കുന്നില്ല.'); return; }
+            if(localStorage.getItem('psc_remind_on') === '1') { localStorage.setItem('psc_remind_on', '0'); }
+            else {
+                let p = Notification.permission; if(p !== 'granted') p = await Notification.requestPermission();
+                if(p !== 'granted') { alert('നോട്ടിഫിക്കേഷൻ അനുമതി ലഭിച്ചില്ല. ബ്രൗസർ/ഫോൺ സെറ്റിംഗ്സിൽ അനുവദിക്കുക.'); return; }
+                localStorage.setItem('psc_remind_on', '1');
+            }
+            pscRemindRender(); pscRemindTick();
+        }
+        function pscRemindSetTime(v) { if(v) { localStorage.setItem('psc_remind_time', v); localStorage.removeItem('psc_remind_last'); } pscRemindRender(); }
+        function pscRemindTest() {
+            if(!('Notification' in window) || Notification.permission !== 'granted') { alert('ആദ്യം റിമൈൻഡർ ഓൺ ചെയ്ത് അനുമതി നൽകുക.'); return; }
+            pscNotify('📚 ടെസ്റ്റ് നോട്ടിഫിക്കേഷൻ', pscQuoteOfDay(true));
+        }
+        function pscRemindRender() {
+            const b = document.getElementById('remind-toggle-btn'), t = document.getElementById('remind-time'), s = document.getElementById('remind-status');
+            if(!b) return;
+            const on = pscRemindOn();
+            b.className = 'px-4 py-2 rounded-xl text-sm font-bold border ' + (on ? 'border-emerald-500 bg-emerald-600 text-white' : 'border-slate-700 bg-slate-900 text-slate-300');
+            b.innerText = on ? '🔔 ഓൺ' : '🔕 ഓഫ്';
+            if(t) t.value = pscRemindTime();
+            if(s) s.innerText = on ? `ദിവസവും ${pscRemindTime()}-ന് ശേഷം, അന്ന് പഠിച്ചിട്ടില്ലെങ്കിൽ ഓർമ്മപ്പെടുത്തും.` : 'ഓഫ് ആണ്.';
+        }
+        setInterval(pscRemindTick, 60000);
+        document.addEventListener('visibilitychange', () => { if(!document.hidden) pscRemindTick(); });
+        setTimeout(() => pscMotivationInit(0), 1200);
+        // =================== END MOTIVATION ===================
+
         function switchTab(tabId) {
             try { closeAllAdminSub(); } catch(e) {}
             clearInterval(timerInterval); // ടെസ്റ്റ് ഇടയ്ക്ക് വിട്ടാൽ ടൈമർ തീർന്ന് റിസൾട്ട് മറ്റ് പേജിൽ പൊങ്ങിവരാതിരിക്കാൻ
@@ -1919,7 +2310,8 @@
             } else if(tabId === 'settings') {
                 document.getElementById('section-settings').classList.remove('hidden');
                 updateAuthUI();
-                applyTheme(localStorage.getItem('psc_theme') === 'light' ? 'light' : 'dark');
+                applyTheme(pscStoredTheme());
+                pscRemindRender();
             } else if(tabId === 'todo') {
                 document.getElementById('section-todo').classList.remove('hidden');
                 renderTodoUI();
@@ -3026,7 +3418,7 @@
 
         function switchTrackerTab(t) {
             trackerTab = t;
-            ['graph', 'marks', 'topics', 'daily', 'monthly', 'syllabus'].forEach(k => {
+            ['graph', 'marks', 'topics', 'daily', 'monthly', 'syllabus', 'ai'].forEach(k => {
                 const p = document.getElementById('trk-panel-' + k);
                 const b = document.getElementById('trk-btn-' + k);
                 if(p) p.classList.toggle('hidden', k !== t);
@@ -3039,6 +3431,7 @@
             if(t === 'daily') renderCompletedCA('ca_daily', 'trk-panel-daily', 'Daily Current Affairs');
             if(t === 'monthly') renderCompletedCA('ca_monthly', 'trk-panel-monthly', 'Monthly Current Affairs');
             if(t === 'syllabus') renderSyllabus();
+            if(t === 'ai') pscRenderAI();
         }
 
         function renderCompletedCA(topicKey, panelId, title) {
@@ -3168,6 +3561,7 @@
             }
 
             const correctIdx = studyShuffledCorrectIdx;
+            pscLogQ(currentStudyPracticeQuestion, selectedIdx === correctIdx); pscSaveUD(false);
             const correctOptText = studyShuffledOpts[correctIdx].optText;
             
             let cleanExplanation = currentStudyPracticeQuestion.explanation || "";
@@ -3468,35 +3862,8 @@
 
         // Open Notes Category Sub-topics View
         function openNotesCategory() {
-            activeCategoryKey = 'topic_wise';
-            const container = document.getElementById('notes-subtopics-container');
-            if(!container) return;
-            container.innerHTML = '';
-            let hasTests = false;
-
-            let catKey = 'topic_wise';
-            let cat = categoriesData[catKey];
-            if(cat && cat.subtopics.length > 0) {
-                cat.subtopics.forEach(sub => {
-                    sub.tests.forEach(testName => {
-                        hasTests = true;
-                        container.innerHTML += `
-                            <div class="flex items-center justify-between bg-slate-900 border border-slate-700 hover:border-emerald-500 rounded-xl px-4 py-3 shadow-sm">
-                                <div>
-                                    <div class="text-xs text-indigo-400 font-semibold">${cat.title} > ${sub.name}</div>
-                                    <div class="text-sm font-medium text-white">${testName}</div>
-                                </div>
-                                <button onclick="startStudyNotesView('${catKey}', '${sub.name}', '${testName}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg font-medium transition whitespace-nowrap">View Notes</button>
-                            </div>
-                        `;
-                    });
-                });
-            }
-
-            if(!hasTests) {
-                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">ടോപ്പിക്-വൈസ് മോക്ക് ടെസ്റ്റുകൾ ഒന്നും ലഭ്യമല്ല.</p>`;
-            }
-
+            activeCategoryKey = 'notes';
+            renderNotesTabs();
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById('section-notes-subtopics').classList.remove('hidden');
         }
@@ -3814,12 +4181,12 @@
                 `;
             }
 
-            let html = '';
-            groups.forEach(g => {
+            let html = pscMotiBannerHtml();
+            groups.forEach((g, gi) => {
                 let keys = g.keys.filter(k => categoriesData[k] && !used.has(k));
                 keys.forEach(k => used.add(k));
-                if(keys.length === 0) return;
-                html += row(g.title, keys.map(catCard).join(''));
+                if(keys.length > 0 || gi === 0) html += row(g.title, keys.map(catCard).join('') + (gi === 0 ? pscRevCardHtml(cardHtml) : ''));
+                if(gi === 0) html += pscRevBannerHtml();
             });
 
             // ബാക്കിയുള്ള കാറ്റഗറികൾ + Special Exam
@@ -4750,7 +5117,7 @@
                 return;
             }
 
-            cat.subtopics.forEach(sub => {
+            (catKey === 'ca_daily' ? pscSortedSubs(cat) : cat.subtopics).forEach(sub => {
                 let testsHtml = sub.tests.map(tName => `
                     <div class="flex items-center space-x-2 bg-slate-900 border border-slate-700 hover:border-indigo-500 rounded-xl px-4 py-3 shadow-sm">
                         <span class="flex-1 text-slate-200 text-sm font-medium">${tName}</span>
@@ -4851,6 +5218,7 @@
             if(btn) {
                 btn.innerText = origin === 'special' ? '← Special Exam-ലേക്ക് മടങ്ങുക'
                               : origin === 'revision' ? '← Custom Revision-ലേക്ക് മടങ്ങുക'
+                              : origin === 'autorev' ? '← Revision Test-ലേക്ക് മടങ്ങുക'
                               : '← ടെസ്റ്റ് ലിസ്റ്റിലേക്ക് മടങ്ങുക';
             }
         }
@@ -4861,6 +5229,8 @@
             document.getElementById('mock-interface').classList.add('hidden');
             if(testOrigin === 'special') {
                 openSpecialExam();
+            } else if(testOrigin === 'autorev') {
+                openAutoRevision();
             } else if(testOrigin === 'revision') {
                 switchTab('revision');
             } else if(testOrigin === 'category' && activeCategoryKey) {
@@ -5170,7 +5540,9 @@
             }
 
             renderRetryButtons(wrong + unattempted);
+            try { pscLogTest(); } catch(e) {}
             recordTestCompletion(correct, wrong, unattempted, score);
+            try { pscAfterRevision(correct, wrong, unattempted, score); } catch(e) { console.log(e); }
             renderResultAnswers('all');
             recordWrongForSpecialExam();
         }
@@ -5836,6 +6208,7 @@
 
             const correctIdx = practiceShuffledCorrectIdx;
             const correctOptText = practiceShuffledOpts[correctIdx].optText;
+            pscLogQ(currentPracticeQuestion, selectedIdx === correctIdx);
             recordDailyActivity(0, 1, selectedIdx === correctIdx ? 1 : 0, false);
             
             let cleanExplanation = currentPracticeQuestion.explanation || "";
