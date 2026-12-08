@@ -3714,7 +3714,10 @@
                 const pairs = q.matchingPairs.filter(p => p && p.left && p.right);
                 if(pairs.length) {
                     const L = stripMatchLabels(pairs.map(p => p.left)), R = stripMatchLabels(pairs.map(p => p.right));
-                    return pairs.map((_, i) => `${L[i]} → ${R[i]}`).join('<br>');
+                    const cell = 'flex:1;min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:6px 8px;';
+                    const head = `<div style="display:flex;gap:6px;font-size:11px;font-weight:800;letter-spacing:.05em;color:#64748b;"><div style="flex:1;">പട്ടിക A</div><div style="width:18px;"></div><div style="flex:1;">പട്ടിക B</div></div>`;
+                    const rows = pairs.map((_, i) => `<div style="display:flex;align-items:stretch;gap:6px;margin-top:6px;"><div style="${cell}color:#1e293b;font-weight:600;">${L[i]}</div><div style="width:18px;align-self:center;text-align:center;color:#dc2626;font-weight:800;">➜</div><div style="${cell}color:#b91c1c;font-weight:700;">${R[i]}</div></div>`).join('');
+                    return `<div data-match="1" style="margin-top:4px;">${head}${rows}</div>`;
                 }
             }
             const opts = Array.isArray(q.options) ? q.options : [];
@@ -3758,7 +3761,8 @@
             const ans = ia >= 0 ? trim(raw.slice(ia + A.length, ie > ia ? ie : raw.length)) : '';
             const exp = ie >= 0 ? trim(raw.slice(ie + E.length, ia > ie ? ia : raw.length)) : '';
             let html = `<div style="font-weight:600;color:#1e293b;line-height:1.65;">${pscBold(q)}</div>`;
-            if(ans) html += `<div style="margin-top:8px;color:#dc2626;font-weight:800;line-height:1.55;">➜ ${pscBold(ans)}</div>`;
+            if(ans && ans.indexOf('data-match') >= 0) html += `<div style="margin-top:10px;"><div style="color:#1f9d55;font-weight:800;font-size:0.92em;">✅ ശരിയായ ജോഡികൾ</div>${ans}</div>`;
+            else if(ans) html += `<div style="margin-top:8px;color:#dc2626;font-weight:800;line-height:1.55;">➜ ${pscBold(ans)}</div>`;
             if(exp) {
                 const parts = exp.split(/\.\s+/).map((t, i, a) => (i < a.length - 1 ? t + '.' : t).trim()).filter(Boolean);
                 html += `<div style="margin-top:8px;">${parts.map(t => `<div style="display:flex;gap:8px;color:#334155;font-size:0.92em;line-height:1.65;margin-top:4px;"><span style="color:${c[2]};flex-shrink:0;">•</span><span>${pscBold(t)}</span></div>`).join('')}</div>`;
