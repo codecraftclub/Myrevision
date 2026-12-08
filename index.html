@@ -1160,6 +1160,7 @@
             <h2 class="text-lg font-bold text-indigo-400">📊 പ്രോഗ്രസ് ട്രാക്കർ (Progress Tracker)</h2>
             <div class="flex space-x-2 overflow-x-auto custom-scrollbar pb-1">
                 <button id="trk-btn-graph" onclick="switchTrackerTab('graph')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-indigo-600 text-white shadow">📈 Progress Graph</button>
+                <button id="trk-btn-dprog" onclick="switchTrackerTab('dprog')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📅 Daily Progress</button>
                 <button id="trk-btn-syllabus" onclick="switchTrackerTab('syllabus')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📋 Syllabus</button>
                 <button id="trk-btn-topics" onclick="switchTrackerTab('topics')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📚 Topic Progress</button>
                 <button id="trk-btn-daily" onclick="switchTrackerTab('daily')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📰 Daily Current Affairs</button>
@@ -1193,6 +1194,7 @@
             <div id="trk-panel-daily" class="hidden"></div>
             <div id="trk-panel-monthly" class="hidden"></div>
             <div id="trk-panel-syllabus" class="hidden"></div>
+            <div id="trk-panel-dprog" class="hidden space-y-4"></div>
             <div id="trk-panel-ai" class="hidden space-y-4"></div>
         </section>
 
@@ -2061,6 +2063,59 @@
                 <div class="flex-1 text-right space-y-0.5"><div class="text-lg font-extrabold" style="color:${col}">${ch >= 0 ? '+' : ''}${ch.toFixed(1)}% ${ch >= 0 ? '↗' : '↘'}</div>
                 <div class="text-[11px] text-slate-400">Last: ${last.toFixed(1)}% | Now: ${now.toFixed(1)}%</div><div class="text-[11px] text-slate-500">ശരാശരി ${avg.toFixed(1)}% · അവസാന ${n} ടെസ്റ്റ്</div></div></div>`;
         }
+        // ---- Daily Progress (ദിവസേനയുള്ള ചോദ്യ എണ്ണം, ഗോൾ, ഗ്രാഫ്) ----
+        let dpRange = 30;
+        function setDpRange(n) { dpRange = n; pscRenderDailyProgress(); }
+        function pscOpenDailyProgress() { switchTab('tracker'); switchTrackerTab('dprog'); }
+        function pscRenderDailyProgress() {
+            const panel = document.getElementById('trk-panel-dprog'); if(!panel) return;
+            const dl = pscUD().dailyLog || {}, goalNow = pscGoal();
+            const keys = Object.keys(dl).filter(k => (dl[k].questions || 0) > 0).sort();
+            if(!keys.length) { panel.innerHTML = `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl text-xs text-slate-400">ഇതുവരെ ചോദ്യങ്ങൾ ചെയ്തിട്ടില്ല. Practice / Mock Test ചെയ്യുമ്പോൾ ദിവസേനയുള്ള കണക്ക് ഇവിടെ സേവ് ആകും.</div>`; return; }
+            let days = [];
+            const end = new Date(); end.setHours(0, 0, 0, 0);
+            for(let d = new Date(keys[0] + 'T00:00:00'); d <= end; d.setDate(d.getDate() + 1)) {
+                const k = dayKey(d), e = dl[k] || {};
+                days.push({ k, d: new Date(d), q: e.questions || 0, t: e.tests || 0, c: e.correct || 0, g: e.goal || goalNow });
+            }
+            days = days.slice(-365);
+            const today = days[days.length - 1];
+            const l7 = days.slice(-7), l30 = days.slice(-30);
+            const avg7 = Math.round(l7.reduce((s, x) => s + x.q, 0) / l7.length);
+            const best = Math.max(...days.map(x => x.q));
+            const goalDays = l30.filter(x => x.q >= x.g).length;
+            // ഗ്രാഫ്
+            const ch = days.slice(-dpRange), W = 300, H = 120, pl = 4, pt = 10, pb = 16;
+            const mx = Math.max(goalNow, ...ch.map(x => x.q)) * 1.1 || 1, ih = H - pt - pb, bw = (W - 2 * pl) / ch.length;
+            const bars = ch.map((x, i) => { const h = (x.q / mx) * ih; return `<rect x="${(pl + i * bw + bw * 0.15).toFixed(1)}" y="${(H - pb - h).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${(x.q ? Math.max(h, 1.5) : 0).toFixed(1)}" rx="1.5" fill="${x.q >= x.g ? '#10b981' : '#6366f1'}"/>`; }).join('');
+            const gy = (H - pb - (goalNow / mx) * ih).toFixed(1);
+            const fmtS = d => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+            const rb = (n, l) => `<button onclick="setDpRange(${n})" class="px-3 py-1 rounded-lg text-xs font-bold ${dpRange === n ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-700'}">${l}</button>`;
+            const tile = (v, l, col) => `<div class="bg-slate-900 border border-slate-700 rounded-2xl py-2.5 text-center"><div class="text-base font-extrabold" style="color:${col}">${v}</div><div class="text-[10px] text-slate-400 mt-0.5">${l}</div></div>`;
+            const top = `<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-md space-y-3">
+                <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-indigo-400">📅 Daily Progress</h3><div class="flex gap-1.5">${rb(7, '7d')}${rb(30, '30d')}${rb(90, '90d')}</div></div>
+                <div class="grid grid-cols-4 gap-2">${tile(today.q + '/' + goalNow, 'ഇന്ന്', today.q >= goalNow ? '#10b981' : '#f59e0b')}${tile(avg7, '7 ദിവസ ശരാശരി', '#6366f1')}${tile(best, 'ഏറ്റവും കൂടുതൽ', '#ec4899')}${tile(goalDays + '/' + l30.length, 'ഗോൾ നേടിയ ദിവസം', '#10b981')}</div>
+                <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:130px;">${bars}<line x1="${pl}" x2="${W - pl}" y1="${gy}" y2="${gy}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 3"/><text x="${W - pl}" y="${Number(gy) - 3}" font-size="8" fill="#f59e0b" text-anchor="end">ഗോൾ ${goalNow}</text><text x="${pl}" y="${H - 3}" font-size="8" fill="#94a3b8">${fmtS(ch[0].d)}</text><text x="${W - pl}" y="${H - 3}" font-size="8" fill="#94a3b8" text-anchor="end">${fmtS(ch[ch.length - 1].d)}</text></svg>
+                <p class="text-[10px] text-slate-500">പച്ച = ഗോൾ പൂർത്തിയായ ദിവസം · Practice + Mock Test ചോദ്യങ്ങൾ</p></div>`;
+            const rev = days.slice().reverse();
+            const rows = rev.map((x, i) => {
+                const prev = rev[i + 1], reached = x.q >= x.g, extra = x.q - x.g, col = reached ? '#10b981' : '#f59e0b';
+                let delta = '<span class="text-slate-500">—</span>';
+                if(prev) {
+                    const diff = x.q - prev.q;
+                    if(prev.q > 0) { const pc = Math.round(diff * 100 / prev.q); delta = diff > 0 ? `<span style="color:#10b981">↗ +${pc}%</span>` : diff < 0 ? `<span style="color:#ef4444">↘ ${pc}%</span>` : `<span class="text-slate-400">→ 0%</span>`; }
+                    else delta = x.q > 0 ? `<span style="color:#10b981">↗ പുതിയത്</span>` : `<span class="text-slate-400">→ 0%</span>`;
+                }
+                const label = x.k === dayKey() ? 'ഇന്ന് · ' : '';
+                const status = reached ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold" style="background:#10b98122;color:#10b981;border:1px solid #10b98177;">✅ ഗോൾ പൂർത്തിയായി</span>${extra > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold" style="background:#6366f122;color:#6366f1;border:1px solid #6366f177;">Extra Questions: ${extra}</span>` : ''}` : `<span class="text-[10px] text-slate-400">ബാക്കി ${x.g - x.q} ചോദ്യങ്ങൾ</span>`;
+                return `<div class="bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-1.5">
+                    <div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-200">${label}${x.d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span><span class="text-xs font-bold">${delta}</span></div>
+                    <div class="flex items-end justify-between"><span class="text-lg font-extrabold" style="color:${col}">${x.q}<span class="text-xs text-slate-400 font-bold">/${x.g}</span></span><span class="text-[11px] text-slate-400">${x.t} ടെസ്റ്റ് · കൃത്യത ${x.q ? Math.round(x.c * 100 / x.q) : 0}%</span></div>
+                    <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700"><div style="width:${Math.min(100, Math.round(x.q * 100 / x.g))}%;background:${col};" class="h-full"></div></div>
+                    <div class="flex flex-wrap gap-1.5 items-center">${status}</div></div>`;
+            }).join('');
+            panel.innerHTML = top + `<div class="bg-slate-800 border border-slate-700 p-3 rounded-2xl shadow-md space-y-2"><h3 class="text-sm font-bold text-indigo-400 px-1">🗂️ ദിവസവും (പുതിയത് മുകളിൽ)</h3><div class="space-y-2 overflow-y-auto custom-scrollbar pr-1" style="max-height:60vh;">${rows}</div></div>`;
+        }
         function pscGoal() { const g = Number(pscUD().dailyGoal); return g > 0 ? g : 200; }
         function pscSetGoal() {
             const v = prompt('ദിവസേന എത്ര ചോദ്യങ്ങൾ പഠിക്കണം? (Practice + Mock Test)', pscGoal());
@@ -2099,7 +2154,7 @@
                 const W = pscRangeStats(7), M = pscRangeStats(30);
                 const goal = pscGoal(), todayQ = ((dl[dayKey()] || {}).questions) || 0, gp = Math.min(100, Math.round(todayQ * 100 / goal)), reached = todayQ >= goal, gcol = reached ? '#10b981' : '#f59e0b';
                 const gW = W.per.filter(x => x.q >= goal).length, gM = M.per.filter(x => x.q >= goal).length;
-                const goalHtml = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-1.5"><div class="flex justify-between items-center text-xs font-bold"><span class="text-slate-200">🎯 ഇന്നത്തെ ഗോൾ</span><span style="color:${gcol}">${todayQ}/${goal}</span><button onclick="pscSetGoal()" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-100 text-xs">✏️ മാറ്റുക</button></div><div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700"><div style="width:${gp}%;background:${gcol};" class="h-full transition-all duration-500"></div></div><div class="text-[11px] text-slate-400">${reached ? 'ഇന്നത്തെ ഗോൾ പൂർത്തിയായി 🎉' : 'ഇനി ' + (goal - todayQ) + ' ചോദ്യങ്ങൾ കൂടി (Practice + Mock Test)'}</div></div>`;
+                const goalHtml = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-1.5"><div class="flex justify-between items-center text-xs font-bold"><span class="text-slate-200">🎯 ഇന്നത്തെ ഗോൾ</span><span style="color:${gcol}">${todayQ}/${goal}</span><button onclick="pscSetGoal()" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-100 text-xs">✏️ മാറ്റുക</button></div><div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700"><div style="width:${gp}%;background:${gcol};" class="h-full transition-all duration-500"></div></div><div class="flex items-center justify-between gap-2"><div class="text-[11px] text-slate-400">${reached ? 'ഗോൾ പൂർത്തിയായി 🎉' + (todayQ > goal ? ' · Extra Questions: ' + (todayQ - goal) : '') : 'ഇനി ' + (goal - todayQ) + ' ചോദ്യങ്ങൾ കൂടി (Practice + Mock Test)'}</div><button onclick="pscOpenDailyProgress()" class="text-[11px] font-bold whitespace-nowrap" style="color:#3b82f6;">📅 Daily Progress ›</button></div></div>`;
                 const rv = (pscUD().rev) || {};
                 const s1 = wrap('📊 നിലവിലെ പുരോഗതി', `${goalHtml}<div class="grid grid-cols-3 gap-2">${tile(md, 'Mock Tests Done', '#10b981')}${tile(wrong, 'Wrong Qns', '#ef4444')}${tile(streak + '🔥', 'Day Streak', '#f59e0b')}</div>
                     ${bar('📋', 'സിലബസ്', sp, `${sd}/${st} ടോപ്പിക്`, '#10b981', "switchTab('tracker'); switchTrackerTab('syllabus')")}
@@ -3138,7 +3193,7 @@
                 if(!userProgressData.dailyLog || typeof userProgressData.dailyLog !== 'object') userProgressData.dailyLog = {};
                 const k = dayKey();
                 const e = userProgressData.dailyLog[k] || { tests: 0, questions: 0, correct: 0 };
-                e.tests += tests; e.questions += questions; e.correct += correct;
+                e.tests += tests; e.questions += questions; e.correct += correct; e.goal = pscGoal();
                 userProgressData.dailyLog[k] = e;
                 localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData));
                 if(syncNow) saveAllToCloud();
@@ -3515,7 +3570,7 @@
 
         function switchTrackerTab(t) {
             trackerTab = t;
-            ['graph', 'marks', 'topics', 'daily', 'monthly', 'syllabus', 'ai'].forEach(k => {
+            ['graph', 'dprog', 'marks', 'topics', 'daily', 'monthly', 'syllabus', 'ai'].forEach(k => {
                 const p = document.getElementById('trk-panel-' + k);
                 const b = document.getElementById('trk-btn-' + k);
                 if(p) p.classList.toggle('hidden', k !== t);
@@ -3529,6 +3584,7 @@
             if(t === 'monthly') renderCompletedCA('ca_monthly', 'trk-panel-monthly', 'Monthly Current Affairs');
             if(t === 'syllabus') renderSyllabus();
             if(t === 'ai') pscRenderAI();
+            if(t === 'dprog') pscRenderDailyProgress();
         }
 
         function renderCompletedCA(topicKey, panelId, title) {
