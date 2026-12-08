@@ -3740,6 +3740,35 @@
             return lines.join('\n');
         }
 
+        // ---- നോട്ട്സ് കളർ കാർഡ് ശൈലി ----
+        const PSC_NOTE_PAL = [['#eaf3ff', '#7bb2f0', '#1d6fd1'], ['#fdecf2', '#ee9db8', '#d6336c'], ['#e9f8ef', '#7fd0a0', '#1f9d55'], ['#fff4e0', '#f2c26b', '#e08a00'], ['#f1ecff', '#b7a2f0', '#6d4bd1'], ['#e6f7f8', '#7fcfd6', '#0e8a96']];
+        function pscBold(t) { return String(t).replace(/\*\*(.*?)\*\*/g, '<strong style="color:#b91c1c;background:#fee2e2;padding:0 4px;border-radius:4px;">$1</strong>'); }
+        function pscNoteCard(num, bodyHtml, lIdx, ci) {
+            const c = PSC_NOTE_PAL[ci % PSC_NOTE_PAL.length];
+            const badge = num ? `<span style="flex-shrink:0;width:28px;height:28px;border-radius:9999px;background:${c[2]};color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;">${num}</span>` : `<span style="flex-shrink:0;width:9px;height:9px;border-radius:9999px;background:${c[2]};margin-top:9px;"></span>`;
+            return `<div class="note-card" data-line="${lIdx}" style="background:${c[0]};border:1.5px solid ${c[1]};border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,0.08);"><div style="display:flex;gap:10px;align-items:flex-start;">${badge}<div class="note-text" style="flex:1;min-width:0;">${bodyHtml}</div></div></div>`;
+        }
+        function pscQaBody(raw, ci) {
+            const c = PSC_NOTE_PAL[ci % PSC_NOTE_PAL.length];
+            const A = '<strong class="text-emerald-700">✅ ഉത്തരം:</strong>', E = '<strong class="text-indigo-700">💡 വിശദീകരണം:</strong>';
+            const ia = raw.indexOf(A), ie = raw.indexOf(E);
+            const cut = [ia, ie].filter(i => i >= 0).sort((x, y) => x - y)[0];
+            const trim = t => String(t).replace(/^(\s|<br\s*\/?>)+|(\s|<br\s*\/?>)+$/g, '');
+            const q = trim(cut === undefined ? raw : raw.slice(0, cut));
+            const ans = ia >= 0 ? trim(raw.slice(ia + A.length, ie > ia ? ie : raw.length)) : '';
+            const exp = ie >= 0 ? trim(raw.slice(ie + E.length, ia > ie ? ia : raw.length)) : '';
+            let html = `<div style="font-weight:600;color:#1e293b;line-height:1.65;">${pscBold(q)}</div>`;
+            if(ans) html += `<div style="margin-top:8px;color:#dc2626;font-weight:800;line-height:1.55;">➜ ${pscBold(ans)}</div>`;
+            if(exp) {
+                const parts = exp.split(/\.\s+/).map((t, i, a) => (i < a.length - 1 ? t + '.' : t).trim()).filter(Boolean);
+                html += `<div style="margin-top:8px;">${parts.map(t => `<div style="display:flex;gap:8px;color:#334155;font-size:0.92em;line-height:1.65;margin-top:4px;"><span style="color:${c[2]};flex-shrink:0;">•</span><span>${pscBold(t)}</span></div>`).join('')}</div>`;
+            }
+            return html;
+        }
+        function pscNoteHeading(t) {
+            return `<div style="margin:22px 0 14px;border-radius:16px;padding:14px 16px;background:linear-gradient(135deg,#1e63c9,#2f8fe8);color:#fff;box-shadow:0 2px 6px rgba(30,99,201,0.3);"><div style="font-size:10px;letter-spacing:0.2em;font-weight:700;opacity:0.9;">STUDY NOTES</div><div style="font-size:1.2em;font-weight:800;margin-top:2px;">${t}</div><div style="height:3px;width:120px;background:#fbbf24;border-radius:3px;margin-top:8px;"></div></div>`;
+        }
+
         // View Study Notes with Full Table & Markdown Support
         function startStudyNotesView(topicKey, subName, testName) {
             activeCategoryKey = topicKey;
@@ -3761,6 +3790,7 @@
                 let formattedHtml = '';
                 let inTable = false;
                 let tableHtml = '';
+                let noteCi = 0;
                 
                 lines.forEach((line, lIdx) => {
                     let trimmed = line.trim();
@@ -3800,38 +3830,16 @@
                     }
                     
                     let renderedText = formatInlineStyles(trimmed);
-                    
+
                     if(trimmed.startsWith('* ') || trimmed.startsWith('- ')) {
-                        let text = formatInlineStyles(trimmed.substring(2));
-                        formattedHtml += `
-                            <div class="note-card bg-white border-l-4 border-red-600 p-4 rounded-xl shadow-sm hover:shadow-md transition space-y-1 mb-4" data-line="${lIdx}">
-                                <div class="flex items-start space-x-3">
-                                    <span class="text-red-600 font-bold text-lg leading-none">•</span>
-                                    <div class="note-text flex-1 text-slate-800 text-base md:text-lg leading-relaxed">${text}</div>
-                                </div>
-                            </div>
-                        `;
+                        formattedHtml += pscNoteCard('', `<div style="color:#1e293b;line-height:1.7;">${formatInlineStyles(trimmed.substring(2))}</div>`, lIdx, noteCi++);
                     } else if(/^\d+\.\s/.test(trimmed)) {
-                        let parts = trimmed.split(/^\d+\.\s/);
-                        let text = formatInlineStyles(parts[1] || trimmed);
-                        let numMatch = trimmed.match(/^\d+\./)[0];
-                        formattedHtml += `
-                            <div class="note-card bg-red-50/50 border border-red-100 p-4 rounded-xl shadow-sm hover:shadow-md transition space-y-1 mb-4" data-line="${lIdx}">
-                                <div class="flex items-start space-x-3">
-                                    <span class="bg-red-600 text-white font-bold text-xs px-2 py-1 rounded-md shadow-sm">${numMatch}</span>
-                                    <div class="note-text flex-1 text-slate-900 font-medium text-base md:text-lg leading-relaxed">${text}</div>
-                                </div>
-                            </div>
-                        `;
+                        const num = trimmed.match(/^\d+/)[0];
+                        formattedHtml += pscNoteCard(num, pscQaBody(trimmed.replace(/^\d+\.\s+/, ''), noteCi), lIdx, noteCi++);
                     } else if(trimmed.startsWith('# ') || trimmed.startsWith('### ')) {
-                        let headingText = trimmed.replace(/^#+\s/, '');
-                        formattedHtml += `<h3 class="font-extrabold text-xl md:text-2xl text-red-600 mt-8 mb-4 border-b-2 border-red-200 pb-2 flex items-center space-x-2"><span>📌</span><span>${headingText}</span></h3>`;
+                        formattedHtml += pscNoteHeading(trimmed.replace(/^#+\s/, ''));
                     } else {
-                        formattedHtml += `
-                            <div class="note-card bg-amber-50/40 border border-amber-200/50 p-4 rounded-xl shadow-sm mb-4" data-line="${lIdx}">
-                                <p class="note-text text-slate-800 text-base md:text-lg leading-relaxed">${renderedText}</p>
-                            </div>
-                        `;
+                        formattedHtml += pscNoteCard('', `<div style="color:#1e293b;line-height:1.7;">${renderedText}</div>`, lIdx, noteCi++);
                     }
                 });
 
