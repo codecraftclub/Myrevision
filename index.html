@@ -1977,7 +1977,7 @@
         }
 
         // ---- ഓട്ടോ റിവിഷൻ ടെസ്റ്റ് (Weekly / Monthly) ----
-        function pscRevBuild(kind) {
+        function pscRevBuild(kind, day) {
             const N = 100, now = Date.now();
             const base = sampleQuestions.filter(q => !isMyRevisionQ(q));
             let pool = base;
@@ -1985,6 +1985,11 @@
                 const since = now - 7 * 864e5, ids = new Set();
                 (pscUD().qLog || []).forEach(e => { if(e[1] >= since) ids.add(String(e[0])); });
                 pool = base.filter(q => ids.has(String(q.id)));
+            }
+            if(kind === 'daily') {
+                const dk = day || dayKey(), ids = new Set();
+                (pscUD().qLog || []).forEach(e => { if(dayKey(new Date(e[1])) === dk) ids.add(String(e[0])); });
+                pool = base.filter(q => ids.has(String(q.id)) || (Number(q.id) > 1e12 && dayKey(new Date(Number(q.id))) === dk));
             }
             const groups = {};
             shuffleArray(pool).forEach(q => { const k = [q.topic, q.subtopic, q.testName].join('|'); (groups[k] = groups[k] || []).push(q); });
@@ -2014,16 +2019,105 @@
                     const ids = pscRevBuild(k);
                     if(ids.length >= 10) { r[k] = { t: now, ids }; ch = true; }
                 });
+                if(!r.daily) {
+                    const done = r.dailyDone || [], today = dayKey(), days = new Set();
+                    (ud.qLog || []).forEach(e => { const k = dayKey(new Date(e[1])); if(k < today) days.add(k); });
+                    sampleQuestions.forEach(q => { if(Number(q.id) > 1e12) { const k = dayKey(new Date(Number(q.id))); if(k < today) days.add(k); } });
+                    const cand = Array.from(days).filter(k => !done.includes(k) && pscDayDiff(k, today) <= 3).sort().reverse();
+                    for(const k of cand) {
+                        const ids = pscRevBuild('daily', k);
+                        if(ids.length >= 5) { r.daily = { t: now, ids, day: k }; ch = true; break; }
+                        r.dailyDone = (r.dailyDone || []).concat([k]).slice(-40); ch = true;
+                    }
+                }
                 if(ch) pscSaveUD(true);
             } catch(e) { console.log('Revision ensure error:', e); }
         }
         function pscRevBannerHtml() {
             pscRevEnsure();
-            const w = (pscUD().rev || {}).weekly; if(!w) return '';
-            return `<div onclick="startAutoRevision('weekly')" class="cursor-pointer rounded-3xl p-4 shadow-lg active:scale-[0.99] transition flex items-center space-x-3" style="background:linear-gradient(135deg,#7c2d12,#be123c);border:1px solid #fb7185aa;color:#fff;">
+            const r = pscUD().rev || {};
+            const one = (k, title, grad) => !r[k] ? '' : `<div onclick="startAutoRevision('${k}')" class="cursor-pointer rounded-3xl p-4 shadow-lg active:scale-[0.99] transition flex items-center space-x-3" style="background:${grad};border:1px solid #ffffff55;color:#fff;">
                 <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:rgba(255,255,255,0.2);">🔁</div>
-                <div class="flex-1"><div class="font-extrabold text-sm" style="color:#fff;">ഈ ആഴ്ചത്തെ റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!</div><div class="text-xs" style="color:rgba(255,255,255,0.85);">${w.ids.length} ചോദ്യങ്ങൾ · എഴുതാൻ ടാപ്പ് ചെയ്യൂ</div></div>
+                <div class="flex-1"><div class="font-extrabold text-sm" style="color:#fff;">${title}</div><div class="text-xs" style="color:rgba(255,255,255,0.85);">${r[k].ids.length} ചോദ്യങ്ങൾ · എഴുതാൻ ടാപ്പ് ചെയ്യൂ</div></div>
                 <div class="text-xl" style="color:#fff;">›</div></div>`;
+            return one('daily', 'ഇന്നലത്തെ ഡെയിലി റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!', 'linear-gradient(135deg,#065f46,#0d9488)') + one('weekly', 'ഈ ആഴ്ചത്തെ റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!', 'linear-gradient(135deg,#7c2d12,#be123c)');
+        }
+        function pscTrendChartHtml() {
+            const h = (pscUD().testHistory || []).slice(-10).map(x => x.total ? Math.max(0, Number(x.score) || 0) / x.total * 100 : 0);
+            const go = "switchTab('tracker'); switchTrackerTab('marks')";
+            if(h.length < 2) return `<div onclick="${go}" class="cursor-pointer bg-slate-900 border border-slate-700 rounded-2xl p-3 text-xs text-slate-400">📈 സ്കോർ ഗ്രാഫ് കാണാൻ കുറഞ്ഞത് 2 മോക്ക് ടെസ്റ്റ് എഴുതുക.</div>`;
+            const W = 200, H = 60, pad = 4, n = h.length;
+            const xs = h.map((_, i) => pad + i * (W - 2 * pad) / (n - 1)), ys = h.map(v => H - pad - (v / 100) * (H - 2 * pad));
+            const cl = v => Math.max(0, Math.min(H, v)).toFixed(1);
+            let d = `M${xs[0].toFixed(1)},${ys[0].toFixed(1)}`;
+            for(let i = 0; i < n - 1; i++) {
+                const p0 = i ? i - 1 : i, p1 = i, p2 = i + 1, p3 = i + 2 < n ? i + 2 : i + 1;
+                d += ` C${(xs[p1] + (xs[p2] - xs[p0]) / 6).toFixed(1)},${cl(ys[p1] + (ys[p2] - ys[p0]) / 6)} ${(xs[p2] - (xs[p3] - xs[p1]) / 6).toFixed(1)},${cl(ys[p2] - (ys[p3] - ys[p1]) / 6)} ${xs[p2].toFixed(1)},${ys[p2].toFixed(1)}`;
+            }
+            const area = `${d} L${xs[n - 1].toFixed(1)},${H} L${xs[0].toFixed(1)},${H} Z`;
+            const now = h[n - 1], last = h[n - 2], ch = now - last, col = ch >= 0 ? '#10b981' : '#ef4444', avg = h.reduce((a, b) => a + b, 0) / n;
+            return `<div onclick="${go}" class="cursor-pointer bg-slate-900 border border-slate-700 rounded-2xl p-3 flex items-center gap-3">
+                <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:52%;height:64px;flex-shrink:0;"><path d="${area}" fill="${col}" opacity="0.25"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+                <div class="flex-1 text-right space-y-0.5"><div class="text-lg font-extrabold" style="color:${col}">${ch >= 0 ? '+' : ''}${ch.toFixed(1)}% ${ch >= 0 ? '↗' : '↘'}</div>
+                <div class="text-[11px] text-slate-400">Last: ${last.toFixed(1)}% | Now: ${now.toFixed(1)}%</div><div class="text-[11px] text-slate-500">ശരാശരി ${avg.toFixed(1)}% · അവസാന ${n} ടെസ്റ്റ്</div></div></div>`;
+        }
+        function pscGoal() { const g = Number(pscUD().dailyGoal); return g > 0 ? g : 200; }
+        function pscSetGoal() {
+            const v = prompt('ദിവസേന എത്ര ചോദ്യങ്ങൾ പഠിക്കണം? (Practice + Mock Test)', pscGoal());
+            if(v === null) return;
+            const n = Math.round(Number(v));
+            if(!(n >= 1 && n <= 5000)) { alert('1 മുതൽ 5000 വരെ ഒരു സംഖ്യ നൽകുക.'); return; }
+            pscUD().dailyGoal = n; pscSaveUD(true); renderDashboardCategories();
+        }
+        function pscRangeStats(days) {
+            const dl = pscUD().dailyLog || {}, now = Date.now(); let t = 0, q = 0, c = 0, act = 0; const per = [];
+            for(let i = days - 1; i >= 0; i--) {
+                const d = new Date(now - i * 864e5), e = dl[dayKey(d)], qq = e ? (e.questions || 0) : 0;
+                per.push({ d, q: qq }); t += e ? (e.tests || 0) : 0; q += qq; c += e ? (e.correct || 0) : 0; if(qq > 0) act++;
+            }
+            return { t, q, c, act, per, acc: q ? Math.round(c * 100 / q) : 0 };
+        }
+        function pscHomeDots(el) {
+            const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+            [0, 1, 2].forEach(k => { const d = document.getElementById('home-dot-' + k); if(d) d.style.cssText = `height:8px;border-radius:9999px;transition:all .2s;width:${k === i ? 28 : 8}px;background:${k === i ? '#3b82f6' : '#94a3b8'};opacity:${k === i ? 1 : 0.6};`; });
+        }
+        function pscHomeStatusHtml() {
+            try {
+                if(!sylGet().length && !userProgressData.sylSeeded) { try { sylSeed(); } catch(e) {} }
+                let st = 0, sd = 0; sylGet().forEach(h => (h.items || []).forEach(i => { st++; if(i.done) sd++; }));
+                const sp = st ? Math.round(sd * 100 / st) : 0;
+                const ct = (pscUD().completedTests) || {}; let mt = 0, md = 0;
+                Object.keys(categoriesData).forEach(ck => { if(ck === 'notes' || ck === 'gemini_notes') return; (categoriesData[ck].subtopics || []).forEach(sub => (sub.tests || []).forEach(t => { mt++; if(ct[[ck, sub.name, t].join('|')]) md++; })); });
+                const mp = mt ? Math.round(md * 100 / mt) : 0;
+                let wrong = 0; try { wrong = getPracticeWrongIds().length; } catch(e) {}
+                const dl = pscUD().dailyLog || {}; let streak = 0;
+                for(let i = (dl[dayKey()] && dl[dayKey()].questions > 0) ? 0 : 1; i < 400; i++) { const e = dl[dayKey(new Date(Date.now() - i * 864e5))]; if(e && e.questions > 0) streak++; else break; }
+                const bar = (icon, label, pc, txt, col, act) => `<div onclick="${act}" class="cursor-pointer space-y-1.5"><div class="flex justify-between text-xs font-bold"><span class="text-slate-200">${icon} ${label}</span><span style="color:${col}">${pc}% · ${txt}</span></div><div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-700"><div style="width:${pc}%;background:${col};" class="h-full"></div></div></div>`;
+                const tile = (v, l, col) => `<div class="bg-slate-900 border border-slate-700 rounded-2xl py-3 text-center"><div class="text-xl font-extrabold" style="color:${col}">${v}</div><div class="text-[11px] text-slate-400 mt-0.5">${l}</div></div>`;
+                const wrap = (title, inner) => `<div class="shrink-0 w-full snap-center px-0.5"><div class="bg-slate-800 border border-slate-700 p-4 rounded-3xl shadow-md space-y-4 h-full"><h3 class="text-base font-extrabold text-indigo-400">${title}</h3>${inner}</div></div>`;
+                const chart = (per, labelFn, col) => { const mx = Math.max(1, ...per.map(x => x.q)); return `<div class="flex items-end gap-1 h-20">${per.map(x => `<div class="flex-1 flex flex-col items-center justify-end h-full"><div style="height:${x.q ? Math.max(6, Math.round(x.q / mx * 100)) : 3}%;background:${x.q ? col : '#475569'};" class="w-full rounded-t"></div>${labelFn(x) ? `<span class="text-[9px] text-slate-500 mt-1">${labelFn(x)}</span>` : ''}</div>`).join('')}</div>`; };
+                const W = pscRangeStats(7), M = pscRangeStats(30);
+                const goal = pscGoal(), todayQ = ((dl[dayKey()] || {}).questions) || 0, gp = Math.min(100, Math.round(todayQ * 100 / goal)), reached = todayQ >= goal, gcol = reached ? '#10b981' : '#f59e0b';
+                const gW = W.per.filter(x => x.q >= goal).length, gM = M.per.filter(x => x.q >= goal).length;
+                const goalHtml = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-1.5"><div class="flex justify-between items-center text-xs font-bold"><span class="text-slate-200">🎯 ഇന്നത്തെ ഗോൾ</span><span style="color:${gcol}">${todayQ}/${goal}</span><button onclick="pscSetGoal()" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-100 text-xs">✏️ മാറ്റുക</button></div><div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700"><div style="width:${gp}%;background:${gcol};" class="h-full transition-all duration-500"></div></div><div class="text-[11px] text-slate-400">${reached ? 'ഇന്നത്തെ ഗോൾ പൂർത്തിയായി 🎉' : 'ഇനി ' + (goal - todayQ) + ' ചോദ്യങ്ങൾ കൂടി (Practice + Mock Test)'}</div></div>`;
+                const rv = (pscUD().rev) || {};
+                const s1 = wrap('📊 നിലവിലെ പുരോഗതി', `${goalHtml}<div class="grid grid-cols-3 gap-2">${tile(md, 'Mock Tests Done', '#10b981')}${tile(wrong, 'Wrong Qns', '#ef4444')}${tile(streak + '🔥', 'Day Streak', '#f59e0b')}</div>
+                    ${bar('📋', 'സിലബസ്', sp, `${sd}/${st} ടോപ്പിക്`, '#10b981', "switchTab('tracker'); switchTrackerTab('syllabus')")}
+                    ${bar('📝', 'മോക്ക് ടെസ്റ്റുകൾ', mp, `${md}/${mt}`, '#6366f1', "switchTab('tracker'); switchTrackerTab('marks')")}
+                    ${pscTrendChartHtml()}`);
+                const s2 = wrap('📅 Weekly Progress (7 ദിവസം)', `<div class="grid grid-cols-3 gap-2">${tile(W.t, 'ടെസ്റ്റുകൾ', '#6366f1')}${tile(W.q, 'ചോദ്യങ്ങൾ', '#10b981')}${tile(W.acc + '%', 'കൃത്യത', '#f59e0b')}</div>
+                    ${chart(W.per, x => x.d.toLocaleDateString('en-IN', { weekday: 'short' }).slice(0, 2), '#6366f1')}
+                    ${bar('🎯', 'ഗോൾ നേടിയ ദിവസങ്ങൾ', Math.round(gW * 100 / 7), `${gW}/7`, '#f59e0b', 'pscSetGoal()')}
+                    ${bar('🗓️', 'പഠിച്ച ദിവസങ്ങൾ', Math.round(W.act * 100 / 7), `${W.act}/7`, '#10b981', "switchTab('tracker'); switchTrackerTab('graph')")}
+                    ${rv.weekly ? `<button onclick="startAutoRevision('weekly')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-bold">🔁 Weekly Revision Test എഴുതുക</button>` : ''}`);
+                const s3 = wrap('🗓️ Monthly Progress (30 ദിവസം)', `<div class="grid grid-cols-3 gap-2">${tile(M.t, 'ടെസ്റ്റുകൾ', '#6366f1')}${tile(M.q, 'ചോദ്യങ്ങൾ', '#10b981')}${tile(M.acc + '%', 'കൃത്യത', '#f59e0b')}</div>
+                    ${chart(M.per, x => (x.d.getDate() % 5 === 0) ? x.d.getDate() : '', '#10b981')}
+                    ${bar('🎯', 'ഗോൾ നേടിയ ദിവസങ്ങൾ', Math.round(gM * 100 / 30), `${gM}/30`, '#f59e0b', 'pscSetGoal()')}
+                    ${bar('🗓️', 'പഠിച്ച ദിവസങ്ങൾ', Math.round(M.act * 100 / 30), `${M.act}/30`, '#10b981', "switchTab('tracker'); switchTrackerTab('graph')")}
+                    ${rv.monthly ? `<button onclick="startAutoRevision('monthly')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-bold">🔁 Monthly Revision Test എഴുതുക</button>` : ''}`);
+                const dot = k => `<span id="home-dot-${k}" style="height:8px;border-radius:9999px;width:${k === 0 ? 28 : 8}px;background:${k === 0 ? '#3b82f6' : '#94a3b8'};opacity:${k === 0 ? 1 : 0.6};"></span>`;
+                return `<div class="space-y-2"><div class="flex overflow-x-auto snap-x snap-mandatory" style="scrollbar-width:none;" onscroll="pscHomeDots(this)">${s1}${s2}${s3}</div><div class="flex justify-center items-center gap-1.5">${dot(0)}${dot(1)}${dot(2)}</div></div>`;
+            } catch(e) { console.log('Home status error:', e); return ''; }
         }
         function pscRevCardHtml(cardHtml) { return cardHtml('openAutoRevision()', '🔁', 'Revision Test', 'Weekly & Monthly', ['#4a1d36', '#1e293b', '#fb7185', '#f43f5e']); }
         function openAutoRevision() {
@@ -2033,9 +2127,9 @@
             pscRenderAutoRev();
         }
         function generateAutoRevision(k) {
-            const ids = pscRevBuild(k);
+            const ids = pscRevBuild(k, k === 'daily' ? dayKey() : undefined);
             if(ids.length < 5) { alert('ടെസ്റ്റ് ഉണ്ടാക്കാൻ മതിയായ ചോദ്യങ്ങൾ ഇല്ല. കൂടുതൽ മോക്ക് ടെസ്റ്റ്/പ്രാക്ടീസ് ചെയ്യുക.'); return; }
-            const r = (pscUD().rev = pscUD().rev || {}); r[k] = { t: Date.now(), ids };
+            const r = (pscUD().rev = pscUD().rev || {}); r[k] = { t: Date.now(), ids, day: dayKey() };
             pscSaveUD(true); pscRenderAutoRev();
         }
         function pscRenderAutoRev() {
@@ -2057,9 +2151,10 @@
                 return `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3"><div><h3 class="text-base font-bold text-rose-400">${title}</h3><p class="text-xs text-slate-400 mt-0.5">${desc}</p></div>${body}</div>`;
             };
             const hist = (r.hist || []).slice(0, 10).map(h => `<div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-3 rounded-xl text-xs">
-                <div><div class="text-slate-200 font-bold">${h.k === 'weekly' ? 'Weekly' : 'Monthly'} Revision</div><div class="text-slate-500">${fmt(h.t)}</div></div>
+                <div><div class="text-slate-200 font-bold">${h.k === 'weekly' ? 'Weekly' : h.k === 'daily' ? 'Daily' : 'Monthly'} Revision</div><div class="text-slate-500">${fmt(h.t)}</div></div>
                 <div class="text-right"><div class="text-emerald-400 font-bold">${h.c}/${h.n} ശരി</div><div class="text-slate-500">Score ${h.s}</div></div></div>`).join('');
-            box.innerHTML = card('weekly', '📅 Weekly Revision Test', 'കഴിഞ്ഞ 7 ദിവസം പഠിച്ച/മോക്ക് ടെസ്റ്റ് ചെയ്ത ചോദ്യങ്ങളിൽ നിന്ന് 100 ചോദ്യങ്ങൾ - ഓരോ ടെസ്റ്റിൽ നിന്നും തുല്യ എണ്ണം.', 7, 'lastWeekly')
+            box.innerHTML = card('daily', '🌙 Daily Revision Test', 'ഇന്നലെ പഠിച്ച/മോക്ക് ടെസ്റ്റ് ചെയ്ത/ചേർത്ത ചോദ്യങ്ങളുടെ ടെസ്റ്റ് - ഇന്ന്.', 1, 'lastDaily')
+                + card('weekly', '📅 Weekly Revision Test', 'കഴിഞ്ഞ 7 ദിവസം പഠിച്ച/മോക്ക് ടെസ്റ്റ് ചെയ്ത ചോദ്യങ്ങളിൽ നിന്ന് 100 ചോദ്യങ്ങൾ - ഓരോ ടെസ്റ്റിൽ നിന്നും തുല്യ എണ്ണം.', 7, 'lastWeekly')
                 + card('monthly', '🗓️ Monthly Revision Test', 'ചേർത്ത എല്ലാ ടെസ്റ്റുകളിൽ നിന്നും തുല്യ എണ്ണം വീതം, ആകെ 100 ചോദ്യങ്ങൾ.', 30, 'lastMonthly')
                 + `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-2"><h3 class="text-base font-bold text-indigo-400">📜 മുൻ റിവിഷൻ ടെസ്റ്റുകൾ</h3>${hist || '<p class="text-xs text-slate-500 text-center py-3">ഇതുവരെ എഴുതിയിട്ടില്ല.</p>'}</div>`;
         }
@@ -2069,7 +2164,7 @@
             const qs = p.ids.map(id => byId.get(String(id))).filter(Boolean);
             if(qs.length < 5) { alert('ചോദ്യങ്ങൾ ലഭ്യമല്ല!'); return; }
             autoRevActive = k;
-            currentTestTitle = k === 'weekly' ? 'Weekly Revision Test' : 'Monthly Revision Test';
+            currentTestTitle = k === 'weekly' ? 'Weekly Revision Test' : k === 'daily' ? 'Daily Revision Test' : 'Monthly Revision Test';
             activeTestKeyForTracking = currentTestTitle; activeOriginalTestName = currentTestTitle;
             prepareFinalTestQuestions(shuffleArray(qs));
             setTestOrigin('autorev');
@@ -2081,7 +2176,8 @@
             r.hist = r.hist || [];
             r.hist.unshift({ k, t: Date.now(), c: correct, w: wrong, n: correct + wrong + un, s: Number(score) || 0 });
             r.hist = r.hist.slice(0, 40);
-            r[k === 'weekly' ? 'lastWeekly' : 'lastMonthly'] = Date.now();
+            r[k === 'weekly' ? 'lastWeekly' : k === 'daily' ? 'lastDaily' : 'lastMonthly'] = Date.now();
+            if(k === 'daily' && r.daily && r.daily.day) r.dailyDone = (r.dailyDone || []).concat([r.daily.day]).slice(-40);
             delete r[k];
             autoRevActive = null;
             pscSaveUD(true);
@@ -2227,12 +2323,13 @@
         }
         function pscRemindTick() {
             try {
-                if(!pscRemindOn() || pscStudiedToday()) return;
+                const tq = ((pscUD().dailyLog || {})[dayKey()] || {}).questions || 0;
+                if(!pscRemindOn() || tq >= pscGoal()) return;
                 const today = dayKey(); if(localStorage.getItem('psc_remind_last') === today) return;
                 const [h, m] = pscRemindTime().split(':').map(Number); const n = new Date();
                 if(n.getHours() * 60 + n.getMinutes() < h * 60 + m) return;
                 localStorage.setItem('psc_remind_last', today);
-                pscNotify('📚 ഇന്നത്തെ പഠനം ബാക്കിയാണ്!', pscQuoteOfDay(true));
+                pscNotify('📚 ഇന്നത്തെ ഗോൾ ബാക്കിയാണ്!', `ഇന്ന് ${tq}/${pscGoal()} ചോദ്യങ്ങൾ മാത്രം. ` + pscQuoteOfDay(true));
             } catch(e) {}
         }
         async function pscRemindToggle() {
@@ -2257,7 +2354,7 @@
             b.className = 'px-4 py-2 rounded-xl text-sm font-bold border ' + (on ? 'border-emerald-500 bg-emerald-600 text-white' : 'border-slate-700 bg-slate-900 text-slate-300');
             b.innerText = on ? '🔔 ഓൺ' : '🔕 ഓഫ്';
             if(t) t.value = pscRemindTime();
-            if(s) s.innerText = on ? `ദിവസവും ${pscRemindTime()}-ന് ശേഷം, അന്ന് പഠിച്ചിട്ടില്ലെങ്കിൽ ഓർമ്മപ്പെടുത്തും.` : 'ഓഫ് ആണ്.';
+            if(s) s.innerText = on ? `ദിവസവും ${pscRemindTime()}-ന് ശേഷം, അന്നത്തെ ചോദ്യ ഗോൾ പൂർത്തിയായിട്ടില്ലെങ്കിൽ ഓർമ്മപ്പെടുത്തും.` : 'ഓഫ് ആണ്.';
         }
         setInterval(pscRemindTick, 60000);
         document.addEventListener('visibilitychange', () => { if(!document.hidden) pscRemindTick(); });
@@ -3561,7 +3658,7 @@
             }
 
             const correctIdx = studyShuffledCorrectIdx;
-            pscLogQ(currentStudyPracticeQuestion, selectedIdx === correctIdx); pscSaveUD(false);
+            pscLogQ(currentStudyPracticeQuestion, selectedIdx === correctIdx); recordDailyActivity(0, 1, selectedIdx === correctIdx ? 1 : 0, false);
             const correctOptText = studyShuffledOpts[correctIdx].optText;
             
             let cleanExplanation = currentStudyPracticeQuestion.explanation || "";
@@ -4181,7 +4278,7 @@
                 `;
             }
 
-            let html = pscMotiBannerHtml();
+            let html = pscHomeStatusHtml() + pscMotiBannerHtml();
             groups.forEach((g, gi) => {
                 let keys = g.keys.filter(k => categoriesData[k] && !used.has(k));
                 keys.forEach(k => used.add(k));
