@@ -1856,6 +1856,7 @@
                     if(serverData.userProgressData) {
                         userProgressData = serverData.userProgressData;
                         localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData));
+                        try { if(pscMergeRevBackup()) pscSaveUD(true); } catch(e) {}
                     }
                     if(serverData.reportedQuestionsList) {
                         reportedQuestionsList = serverData.reportedQuestionsList;
@@ -1965,7 +1966,30 @@
         // ---- ചോദ്യ ലോഗ് (AI ഇൻസൈറ്റ്സിനും റിവിഷനും) ----
         let autoRevActive = null;
         function pscUD() { if(!userProgressData || typeof userProgressData !== 'object' || Array.isArray(userProgressData)) userProgressData = {}; return userProgressData; }
-        function pscSaveUD(sync) { try { localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData)); } catch(e) {} if(sync) { try { saveAllToCloud(); } catch(e) {} } }
+        function pscSaveUD(sync) {
+            try { localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData)); } catch(e) {}
+            try { localStorage.setItem('psc_rev_backup', JSON.stringify({ rev: userProgressData.rev || {}, goal: userProgressData.dailyGoal || null, t: Date.now() })); } catch(e) {}
+            if(sync) { try { saveAllToCloud(); } catch(e) {} }
+        }
+        // ക്ലൗഡിൽ നിന്ന് പഴയ ഡാറ്റ വന്ന് റിവിഷൻ ടെസ്റ്റുകൾ മായാതിരിക്കാൻ: ഫോണിലെ ബാക്കപ്പുമായി ലയിപ്പിക്കുന്നു
+        function pscMergeRevBackup() {
+            try {
+                const b = JSON.parse(localStorage.getItem('psc_rev_backup') || 'null'); if(!b || !b.rev) return false;
+                const ud = pscUD(), r = (ud.rev = ud.rev || {}), br = b.rev; let ch = false;
+                Object.keys(REV_KINDS).forEach(k => {
+                    const dn = k + 'Done', done = new Set([...(r[dn] || []), ...(br[dn] || [])]);
+                    if(done.size !== (r[dn] || []).length) { r[dn] = Array.from(done).slice(-40); ch = true; }
+                    if(br[k] && !r[k] && !done.has(br[k].period || br[k].day)) { r[k] = br[k]; ch = true; }
+                    if(r[k] && done.has(r[k].period || r[k].day)) { delete r[k]; ch = true; }
+                });
+                const seen = new Set((r.hist || []).map(h => h.k + '|' + h.p + '|' + h.t));
+                (br.hist || []).forEach(h => { if(!seen.has(h.k + '|' + h.p + '|' + h.t)) { (r.hist = r.hist || []).push(h); ch = true; } });
+                if(r.hist) r.hist = r.hist.sort((x, y) => y.t - x.t).slice(0, 40);
+                if(!ud.dailyGoal && b.goal) { ud.dailyGoal = b.goal; ch = true; }
+                if(ch) { localStorage.setItem('psc_user_progress_anoop', JSON.stringify(ud)); }
+                return ch;
+            } catch(e) { return false; }
+        }
         function pscLogQ(q, ok) {
             try {
                 if(!q || q.id === undefined || isMyRevisionQ(q)) return;
@@ -2230,13 +2254,21 @@
                 if(ch) pscSaveUD(true);
             } catch(e) { console.log('Revision ensure error:', e); }
         }
+        function pscBannerScroll(el) {
+            const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+            el.parentElement.querySelectorAll('[data-bdot]').forEach((d, k) => { d.style.width = (k === i ? '22px' : '8px'); d.style.opacity = k === i ? '1' : '0.5'; d.style.background = k === i ? '#3b82f6' : '#94a3b8'; });
+        }
         function pscRevBannerHtml() {
             pscRevEnsure();
             const r = pscUD().rev || {};
-            return ['caWeekly', 'caMonthly', 'daily', 'weekly', 'monthly'].map(k => !r[k] ? '' : `<div onclick="startAutoRevision('${k}')" class="cursor-pointer rounded-3xl p-4 shadow-lg active:scale-[0.99] transition flex items-center space-x-3" style="background:${REV_KINDS[k].grad};border:1px solid #ffffff55;color:#fff;">
+            const items = ['caWeekly', 'caMonthly', 'daily', 'weekly', 'monthly'].filter(k => r[k]).map(k => `<div onclick="startAutoRevision('${k}')" class="cursor-pointer rounded-3xl p-4 shadow-lg active:scale-[0.99] transition flex items-center space-x-3" style="background:${REV_KINDS[k].grad};border:1px solid #ffffff55;color:#fff;">
                 <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:rgba(255,255,255,0.2);">🔁</div>
-                <div class="flex-1"><div class="font-extrabold text-sm" style="color:#fff;">${REV_KINDS[k].banner}</div><div class="text-xs" style="color:rgba(255,255,255,0.85);">${pscPeriodLabel(k, r[k].period || pscCurrentPeriod(k))} · ${r[k].ids.length} ചോദ്യങ്ങൾ · ടാപ്പ് ചെയ്യൂ</div></div>
-                <div class="text-xl" style="color:#fff;">›</div></div>`).join('');
+                <div class="flex-1"><div class="font-extrabold text-sm" style="color:#fff;">${REV_KINDS[k].banner}</div><div class="text-xs" style="color:rgba(255,255,255,0.85);">${pscPeriodLabel(k, r[k].period || r[k].day || pscCurrentPeriod(k))} · ${r[k].ids.length} ചോദ്യങ്ങൾ · ടാപ്പ് ചെയ്യൂ</div></div>
+                <div class="text-xl" style="color:#fff;">›</div></div>`);
+            if(items.length <= 1) return items.join('');
+            const dots = items.map((_, k) => `<span data-bdot="1" style="height:8px;border-radius:9999px;transition:all .2s;width:${k === 0 ? 22 : 8}px;background:${k === 0 ? '#3b82f6' : '#94a3b8'};opacity:${k === 0 ? 1 : 0.5};"></span>`).join('');
+            return `<div class="space-y-1.5"><div class="flex overflow-x-auto snap-x snap-mandatory" style="scrollbar-width:none;" onscroll="pscBannerScroll(this)">${items.map(h => `<div class="shrink-0 w-full snap-center px-0.5">${h}</div>`).join('')}</div>
+                <div class="flex justify-center items-center gap-1.5">${dots}</div><div class="text-center text-[10px] text-slate-500">${items.length} റിവിഷൻ ടെസ്റ്റുകൾ ബാക്കി - വശത്തേക്ക് സ്ലൈഡ് ചെയ്യൂ ⟷</div></div>`;
         }
         function generateAutoRevision(k) {
             const per = pscCurrentPeriod(k);
