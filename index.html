@@ -1979,71 +1979,7 @@
         }
 
         // ---- ഓട്ടോ റിവിഷൻ ടെസ്റ്റ് (Weekly / Monthly) ----
-        function pscRevBuild(kind, day) {
-            const N = 100, now = Date.now();
-            const base = sampleQuestions.filter(q => !isMyRevisionQ(q));
-            let pool = base;
-            if(kind === 'weekly') {
-                const since = now - 7 * 864e5, ids = new Set();
-                (pscUD().qLog || []).forEach(e => { if(e[1] >= since) ids.add(String(e[0])); });
-                pool = base.filter(q => ids.has(String(q.id)));
-            }
-            if(kind === 'daily') {
-                const dk = day || dayKey(), ids = new Set();
-                (pscUD().qLog || []).forEach(e => { if(dayKey(new Date(e[1])) === dk) ids.add(String(e[0])); });
-                pool = base.filter(q => ids.has(String(q.id)) || (Number(q.id) > 1e12 && dayKey(new Date(Number(q.id))) === dk));
-            }
-            const groups = {};
-            shuffleArray(pool).forEach(q => { const k = [q.topic, q.subtopic, q.testName].join('|'); (groups[k] = groups[k] || []).push(q); });
-            const keys = shuffleArray(Object.keys(groups)), out = [], seen = new Set();
-            let progress = true;
-            while(out.length < N && progress) {
-                progress = false;
-                for(const k of keys) {
-                    if(out.length >= N) break;
-                    while(groups[k].length) {
-                        const q = groups[k].shift(), s = qStemOf(q) || String(q.id);
-                        if(seen.has(s)) continue;
-                        seen.add(s); out.push(q.id); progress = true; break;
-                    }
-                }
-            }
-            return out;
-        }
         function pscRevFirstTs() { const l = pscUD().qLog || []; return l.length ? l[0][1] : null; }
-        function pscRevEnsure() {
-            try {
-                const ud = pscUD(); const r = (ud.rev = ud.rev || {}); const now = Date.now(); let ch = false;
-                [['weekly', 7, 'lastWeekly'], ['monthly', 30, 'lastMonthly']].forEach(([k, d, lk]) => {
-                    if(r[k]) return;
-                    const b = r[lk] || pscRevFirstTs();
-                    if(!b || now - b < d * 864e5) return;
-                    const ids = pscRevBuild(k);
-                    if(ids.length >= 10) { r[k] = { t: now, ids }; ch = true; }
-                });
-                if(!r.daily) {
-                    const done = r.dailyDone || [], today = dayKey(), days = new Set();
-                    (ud.qLog || []).forEach(e => { const k = dayKey(new Date(e[1])); if(k < today) days.add(k); });
-                    sampleQuestions.forEach(q => { if(Number(q.id) > 1e12) { const k = dayKey(new Date(Number(q.id))); if(k < today) days.add(k); } });
-                    const cand = Array.from(days).filter(k => !done.includes(k) && pscDayDiff(k, today) <= 3).sort().reverse();
-                    for(const k of cand) {
-                        const ids = pscRevBuild('daily', k);
-                        if(ids.length >= 5) { r.daily = { t: now, ids, day: k }; ch = true; break; }
-                        r.dailyDone = (r.dailyDone || []).concat([k]).slice(-40); ch = true;
-                    }
-                }
-                if(ch) pscSaveUD(true);
-            } catch(e) { console.log('Revision ensure error:', e); }
-        }
-        function pscRevBannerHtml() {
-            pscRevEnsure();
-            const r = pscUD().rev || {};
-            const one = (k, title, grad) => !r[k] ? '' : `<div onclick="startAutoRevision('${k}')" class="cursor-pointer rounded-3xl p-4 shadow-lg active:scale-[0.99] transition flex items-center space-x-3" style="background:${grad};border:1px solid #ffffff55;color:#fff;">
-                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:rgba(255,255,255,0.2);">🔁</div>
-                <div class="flex-1"><div class="font-extrabold text-sm" style="color:#fff;">${title}</div><div class="text-xs" style="color:rgba(255,255,255,0.85);">${r[k].ids.length} ചോദ്യങ്ങൾ · എഴുതാൻ ടാപ്പ് ചെയ്യൂ</div></div>
-                <div class="text-xl" style="color:#fff;">›</div></div>`;
-            return one('daily', 'ഇന്നലത്തെ ഡെയിലി റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!', 'linear-gradient(135deg,#065f46,#0d9488)') + one('weekly', 'ഈ ആഴ്ചത്തെ റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!', 'linear-gradient(135deg,#7c2d12,#be123c)');
-        }
         function pscTrendChartHtml() {
             const h = (pscUD().testHistory || []).slice(-10).map(x => x.total ? Math.max(0, Number(x.score) || 0) / x.total * 100 : 0);
             const go = "switchTab('tracker'); switchTrackerTab('marks')";
@@ -2175,43 +2111,157 @@
             } catch(e) { console.log('Home status error:', e); return ''; }
         }
         function pscRevCardHtml(cardHtml) { return cardHtml('openAutoRevision()', '🔁', 'Revision Test', 'Weekly & Monthly', ['#4a1d36', '#1e293b', '#fb7185', '#f43f5e']); }
-        function openAutoRevision() {
-            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
-            ['mock-interface', 'result-interface', 'practice-result-interface', 'section-study-notes'].forEach(id => { const e = document.getElementById(id); if(e) e.classList.add('hidden'); });
-            document.getElementById('section-autorev').classList.remove('hidden');
-            pscRenderAutoRev();
+        // ---- റിവിഷൻ എക്സാമുകൾ v2: കലണ്ടർ ആഴ്ച (തിങ്കൾ-ഞായർ) / കലണ്ടർ മാസം അടിസ്ഥാനം ----
+        const REV_KINDS = {
+            caWeekly: { title: 'Weekly Current Affairs Revision', label: 'CA Weekly', n: 50, grad: 'linear-gradient(135deg,#1e3a8a,#2563eb)', banner: 'Weekly Current Affairs Revision തയ്യാർ!', desc: 'മാസത്തിലെ ആഴ്ച (1-7, 8-14, 15-21, 22-28, 29-അവസാനം) ചേർത്ത Daily Current Affairs ചോദ്യങ്ങളിൽ നിന്ന് 50 ചോദ്യങ്ങൾ.' },
+            caMonthly: { title: 'Monthly Current Affairs Revision', label: 'CA Monthly', n: 100, grad: 'linear-gradient(135deg,#5b21b6,#9333ea)', banner: 'Monthly Current Affairs Revision തയ്യാർ!', desc: 'ആ മാസത്തെ ഒറ്റ Monthly Current Affairs മോക്ക് ടെസ്റ്റിൽ നിന്ന് 100 ചോദ്യങ്ങൾ - അടുത്ത മാസം 5-ാം തീയതി മുതൽ. ആ മാസത്തെ ടെസ്റ്റ് ചേർത്തിട്ടില്ലെങ്കിൽ ഉണ്ടാകില്ല.' },
+            daily: { title: 'Daily Revision Test', label: 'Daily', n: 100, grad: 'linear-gradient(135deg,#065f46,#0d9488)', banner: 'ഇന്നലത്തെ ഡെയിലി റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!', desc: 'ഇന്നലെ പഠിച്ച/മോക്ക് ടെസ്റ്റ് ചെയ്ത/ചേർത്ത ചോദ്യങ്ങളുടെ ടെസ്റ്റ്.' },
+            weekly: { title: 'Weekly Revision Test', label: 'Weekly', n: 100, grad: 'linear-gradient(135deg,#7c2d12,#be123c)', banner: 'കഴിഞ്ഞ ആഴ്ചത്തെ റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!', desc: 'കലണ്ടർ ആഴ്ചയിൽ (1-7, 8-14 ...) പഠിച്ച/മോക്ക് ടെസ്റ്റ് ചെയ്ത ചോദ്യങ്ങളിൽ നിന്ന് 100 ചോദ്യങ്ങൾ - ഓരോ ടെസ്റ്റിൽ നിന്നും തുല്യ എണ്ണം.' },
+            monthly: { title: 'Monthly Revision Test', label: 'Monthly', n: 100, grad: 'linear-gradient(135deg,#78350f,#d97706)', banner: 'കഴിഞ്ഞ മാസത്തെ റിവിഷൻ ടെസ്റ്റ് തയ്യാർ!', desc: 'ചേർത്ത എല്ലാ ടെസ്റ്റുകളിൽ നിന്നും തുല്യ എണ്ണം വീതം, ആകെ 100 ചോദ്യങ്ങൾ.' }
+        };
+        function pscAddDays(key, n) { const d = new Date(key + 'T00:00:00'); d.setDate(d.getDate() + n); return dayKey(d); }
+        // ആഴ്ച = മാസത്തിലെ 1-7, 8-14, 15-21, 22-28, 29-മാസാവസാനം
+        function pscWeekStartKey(date) { const d = new Date(date); return dayKey(new Date(d.getFullYear(), d.getMonth(), Math.floor((d.getDate() - 1) / 7) * 7 + 1)); }
+        function pscWeekEnd(startKey) { const d = new Date(startKey + 'T00:00:00'), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); return dayKey(new Date(d.getFullYear(), d.getMonth(), Math.min(d.getDate() + 6, last))); }
+        function pscMonthKeyOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+        function pscFmtKey(k, yr) { return new Date(k + 'T00:00:00').toLocaleDateString('en-IN', yr ? { day: '2-digit', month: 'short', year: 'numeric' } : { day: '2-digit', month: 'short' }); }
+        function pscPeriodLabel(k, per) {
+            if(k === 'daily') return pscFmtKey(per, true);
+            if(k === 'weekly' || k === 'caWeekly') return pscFmtKey(per) + ' – ' + pscFmtKey(pscWeekEnd(per), true);
+            const [y, m] = per.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+        }
+        function pscCurrentPeriod(k) { const n = new Date(); return k === 'daily' ? dayKey(n) : (k === 'weekly' || k === 'caWeekly') ? pscWeekStartKey(n) : pscMonthKeyOf(n); }
+        function pscNextAvail(k) {
+            const n = new Date();
+            if(k === 'daily') return pscFmtKey(pscAddDays(dayKey(n), 1), true);
+            if(k === 'caMonthly') return pscFmtKey(dayKey(new Date(n.getFullYear(), n.getMonth() + 1, 5)), true);
+            if(k === 'weekly' || k === 'caWeekly') return pscFmtKey(pscAddDays(pscWeekEnd(pscWeekStartKey(n)), 1), true);
+            return pscFmtKey(dayKey(new Date(n.getFullYear(), n.getMonth() + 1, 1)), true);
+        }
+        // ചോദ്യത്തിന്റെ തീയതി: ടെസ്റ്റ്/സബ്ടോപ്പിക് പേരിലെ തീയതി, ഇല്ലെങ്കിൽ ചേർത്ത സമയം
+        function pscQDay(q) {
+            for(const nm of [q.testName, q.subtopic]) { const k = pscDateKey(nm); if(k !== null) return new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100); }
+            return Number(q.id) > 1e12 ? new Date(Number(q.id)) : null;
+        }
+        function pscNameMonth(s, fallbackYear) {
+            s = String(s || '');
+            const EN = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+            const ML = ['ജനുവരി', 'ഫെബ്രുവരി', 'മാർച്ച്', 'ഏപ്രിൽ', 'മേയ്|മെയ്', 'ജൂൺ', 'ജൂലൈ', 'ഓഗസ്റ്റ്', 'സെപ്റ്റംബർ', 'ഒക്ടോബർ', 'നവംബർ', 'ഡിസംബർ'];
+            let m = -1;
+            const e = s.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/i);
+            if(e) m = EN.indexOf(e[1].toLowerCase());
+            if(m < 0) ML.forEach((n, i) => { if(m < 0 && new RegExp(n).test(s)) m = i; });
+            let y = (s.match(/(20\d{2})/) || [])[1];
+            if(m < 0) { const n = s.match(/(\d{1,2})\s*[.\/\-]\s*(20\d{2})/); if(n) { m = +n[1] - 1; y = n[2]; } }
+            return m < 0 ? null : (y || fallbackYear) + '-' + String(m + 1).padStart(2, '0');
+        }
+        function pscQMonthKey(q) {
+            const d = pscQDay(q), idYear = Number(q.id) > 1e12 ? new Date(Number(q.id)).getFullYear() : new Date().getFullYear();
+            for(const nm of [q.testName, q.subtopic]) {
+                if(pscDateKey(nm) !== null) { const dk = pscDateKey(nm); return Math.floor(dk / 10000) + '-' + String(Math.floor(dk / 100) % 100).padStart(2, '0'); }
+                const mk = pscNameMonth(nm, idYear); if(mk) return mk;
+            }
+            return d ? pscMonthKeyOf(d) : null;
+        }
+        function pscPickEqual(pool, N) {
+            const groups = {};
+            shuffleArray(pool).forEach(q => { const k = [q.topic, q.subtopic, q.testName].join('|'); (groups[k] = groups[k] || []).push(q); });
+            const keys = shuffleArray(Object.keys(groups)), out = [], seen = new Set();
+            let progress = true;
+            while(out.length < N && progress) {
+                progress = false;
+                for(const k of keys) {
+                    if(out.length >= N) break;
+                    while(groups[k].length) {
+                        const q = groups[k].shift(), s = qStemOf(q) || String(q.id);
+                        if(seen.has(s)) continue;
+                        seen.add(s); out.push(q.id); progress = true; break;
+                    }
+                }
+            }
+            return out;
+        }
+        function pscRevBuild(kind, per) {
+            const base = sampleQuestions.filter(q => !isMyRevisionQ(q)), cfg = REV_KINDS[kind], log = pscUD().qLog || [];
+            per = per || pscCurrentPeriod(kind);
+            let pool = base;
+            if(kind === 'daily') {
+                const ids = new Set(log.filter(e => dayKey(new Date(e[1])) === per).map(e => String(e[0])));
+                pool = base.filter(q => ids.has(String(q.id)) || (Number(q.id) > 1e12 && dayKey(new Date(Number(q.id))) === per));
+            } else if(kind === 'weekly') {
+                const end = pscWeekEnd(per), ids = new Set(log.filter(e => { const k = dayKey(new Date(e[1])); return k >= per && k <= end; }).map(e => String(e[0])));
+                pool = base.filter(q => ids.has(String(q.id)));
+            } else if(kind === 'caWeekly') {
+                const end = pscWeekEnd(per);
+                pool = base.filter(q => { if(q.topic !== 'ca_daily') return false; const d = pscQDay(q); if(!d) return false; const k = dayKey(d); return k >= per && k <= end; });
+            } else if(kind === 'caMonthly') {
+                pool = base.filter(q => q.topic === 'ca_monthly' && pscQMonthKey(q) === per);
+            }
+            return pscPickEqual(pool, cfg.n);
+        }
+        function pscRevEnsure() {
+            try {
+                const ud = pscUD(), r = (ud.rev = ud.rev || {}), now = new Date(), today = dayKey(now); let ch = false;
+                // ഡെയിലി: മുൻ ദിവസത്തെ ചോദ്യങ്ങൾ
+                if(!r.daily) {
+                    const done = r.dailyDone || [], days = new Set();
+                    (ud.qLog || []).forEach(e => { const k = dayKey(new Date(e[1])); if(k < today) days.add(k); });
+                    sampleQuestions.forEach(q => { if(Number(q.id) > 1e12) { const k = dayKey(new Date(Number(q.id))); if(k < today) days.add(k); } });
+                    const cand = Array.from(days).filter(k => !done.includes(k) && pscDayDiff(k, today) <= 3).sort().reverse();
+                    for(const k of cand) {
+                        const ids = pscRevBuild('daily', k);
+                        if(ids.length >= 5) { r.daily = { t: Date.now(), ids, day: k, period: k }; ch = true; break; }
+                        r.dailyDone = (r.dailyDone || []).concat([k]).slice(-40); ch = true;
+                    }
+                }
+                // ആഴ്ച/മാസം: കഴിഞ്ഞ കലണ്ടർ ആഴ്ച / മാസം
+                const prevWk = pscWeekStartKey(pscAddDays(pscWeekStartKey(now), -1)), prevMo = pscMonthKeyOf(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+                const dlKeys = Object.keys(ud.dailyLog || {});
+                r.chk = r.chk || {};
+                [['caWeekly', prevWk, 5, 1], ['caMonthly', prevMo, 5, 5], ['weekly', prevWk, 10, 1], ['monthly', prevMo, 10, 1]].forEach(([k, per, min, minDay]) => {
+                    if(r[k] || (r[k + 'Done'] || []).includes(per) || now.getDate() < minDay) return;
+                    if(k === 'monthly' && !dlKeys.some(x => x.startsWith(per))) return;
+                    if(r.chk[k + per] === today) return;
+                    const ids = pscRevBuild(k, per);
+                    if(ids.length >= min) r[k] = { t: Date.now(), ids, period: per };
+                    else r.chk[k + per] = today;
+                    ch = true;
+                });
+                if(ch) pscSaveUD(true);
+            } catch(e) { console.log('Revision ensure error:', e); }
+        }
+        function pscRevBannerHtml() {
+            pscRevEnsure();
+            const r = pscUD().rev || {};
+            return ['caWeekly', 'caMonthly', 'daily', 'weekly', 'monthly'].map(k => !r[k] ? '' : `<div onclick="startAutoRevision('${k}')" class="cursor-pointer rounded-3xl p-4 shadow-lg active:scale-[0.99] transition flex items-center space-x-3" style="background:${REV_KINDS[k].grad};border:1px solid #ffffff55;color:#fff;">
+                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" style="background:rgba(255,255,255,0.2);">🔁</div>
+                <div class="flex-1"><div class="font-extrabold text-sm" style="color:#fff;">${REV_KINDS[k].banner}</div><div class="text-xs" style="color:rgba(255,255,255,0.85);">${pscPeriodLabel(k, r[k].period || pscCurrentPeriod(k))} · ${r[k].ids.length} ചോദ്യങ്ങൾ · ടാപ്പ് ചെയ്യൂ</div></div>
+                <div class="text-xl" style="color:#fff;">›</div></div>`).join('');
         }
         function generateAutoRevision(k) {
-            const ids = pscRevBuild(k, k === 'daily' ? dayKey() : undefined);
-            if(ids.length < 5) { alert('ടെസ്റ്റ് ഉണ്ടാക്കാൻ മതിയായ ചോദ്യങ്ങൾ ഇല്ല. കൂടുതൽ മോക്ക് ടെസ്റ്റ്/പ്രാക്ടീസ് ചെയ്യുക.'); return; }
-            const r = (pscUD().rev = pscUD().rev || {}); r[k] = { t: Date.now(), ids, day: dayKey() };
+            const per = pscCurrentPeriod(k);
+            const ids = pscRevBuild(k, per);
+            if(ids.length < 5) { alert('ടെസ്റ്റ് ഉണ്ടാക്കാൻ മതിയായ ചോദ്യങ്ങൾ ഇല്ല. ' + (k === 'caWeekly' ? 'ഈ ആഴ്ചത്തെ Daily Current Affairs ടെസ്റ്റുകൾ (പേരിൽ തീയതി സഹിതം) ചേർക്കുക.' : k === 'caMonthly' ? 'ഈ മാസത്തെ Monthly Current Affairs ടെസ്റ്റ് (പേരിൽ മാസം സഹിതം) ചേർത്തിട്ടില്ല.' : 'കൂടുതൽ ടെസ്റ്റ്/പ്രാക്ടീസ് ചെയ്യുക.')); return; }
+            const r = (pscUD().rev = pscUD().rev || {}); r[k] = { t: Date.now(), ids, period: per, day: per };
             pscSaveUD(true); pscRenderAutoRev();
         }
         function pscRenderAutoRev() {
             pscRevEnsure();
             const box = document.getElementById('autorev-box'); if(!box) return;
             const r = pscUD().rev || {};
-            const fmt = t => new Date(t).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-            const card = (k, title, desc, days, lk) => {
-                const p = r[k]; let body;
-                if(p) {
-                    body = `<div class="text-xs text-slate-400">${p.ids.length} ചോദ്യങ്ങൾ · ${fmt(p.t)}-ന് തയ്യാറായി</div>
-                        <button onclick="startAutoRevision('${k}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">▶ ടെസ്റ്റ് എഴുതുക</button>`;
-                } else {
-                    const b = r[lk] || pscRevFirstTs(), due = b ? b + days * 864e5 : null;
-                    const msg = !due ? 'ഇതുവരെ ചോദ്യങ്ങൾ ശേഖരിച്ചു തുടങ്ങിയിട്ടില്ല (മോക്ക് ടെസ്റ്റ്/പ്രാക്ടീസ് ചെയ്യുമ്പോൾ തനിയെ ശേഖരിക്കും).' : (due > Date.now() ? 'അടുത്ത ടെസ്റ്റ് തനിയെ തയ്യാറാകുന്നത്: ' + fmt(due) : 'ചോദ്യങ്ങൾ പോരാ - കൂടുതൽ ടെസ്റ്റ്/പ്രാക്ടീസ് ചെയ്യുക.');
-                    body = `<div class="text-xs text-slate-400">${msg}</div>
-                        <button onclick="generateAutoRevision('${k}')" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-xl text-xs font-bold transition">⚡ ഇപ്പോൾ തന്നെ ഉണ്ടാക്കുക</button>`;
-                }
-                return `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3"><div><h3 class="text-base font-bold text-rose-400">${title}</h3><p class="text-xs text-slate-400 mt-0.5">${desc}</p></div>${body}</div>`;
+            const card = k => {
+                const cfg = REV_KINDS[k], p = r[k]; let body;
+                if(p) body = `<div class="text-xs text-slate-400">${pscPeriodLabel(k, p.period || pscCurrentPeriod(k))} · ${p.ids.length} ചോദ്യങ്ങൾ</div>
+                    <button onclick="startAutoRevision('${k}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl text-sm font-bold shadow transition">▶ ടെസ്റ്റ് എഴുതുക</button>`;
+                else body = `<div class="text-xs text-slate-400">അടുത്ത ടെസ്റ്റ് തനിയെ തയ്യാറാകുന്നത്: ${pscNextAvail(k)}</div>
+                    <button onclick="generateAutoRevision('${k}')" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-xl text-xs font-bold transition">⚡ ഇപ്പോഴത്തെ ${k === 'daily' ? 'ദിവസം' : (k === 'weekly' || k === 'caWeekly') ? 'ആഴ്ച' : 'മാസം'} വച്ച് ഉണ്ടാക്കുക</button>`;
+                return `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3"><div><h3 class="text-base font-bold text-rose-400">${cfg.title}</h3><p class="text-xs text-slate-400 mt-0.5">${cfg.desc}</p></div>${body}</div>`;
             };
-            const hist = (r.hist || []).slice(0, 10).map(h => `<div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-3 rounded-xl text-xs">
-                <div><div class="text-slate-200 font-bold">${h.k === 'weekly' ? 'Weekly' : h.k === 'daily' ? 'Daily' : 'Monthly'} Revision</div><div class="text-slate-500">${fmt(h.t)}</div></div>
+            const hist = (r.hist || []).slice(0, 15).map(h => `<div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-3 rounded-xl text-xs">
+                <div><div class="text-slate-200 font-bold">${(REV_KINDS[h.k] || { label: h.k }).label} Revision</div><div class="text-slate-500">${h.p ? pscPeriodLabel(h.k, h.p) : new Date(h.t).toLocaleDateString('en-IN')}</div></div>
                 <div class="text-right"><div class="text-emerald-400 font-bold">${h.c}/${h.n} ശരി</div><div class="text-slate-500">Score ${h.s}</div></div></div>`).join('');
-            box.innerHTML = card('daily', '🌙 Daily Revision Test', 'ഇന്നലെ പഠിച്ച/മോക്ക് ടെസ്റ്റ് ചെയ്ത/ചേർത്ത ചോദ്യങ്ങളുടെ ടെസ്റ്റ് - ഇന്ന്.', 1, 'lastDaily')
-                + card('weekly', '📅 Weekly Revision Test', 'കഴിഞ്ഞ 7 ദിവസം പഠിച്ച/മോക്ക് ടെസ്റ്റ് ചെയ്ത ചോദ്യങ്ങളിൽ നിന്ന് 100 ചോദ്യങ്ങൾ - ഓരോ ടെസ്റ്റിൽ നിന്നും തുല്യ എണ്ണം.', 7, 'lastWeekly')
-                + card('monthly', '🗓️ Monthly Revision Test', 'ചേർത്ത എല്ലാ ടെസ്റ്റുകളിൽ നിന്നും തുല്യ എണ്ണം വീതം, ആകെ 100 ചോദ്യങ്ങൾ.', 30, 'lastMonthly')
-                + `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-2"><h3 class="text-base font-bold text-indigo-400">📜 മുൻ റിവിഷൻ ടെസ്റ്റുകൾ</h3>${hist || '<p class="text-xs text-slate-500 text-center py-3">ഇതുവരെ എഴുതിയിട്ടില്ല.</p>'}</div>`;
+            box.innerHTML = ['caWeekly', 'caMonthly', 'daily', 'weekly', 'monthly'].map(card).join('')
+                + `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-2"><h3 class="text-base font-bold text-indigo-400">📜 മുൻ റിവിഷൻ ടെസ്റ്റുകൾ</h3>${hist || '<p class="text-xs text-slate-500 text-center py-3">ഇതുവരെ എഴുതിയിട്ടില്ല.</p>'}<p class="text-[10px] text-slate-500">എല്ലാ റിവിഷൻ ടെസ്റ്റുകളുടെയും മാർക്ക് Progress Tracker → Mock Marks-ലും സേവ് ആകും.</p></div>`;
         }
         function startAutoRevision(k) {
             const p = (pscUD().rev || {})[k]; if(!p) return;
@@ -2219,7 +2269,7 @@
             const qs = p.ids.map(id => byId.get(String(id))).filter(Boolean);
             if(qs.length < 5) { alert('ചോദ്യങ്ങൾ ലഭ്യമല്ല!'); return; }
             autoRevActive = k;
-            currentTestTitle = k === 'weekly' ? 'Weekly Revision Test' : k === 'daily' ? 'Daily Revision Test' : 'Monthly Revision Test';
+            currentTestTitle = REV_KINDS[k].title + ' · ' + pscPeriodLabel(k, p.period || pscCurrentPeriod(k));
             activeTestKeyForTracking = currentTestTitle; activeOriginalTestName = currentTestTitle;
             prepareFinalTestQuestions(shuffleArray(qs));
             setTestOrigin('autorev');
@@ -2227,17 +2277,21 @@
         }
         function pscAfterRevision(correct, wrong, un, score) {
             if(testOrigin !== 'autorev' || !autoRevActive) return;
-            const r = (pscUD().rev = pscUD().rev || {}), k = autoRevActive;
+            const r = (pscUD().rev = pscUD().rev || {}), k = autoRevActive, per = (r[k] && (r[k].period || r[k].day)) || pscCurrentPeriod(k);
             r.hist = r.hist || [];
-            r.hist.unshift({ k, t: Date.now(), c: correct, w: wrong, n: correct + wrong + un, s: Number(score) || 0 });
+            r.hist.unshift({ k, p: per, t: Date.now(), c: correct, w: wrong, n: correct + wrong + un, s: Number(score) || 0 });
             r.hist = r.hist.slice(0, 40);
-            r[k === 'weekly' ? 'lastWeekly' : k === 'daily' ? 'lastDaily' : 'lastMonthly'] = Date.now();
-            if(k === 'daily' && r.daily && r.daily.day) r.dailyDone = (r.dailyDone || []).concat([r.daily.day]).slice(-40);
+            r[k + 'Done'] = (r[k + 'Done'] || []).concat([per]).slice(-40);
             delete r[k];
             autoRevActive = null;
             pscSaveUD(true);
         }
-
+        function openAutoRevision() {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            ['mock-interface', 'result-interface', 'practice-result-interface', 'section-study-notes'].forEach(id => { const e = document.getElementById(id); if(e) e.classList.add('hidden'); });
+            document.getElementById('section-autorev').classList.remove('hidden');
+            pscRenderAutoRev();
+        }
         // ---- AI Insights (ഫോണിൽ തന്നെ കണക്കാക്കുന്ന സ്മാർട്ട് പെർഫോമൻസ് അനാലിസിസ്) ----
         function pscRenderAI() {
             const panel = document.getElementById('trk-panel-ai'); if(!panel) return;
@@ -4350,8 +4404,8 @@
             groups.forEach((g, gi) => {
                 let keys = g.keys.filter(k => categoriesData[k] && !used.has(k));
                 keys.forEach(k => used.add(k));
-                if(keys.length > 0 || gi === 0) html += row(g.title, keys.map(catCard).join('') + (gi === 0 ? pscRevCardHtml(cardHtml) : ''));
                 if(gi === 0) html += pscRevBannerHtml();
+                if(keys.length > 0 || gi === 0) html += row(g.title, keys.map(catCard).join('') + (gi === 0 ? pscRevCardHtml(cardHtml) : ''));
             });
 
             // ബാക്കിയുള്ള കാറ്റഗറികൾ + Special Exam
