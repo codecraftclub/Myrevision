@@ -580,6 +580,12 @@ body.exam-focus #mock-interface > div:first-child { padding-bottom:8px !importan
 body.exam-focus #practice-session > div { padding:12px !important; }
 body.exam-focus #practice-session > div > * + * { margin-top:12px !important; }
 body.exam-focus #practice-session h2 { padding:.3rem .7rem !important; font-size:.85rem !important; }
+/* ടാബ് ബാർ ഹോമിൽ മാത്രം */
+body:not(.on-home) #psc-main-nav { display:none !important; }
+#psc-back-home { display:none; position:sticky; top:0; z-index:30; padding:6px 0 8px; background:linear-gradient(#0f172a 75%, rgba(15,23,42,0)); }
+html.theme-light #psc-back-home { background:linear-gradient(#f1f5f9 75%, rgba(241,245,249,0)); }
+#psc-back-home button { padding:8px 16px; border-radius:12px; font-size:13px; font-weight:800; color:#fff; border:1px solid rgba(255,255,255,.2); background:linear-gradient(135deg,#4f46e5,#7c3aed); box-shadow:0 3px 10px rgba(0,0,0,.35); }
+body.exam-focus #psc-back-home { display:none !important; }
 /* Pomodoro */
 #pomo-ring-fg { transition: stroke-dashoffset .25s linear; }
 .pomo-mode-btn { flex:1; padding:8px 4px; border-radius:12px; font-size:12px; font-weight:700; border:1px solid rgba(148,163,184,.4); background:rgba(8,13,26,.6); color:#e2e8f0; }
@@ -589,7 +595,7 @@ html.theme-light .pomo-mode-btn, html.theme-light .pomo-preset { background:#fff
 html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 </style>
 </head>
-<body class="font-sans antialiased min-h-screen flex flex-col">
+<body class="font-sans antialiased min-h-screen flex flex-col on-home">
 
     <!-- Login Gate (shown on app open when not logged in) -->
     <div id="login-gate" style="display:none; position:fixed; inset:0; z-index:200; background:#0f172a;" class="flex items-center justify-center p-6">
@@ -626,11 +632,13 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             <button onclick="switchTab('practice')" id="btn-practice" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">✍️ Practice Zone</button>
             <button onclick="switchTab('study_zone')" id="btn-study_zone" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">📚 Study Zone</button>
             <button onclick="switchTab('todo')" id="btn-todo" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">✅ Todo List</button>
-            <button onclick="switchTab('pomodoro')" id="btn-pomodoro" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">⏱️ Pomodoro</button>
+            <button onclick="switchTab('pomodoro')" id="btn-pomodoro" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">⏱️ Timer</button>
             <button onclick="switchTab('tracker')" id="btn-tracker" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">📊 Progress Tracker</button>
             <button onclick="switchTab('admin_panel')" id="btn-admin_panel" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">🛡️ Admin Panel</button>
             <button onclick="switchTab('settings')" id="btn-settings" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">⚙️ Settings</button>
         </div>
+
+        <div id="psc-back-home"><button onclick="switchTab('dashboard')">← 🏠 ഹോം</button></div>
 
         <!-- TAB 1: DASHBOARD -->
         <section id="section-dashboard" class="space-y-6">
@@ -1141,14 +1149,15 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             <button onclick="switchTab('dashboard')" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-sm font-medium">ഹോമിലേക്ക് മടങ്ങുക</button>
         </div>
 
-        <!-- TAB: Pomodoro -->
+        <!-- TAB: Timer -->
         <section id="section-pomodoro" class="hidden space-y-4">
-            <h2 class="text-lg font-bold text-indigo-400">⏱️ Pomodoro ടൈമർ</h2>
+            <h2 class="text-lg font-bold text-indigo-400">⏱️ Timer</h2>
             <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-xl space-y-4">
-                <div class="flex gap-2">
+                <div class="grid grid-cols-4 gap-1.5">
                     <button id="pomo-mode-focus" class="pomo-mode-btn" onclick="pscPomo.setMode('focus')">📖 പഠനം</button>
-                    <button id="pomo-mode-short" class="pomo-mode-btn" onclick="pscPomo.setMode('short')">☕ ചെറിയ ബ്രേക്ക്</button>
-                    <button id="pomo-mode-long" class="pomo-mode-btn" onclick="pscPomo.setMode('long')">🌴 വലിയ ബ്രേക്ക്</button>
+                    <button id="pomo-mode-short" class="pomo-mode-btn" onclick="pscPomo.setMode('short')">☕ ഷോർട്ട്</button>
+                    <button id="pomo-mode-long" class="pomo-mode-btn" onclick="pscPomo.setMode('long')">🌴 ലോങ്ങ്</button>
+                    <button id="pomo-mode-custom" class="pomo-mode-btn" onclick="pscPomo.setMode('custom')">⏲️ Custom</button>
                 </div>
                 <div class="relative mx-auto" style="width:250px;height:250px;">
                     <svg viewBox="0 0 120 120" style="width:100%;height:100%;transform:rotate(-90deg);">
@@ -1160,6 +1169,18 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                         <div id="pomo-mode-label" class="text-xs font-bold mt-1 text-slate-300">പഠനം</div>
                         <div id="pomo-dots" class="mt-2 text-sm"></div>
                     </div>
+                </div>
+                <!-- ഇഷ്ടമുള്ള സമയം സെറ്റ് ചെയ്യാൻ -->
+                <div id="pomo-stepper" class="space-y-2">
+                    <div class="flex items-center justify-center gap-1.5">
+                        <button class="pomo-preset" onclick="pscPomo.adj(-5)">−5</button>
+                        <button class="pomo-preset" onclick="pscPomo.adj(-1)">−1</button>
+                        <input id="pomo-adj-input" type="number" min="1" max="300" class="pomo-num" style="width:76px;" onchange="pscPomo.setMinutes(this.value)">
+                        <span class="text-xs text-slate-400">മിനിറ്റ്</span>
+                        <button class="pomo-preset" onclick="pscPomo.adj(1)">+1</button>
+                        <button class="pomo-preset" onclick="pscPomo.adj(5)">+5</button>
+                    </div>
+                    <div id="pomo-chips" class="flex flex-wrap justify-center gap-1.5"></div>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <button onclick="pscPomo.reset()" class="bg-slate-700 hover:bg-slate-600 text-white py-3 rounded-xl text-sm font-bold">↺ Reset</button>
@@ -1177,6 +1198,26 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     <div class="bg-slate-900 border border-slate-700 rounded-2xl py-3 text-center"><div id="pomo-today-time" class="text-xl font-extrabold" style="color:#fb7185;">0m</div><div class="text-[10px] text-slate-400">പഠിച്ച സമയം</div></div>
                     <div class="bg-slate-900 border border-slate-700 rounded-2xl py-3 text-center"><div id="pomo-today-sess" class="text-xl font-extrabold" style="color:#fbbf24;">0</div><div class="text-[10px] text-slate-400">🍅 പൂർത്തിയായ സെഷൻ</div></div>
                 </div>
+                <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-2">
+                    <div class="flex justify-between items-center text-xs font-bold"><span class="text-slate-200">🎯 ഇന്നത്തെ സമയ ഗോൾ</span><span id="pomo-goal-txt" style="color:#fb7185;">0m/4h 0m</span></div>
+                    <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700"><div id="pomo-goal-bar" style="width:0%;background:#fb7185;" class="h-full transition-all duration-500"></div></div>
+                    <div class="flex items-center justify-center gap-1.5">
+                        <button class="pomo-preset" onclick="pscPomo.adjGoal(-30)">−30</button>
+                        <input id="pomo-goal-h" type="number" min="0" max="16" class="pomo-num" style="width:56px;" onchange="pscPomo.goalFromInputs()">
+                        <span class="text-xs text-slate-400">മ.</span>
+                        <input id="pomo-goal-m" type="number" min="0" max="59" class="pomo-num" style="width:56px;" onchange="pscPomo.goalFromInputs()">
+                        <span class="text-xs text-slate-400">മി.</span>
+                        <button class="pomo-preset" onclick="pscPomo.adjGoal(30)">+30</button>
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-1.5">
+                        <button class="pomo-preset" onclick="pscPomo.setGoal(60)">1h</button>
+                        <button class="pomo-preset" onclick="pscPomo.setGoal(120)">2h</button>
+                        <button class="pomo-preset" onclick="pscPomo.setGoal(180)">3h</button>
+                        <button class="pomo-preset" onclick="pscPomo.setGoal(240)">4h</button>
+                        <button class="pomo-preset" onclick="pscPomo.setGoal(300)">5h</button>
+                        <button class="pomo-preset" onclick="pscPomo.setGoal(360)">6h</button>
+                    </div>
+                </div>
             </div>
 
             <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-md space-y-3">
@@ -1187,15 +1228,18 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     <button class="pomo-preset" onclick="pscPomo.preset(45,10,20)">45 / 10</button>
                     <button class="pomo-preset" onclick="pscPomo.preset(50,10,20)">50 / 10</button>
                 </div>
-                <div class="grid grid-cols-4 gap-2 text-center">
-                    <label class="text-[10px] text-slate-400">പഠനം (മിനിറ്റ്)<input id="pomo-cfg-focus" type="number" min="1" max="180" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
-                    <label class="text-[10px] text-slate-400">ചെറിയ ബ്രേക്ക്<input id="pomo-cfg-short" type="number" min="1" max="60" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
-                    <label class="text-[10px] text-slate-400">വലിയ ബ്രേക്ക്<input id="pomo-cfg-long" type="number" min="1" max="90" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
-                    <label class="text-[10px] text-slate-400">വലിയ ബ്രേക്ക് ഓരോ<input id="pomo-cfg-every" type="number" min="2" max="10" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <label class="text-[10px] text-slate-400">📖 പഠനം (മിനിറ്റ്)<input id="pomo-cfg-focus" type="number" min="1" max="180" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                    <label class="text-[10px] text-slate-400">☕ ഷോർട്ട് ബ്രേക്ക്<input id="pomo-cfg-short" type="number" min="1" max="60" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                    <label class="text-[10px] text-slate-400">🌴 ലോങ്ങ് ബ്രേക്ക്<input id="pomo-cfg-long" type="number" min="1" max="90" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                    <label class="text-[10px] text-slate-400">⏲️ Custom<input id="pomo-cfg-custom" type="number" min="1" max="300" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                    <label class="text-[10px] text-slate-400">ലോങ്ങ് ബ്രേക്ക് ഓരോ (സെഷൻ)<input id="pomo-cfg-every" type="number" min="2" max="10" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                    <label class="text-[10px] text-slate-400">😴 Snooze (മിനിറ്റ്)<input id="pomo-cfg-snooze" type="number" min="1" max="60" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
                 </div>
                 <label class="flex items-center gap-2 text-xs text-slate-300"><input id="pomo-cfg-sound" type="checkbox" onchange="pscPomo.cfgChange()"> 🔔 അലാറം ശബ്ദം + വൈബ്രേഷൻ</label>
                 <label class="flex items-center gap-2 text-xs text-slate-300"><input id="pomo-cfg-wake" type="checkbox" onchange="pscPomo.cfgChange()"> 📱 ടൈമർ ഓടുമ്പോൾ സ്ക്രീൻ ഓഫ് ആകാതിരിക്കട്ടെ (അലാറം ഉറപ്പാക്കാൻ)</label>
                 <label class="flex items-center gap-2 text-xs text-slate-300"><input id="pomo-cfg-auto" type="checkbox" onchange="pscPomo.cfgChange()"> ⏭ അടുത്ത സെഷൻ തനിയെ തുടങ്ങുക</label>
+                <label class="flex items-center gap-2 text-xs text-slate-300"><input id="pomo-cfg-ccount" type="checkbox" onchange="pscPomo.cfgChange()"> ⏲️ Custom ടൈമറും പഠന സമയമായി കണക്കാക്കുക</label>
                 <p class="text-[10px] text-slate-500">ഫോൺ ലോക്ക് ആയാൽ ബ്രൗസറിന് അലാറം മുഴക്കാൻ കഴിയില്ല; അതിനാൽ സ്ക്രീൻ ഓൺ ആയി വയ്ക്കുന്ന ഓപ്ഷൻ ഓണാക്കി വയ്ക്കുക. പഠിച്ച സമയം ടൈമർ നിർത്തുമ്പോഴും 15 സെക്കൻഡ് ഇടവിട്ടും സേവ് ആകും.</p>
             </div>
         </section>
@@ -2177,7 +2221,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         }
         function pscHomeDots(el) {
             const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
-            [0, 1, 2].forEach(k => { const d = document.getElementById('home-dot-' + k); if(d) d.style.cssText = `height:8px;border-radius:9999px;transition:all .2s;width:${k === i ? 28 : 8}px;background:${k === i ? '#3b82f6' : '#94a3b8'};opacity:${k === i ? 1 : 0.6};`; });
+            [0, 1, 2, 3].forEach(k => { const d = document.getElementById('home-dot-' + k); if(d) d.style.cssText = `height:8px;border-radius:9999px;transition:all .2s;width:${k === i ? 28 : 8}px;background:${k === i ? '#3b82f6' : '#94a3b8'};opacity:${k === i ? 1 : 0.6};`; });
         }
         function pscHomeStatusHtml() {
             try {
@@ -2198,8 +2242,14 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 const goal = pscGoal(), todayQ = ((dl[dayKey()] || {}).questions) || 0, gp = Math.min(100, Math.round(todayQ * 100 / goal)), reached = todayQ >= goal, gcol = reached ? '#10b981' : '#f59e0b';
                 const gW = W.per.filter(x => x.q >= goal).length, gM = M.per.filter(x => x.q >= goal).length;
                 const goalHtml = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-1.5"><div class="flex justify-between items-center text-xs font-bold"><span class="text-slate-200">🎯 ഇന്നത്തെ ഗോൾ</span><span style="color:${gcol}">${todayQ}/${goal}</span><button onclick="pscSetGoal()" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-100 text-xs">✏️ മാറ്റുക</button></div><div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700"><div style="width:${gp}%;background:${gcol};" class="h-full transition-all duration-500"></div></div><div class="flex items-center justify-between gap-2"><div class="text-[11px] text-slate-400">${reached ? 'ഗോൾ പൂർത്തിയായി 🎉' + (todayQ > goal ? ' · Extra Questions: ' + (todayQ - goal) : '') : 'ഇനി ' + (goal - todayQ) + ' ചോദ്യങ്ങൾ കൂടി (Practice + Mock Test)'}</div><button onclick="pscOpenDailyProgress()" class="text-[11px] font-bold whitespace-nowrap" style="color:#3b82f6;">📅 Daily Progress ›</button></div></div>`;
+                let timeGoalHtml = '';
+                try {
+                    let tSec0 = (((pscUD().studyLog || {})[dayKey()] || {}).sec) || 0; try { tSec0 = pscPomo.todaySec(); } catch(e) {}
+                    const gMin = pscStudyGoalMin(), gSec = gMin * 60, tp = Math.min(100, Math.round(tSec0 * 100 / gSec)), tdone = tSec0 >= gSec, tcol = tdone ? '#10b981' : '#fb7185';
+                    timeGoalHtml = `<div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-1.5"><div class="flex justify-between items-center text-xs font-bold"><span class="text-slate-200">⏱️ ഇന്ന് പഠിച്ച സമയം</span><span style="color:${tcol}">${pscFmtDur(tSec0)}/${pscFmtDur(gSec)}</span><button onclick="switchTab('pomodoro')" class="px-2 py-0.5 rounded-lg bg-slate-700 text-slate-100 text-xs">✏️ ഗോൾ</button></div><div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700"><div style="width:${tp}%;background:${tcol};" class="h-full transition-all duration-500"></div></div><div class="flex items-center justify-between gap-2"><div class="text-[11px] text-slate-400">${tdone ? 'സമയ ഗോൾ പൂർത്തിയായി 🎉' + (tSec0 > gSec ? ' · Extra: ' + pscFmtDur(tSec0 - gSec) : '') : 'ഇനി ' + pscFmtDur(gSec - tSec0) + ' കൂടി (' + tp + '%)'}</div><button onclick="switchTab('pomodoro')" class="text-[11px] font-bold whitespace-nowrap" style="color:#3b82f6;">⏱️ Timer ›</button></div></div>`;
+                } catch(e) { console.log('time goal', e); }
                 const rv = (pscUD().rev) || {};
-                const s1 = wrap('📊 നിലവിലെ പുരോഗതി', `${goalHtml}<div class="grid grid-cols-3 gap-2">${tile(md, 'Mock Tests Done', '#10b981')}${tile(wrong, 'Wrong Qns', '#ef4444')}${tile(streak + '🔥', 'Day Streak', '#f59e0b')}</div>
+                const s1 = wrap('📊 നിലവിലെ പുരോഗതി', `${goalHtml}${timeGoalHtml}<div class="grid grid-cols-3 gap-2">${tile(md, 'Mock Tests Done', '#10b981')}${tile(wrong, 'Wrong Qns', '#ef4444')}${tile(streak + '🔥', 'Day Streak', '#f59e0b')}</div>
                     ${bar('📋', 'സിലബസ്', sp, `${sd}/${st} ടോപ്പിക്`, '#10b981', "switchTab('tracker'); switchTrackerTab('syllabus')")}
                     ${bar('📝', 'മോക്ക് ടെസ്റ്റുകൾ', mp, `${md}/${mt}`, '#6366f1', "switchTab('tracker'); switchTrackerTab('marks')")}
                     ${pscTrendChartHtml()}`);
@@ -2213,8 +2263,24 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     ${bar('🎯', 'ഗോൾ നേടിയ ദിവസങ്ങൾ', Math.round(gM * 100 / 30), `${gM}/30`, '#f59e0b', 'pscSetGoal()')}
                     ${bar('🗓️', 'പഠിച്ച ദിവസങ്ങൾ', Math.round(M.act * 100 / 30), `${M.act}/30`, '#10b981', "switchTab('tracker'); switchTrackerTab('graph')")}
                     ${rv.monthly ? `<button onclick="startAutoRevision('monthly')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-bold">🔁 Monthly Revision Test എഴുതുക</button>` : ''}`);
+                let sD = '';
+                try {
+                    const slg = pscUD().studyLog || {};
+                    let tSec = ((slg[dayKey()] || {}).sec) || 0; try { tSec = pscPomo.todaySec(); } catch(e) {}
+                    const tSess = ((slg[dayKey()] || {}).sessions) || 0;
+                    const dRows = [0, 1, 2, 3, 4].map(i => {
+                        const d = new Date(Date.now() - i * 864e5), k = dayKey(d), q = ((dl[k] || {}).questions) || 0;
+                        const pq = ((dl[dayKey(new Date(Date.now() - (i + 1) * 864e5))] || {}).questions) || 0;
+                        let delta = '<span class="text-slate-500">—</span>';
+                        if(pq > 0) { const df = q - pq, pc = Math.round(df * 100 / pq); delta = df > 0 ? `<span style="color:#10b981">↗ +${pc}%</span>` : df < 0 ? `<span style="color:#ef4444">↘ ${pc}%</span>` : `<span class="text-slate-400">→ 0%</span>`; }
+                        else if(q > 0) delta = '<span style="color:#10b981">↗ പുതിയത്</span>';
+                        const sec = i === 0 ? tSec : (((slg[k] || {}).sec) || 0), ok = q >= goal;
+                        return `<div class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between text-xs"><span class="font-bold text-slate-200">${i === 0 ? 'ഇന്ന്' : d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short' })}</span><span class="font-extrabold" style="color:${ok ? '#10b981' : '#f59e0b'}">${q}<span class="text-slate-400">/${goal}</span></span><span>${delta}</span><span style="color:#fb7185">⏱️ ${pscFmtDur(sec)}</span></div>`;
+                    }).join('');
+                    sD = wrap('📅 Daily Progress', `<div class="grid grid-cols-3 gap-2">${tile(todayQ + '/' + goal, 'ഇന്ന് ചോദ്യങ്ങൾ', gcol)}${tile(pscFmtDur(tSec), '⏱️ പഠന സമയം', '#fb7185')}${tile(tSess, '🍅 സെഷൻ', '#fbbf24')}</div>${chart(W.per, x => x.d.toLocaleDateString('en-IN', { weekday: 'short' }).slice(0, 2), '#f59e0b')}<div class="space-y-1.5">${dRows}</div><button onclick="pscOpenDailyProgress()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl text-xs font-bold">📅 പൂർണ്ണ Daily Progress കാണുക</button>`);
+                } catch(e) { console.log('daily slide', e); }
                 const dot = k => `<span id="home-dot-${k}" style="height:8px;border-radius:9999px;width:${k === 0 ? 28 : 8}px;background:${k === 0 ? '#3b82f6' : '#94a3b8'};opacity:${k === 0 ? 1 : 0.6};"></span>`;
-                return `<div class="space-y-2"><div class="flex overflow-x-auto snap-x snap-mandatory" style="scrollbar-width:none;" onscroll="pscHomeDots(this)">${s1}${s2}${s3}</div><div class="flex justify-center items-center gap-1.5">${dot(0)}${dot(1)}${dot(2)}</div></div>`;
+                return `<div class="space-y-2"><div class="flex overflow-x-auto snap-x snap-mandatory" style="scrollbar-width:none;" onscroll="pscHomeDots(this)">${s1}${sD}${s2}${s3}</div><div class="flex justify-center items-center gap-1.5">${dot(0)}${dot(1)}${dot(2)}${dot(3)}</div></div>`;
             } catch(e) { console.log('Home status error:', e); return ''; }
         }
         function pscRevCardHtml(cardHtml) { return cardHtml('openAutoRevision()', '🔁', 'Revision Test', 'Weekly & Monthly', ['#4a1d36', '#1e293b', '#fb7185', '#f43f5e']); }
@@ -2615,6 +2681,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 activeBtn.className = "tab-btn px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium whitespace-nowrap shadow";
             }
 
+            document.body.classList.toggle('on-home', tabId === 'dashboard');
             if(tabId === 'dashboard') {
                 document.getElementById('section-dashboard').classList.remove('hidden');
                 renderDashboardCategories();
@@ -2671,6 +2738,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     btn.className = "tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap";
                 });
                 document.getElementById('btn-admin_panel').className = "tab-btn px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium whitespace-nowrap shadow";
+                document.body.classList.remove('on-home');
 
                 document.getElementById('section-admin_panel').classList.remove('hidden');
                 populateCategoryDropdowns();
@@ -3512,6 +3580,55 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 </div>`;
         }
 
+        // ---- up/down percentage (ഈ കാലയളവ് vs മുൻ കാലയളവ്) ----
+        function pscDeltaChip(cur, prev, higherIsBetter) {
+            cur = Number(cur) || 0; prev = Number(prev) || 0;
+            let arrow, cls, txt;
+            if(cur === 0 && prev === 0) { arrow = '–'; cls = 'text-slate-500'; txt = '0%'; }
+            else if(prev === 0) { arrow = '▲'; cls = 'text-emerald-400'; txt = 'New'; }
+            else {
+                const pct = Math.round(((cur - prev) / prev) * 100);
+                if(pct === 0) { arrow = '='; cls = 'text-slate-400'; txt = '0%'; }
+                else {
+                    const up = pct > 0;
+                    arrow = up ? '▲' : '▼';
+                    cls = (up === (higherIsBetter !== false)) ? 'text-emerald-400' : 'text-rose-400';
+                    txt = Math.min(Math.abs(pct), 999) + (Math.abs(pct) > 999 ? '%+' : '%');
+                }
+            }
+            return `<div class="text-[10px] font-bold ${cls} mt-0.5">${arrow} ${txt}</div>`;
+        }
+        function pscWindowStats(startOff, len) {
+            const ud = pscUD(), dl = ud.dailyLog || {}, sl = ud.studyLog || {};
+            const merged = {};
+            Object.keys(dl).forEach(k => { merged[k] = { q: dl[k].questions || 0, c: dl[k].correct || 0 }; });
+            try {
+                Object.values(ud.completedTests || {}).forEach(x => {
+                    if(!x || !x.lastDone) return;
+                    const k = dayKey(new Date(x.lastDone));
+                    if(dl[k]) return;
+                    const f = merged[k] || { q: 0, c: 0 };
+                    f.q += Math.max(1, (x.correct || 0) + (x.wrong || 0)); f.c += (x.correct || 0);
+                    merged[k] = f;
+                });
+            } catch(e) {}
+            const now = new Date();
+            const todayK = dayKey();
+            let liveToday = 0;
+            try { const tl = pscPomo.todaySec(), lg = ((sl[todayK] || {}).sec) || 0; if(tl > lg) liveToday = tl - lg; } catch(e) {}
+            let days = 0, sec = 0, tdays = 0, q = 0, c = 0;
+            for(let i = 0; i < len; i++) {
+                const k = dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - (startOff + i)));
+                const s = (((sl[k] || {}).sec) || 0) + (k === todayK ? liveToday : 0);
+                const m = merged[k];
+                const act = !!(m && m.q > 0);
+                if(act) { tdays++; q += m.q; c += m.c; }
+                if(act || s > 0) days++;
+                sec += s;
+            }
+            return { days, sec, tdays, acc: q > 0 ? (c / q) * 100 : 0, avg: days ? sec / days : 0 };
+        }
+
         function setGraphRange(n) { graphRange = n; renderProgressGraph(); }
 
         function renderProgressGraph() {
@@ -3560,8 +3677,36 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             else msg = `ഇന്ന് ഇതുവരെ ടെസ്റ്റ് ചെയ്തില്ല. ഇന്ന് ചെയ്തില്ലെങ്കിൽ നാളെ സ്കോർ ഏകദേശം ${nextDrop} പോയിന്റ് കുറയും ⚠️`;
 
             const chip = (n2, label) => `<button onclick="setGraphRange(${n2})" class="px-3 py-1 rounded-lg text-xs font-bold ${graphRange === n2 ? 'bg-indigo-600 text-white' : 'bg-slate-900 text-slate-300 border border-slate-700'}">${label}</button>`;
-            const stat = (v, l, c) => `<div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center"><div class="text-lg font-extrabold ${c}">${v}</div><div class="text-[10px] text-slate-400">${l}</div></div>`;
+            const stat = (v, l, c, d) => `<div class="bg-slate-900 border border-slate-700 rounded-xl p-2.5 text-center"><div class="text-lg font-extrabold ${c}">${v}</div><div class="text-[10px] text-slate-400">${l}</div>${d || ''}</div>`;
 
+            let totDays = 0, totSec = 0, rngSec = 0, rngDays = 0;
+            try {
+                const _dl = pscUD().dailyLog || {}, _sl = pscUD().studyLog || {}, _k = new Set();
+                Object.keys(_dl).forEach(k => { if((_dl[k].questions || 0) > 0) _k.add(k); });
+                Object.keys(_sl).forEach(k => { if((_sl[k].sec || 0) > 0) { _k.add(k); totSec += _sl[k].sec || 0; } });
+                try { const tl = pscPomo.todaySec(), lg = ((_sl[dayKey()] || {}).sec) || 0; if(tl > lg) { totSec += tl - lg; _k.add(dayKey()); } } catch(e) {}
+                totDays = _k.size;
+                const rk = new Set(points.map(p => dayKey(p.date)));
+                _k.forEach(k => { if(rk.has(k)) rngDays++; });
+                points.forEach(p => { rngSec += ((_sl[dayKey(p.date)] || {}).sec) || 0; });
+            } catch(e) { console.log('graph totals', e); }
+            const avgSec = totDays ? totSec / totDays : 0;
+            let dScore = '', dStreak = '', dTdays = '', dAcc = '', dDays = '', dTime = '', dRng = '', dAvg = '';
+            try {
+                const cw = pscWindowStats(0, n), pw = pscWindowStats(n, n);
+                const idx = all.length - 1 - n;
+                const prevScore = idx >= 0 ? all[idx].m : 0;
+                let prevStreak = 0;
+                for(let i = idx; i >= 0; i--) { if(all[i].active) prevStreak++; else break; }
+                dScore = pscDeltaChip(cur, prevScore);
+                dStreak = pscDeltaChip(streak, prevStreak);
+                dTdays = pscDeltaChip(cw.tdays, pw.tdays);
+                dAcc = pscDeltaChip(cw.acc, pw.acc);
+                dDays = pscDeltaChip(cw.days, pw.days);
+                dTime = pscDeltaChip(cw.sec, pw.sec);
+                dRng = pscDeltaChip(cw.sec, pw.sec);
+                dAvg = pscDeltaChip(cw.avg, pw.avg);
+            } catch(e) { console.log('graph delta', e); }
             panel.innerHTML = `
                 <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-4">
                     <div class="flex justify-between items-center">
@@ -3569,10 +3714,16 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                         <div class="flex space-x-1.5">${chip(7, '7D')}${chip(30, '30D')}${chip(90, '90D')}</div>
                     </div>
                     <div class="grid grid-cols-4 gap-2">
-                        ${stat(Math.round(cur), 'സ്കോർ', cur >= 60 ? 'text-emerald-400' : (cur >= 30 ? 'text-amber-400' : 'text-rose-400'))}
-                        ${stat(streak + '🔥', 'Streak', 'text-orange-400')}
-                        ${stat(activeDays + '/' + n, 'ടെസ്റ്റ് ദിവസം', 'text-indigo-300')}
-                        ${stat(acc + '%', 'കൃത്യത', 'text-sky-300')}
+                        ${stat(Math.round(cur), 'സ്കോർ', cur >= 60 ? 'text-emerald-400' : (cur >= 30 ? 'text-amber-400' : 'text-rose-400'), dScore)}
+                        ${stat(streak + '🔥', 'Streak', 'text-orange-400', dStreak)}
+                        ${stat(activeDays + '/' + n, 'ടെസ്റ്റ് ദിവസം', 'text-indigo-300', dTdays)}
+                        ${stat(acc + '%', 'കൃത്യത', 'text-sky-300', dAcc)}
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        ${stat(totDays, 'ആകെ പഠിച്ച ദിവസം', 'text-emerald-400', dDays)}
+                        ${stat(pscFmtDur(totSec), 'ആകെ പഠന സമയം', 'text-rose-300', dTime)}
+                        ${stat(pscFmtDur(rngSec), n + 'D · ' + rngDays + ' ദിവസം', 'text-amber-300', dRng)}
+                        ${stat(pscFmtDur(avgSec), 'ശരാശരി / ദിവസം', 'text-sky-300', dAvg)}
                     </div>
                     <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img" aria-label="Study momentum graph">
                         <defs><linearGradient id="momGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6366f1" stop-opacity="0.55"/><stop offset="100%" stop-color="#6366f1" stop-opacity="0.02"/></linearGradient></defs>
@@ -3581,6 +3732,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                         <path d="${line}" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
                         ${dots}${xl}
                     </svg>
+                    <p class="text-[10px] text-slate-500">▲▼ ശതമാനം = അവസാനത്തെ ${n} ദിവസം, അതിനു മുമ്പുള്ള ${n} ദിവസത്തെ അപേക്ഷിച്ച്. (ആകെ ദിവസം/സമയം ടൈലിൽ ഈ ${n} ദിവസത്തെ മാറ്റമാണ് കാണിക്കുന്നത്.)</p>
                     <div class="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-400">
                         <span><span class="text-emerald-400">●</span> ടെസ്റ്റ് ചെയ്ത ദിവസം</span>
                         <span><span class="text-rose-400">●</span> ടെസ്റ്റ് ചെയ്യാത്ത ദിവസം</span>
@@ -6940,6 +7092,8 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         comboWrap('renderPracticeLanding', fixAllMatchingAnswers, null);
 
         // =================== POMODORO + EXAM FOCUS + STUDY TIME ===================
+        // ദിവസേനയുള്ള പഠന സമയ ഗോൾ (മിനിറ്റിൽ) - ക്ലൗഡിൽ സേവ് ആകും
+        function pscStudyGoalMin() { const g = Number(pscUD().studyGoalMin); return g > 0 ? g : 240; }
         function pscFmtDur(sec) {
             sec = Math.max(0, Math.round(sec || 0));
             const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
@@ -6970,7 +7124,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 const bars = per.map((x, i) => { const h = (x.s / mx) * ih; return `<rect x="${(pl + i * bw + bw * 0.15).toFixed(1)}" y="${(H - pb - h).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${Math.max(h, x.s > 0 ? 1.5 : 0).toFixed(1)}" rx="1.5" fill="${x.s > 0 ? '#f43f5e' : 'rgba(148,163,184,.25)'}"/>`; }).join('');
                 const tile = (v, l, c) => `<div class="bg-slate-900 border border-slate-700 rounded-2xl py-2.5 text-center"><div class="text-base font-extrabold" style="color:${c}">${v}</div><div class="text-[10px] text-slate-400">${l}</div></div>`;
                 return `<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-md space-y-3">
-                    <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-indigo-400">⏱️ പഠന സമയം (Pomodoro)</h3><button onclick="switchTab('pomodoro')" class="text-[11px] underline text-slate-400">ടൈമർ തുടങ്ങുക ›</button></div>
+                    <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-indigo-400">⏱️ പഠന സമയം (Timer)</h3><button onclick="switchTab('pomodoro')" class="text-[11px] underline text-slate-400">ടൈമർ തുടങ്ങുക ›</button></div>
                     <div class="grid grid-cols-4 gap-2">${tile(pscFmtDur(todaySec), 'ഇന്ന്', '#fb7185')}${tile(pscFmtDur(avg7), '7 ദിവസ ശരാശരി', '#6366f1')}${tile(pscFmtDur(best), 'ഏറ്റവും കൂടുതൽ', '#f59e0b')}${tile(pscFmtDur(total), 'ആകെ', '#10b981')}</div>
                     <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:120px;">${bars}<text x="${pl}" y="9" font-size="8" fill="#94a3b8">${pscFmtDur(mx / 1.1)}</text></svg>
                     <p class="text-[10px] text-slate-500">പഠന (Focus) സമയം മാത്രം കണക്കാക്കുന്നു · ബ്രേക്ക് ഒഴികെ · അവസാനത്തെ ${n} ദിവസം</p></div>`;
@@ -6983,13 +7137,16 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             const on = vis('mock-interface') || (vis('section-practice') && vis('practice-session'));
             const was = document.body.classList.contains('exam-focus');
             document.body.classList.toggle('exam-focus', on);
+            document.body.classList.toggle('on-home', vis('section-dashboard'));
+            const bar = document.getElementById('psc-back-home');
+            if(bar) bar.style.display = (!on && ['section-revision', 'section-practice', 'section-todo', 'section-tracker', 'section-pomodoro', 'section-settings', 'section-study_zone', 'section-admin_panel'].some(vis)) ? 'block' : 'none';
             if(on && !was) { try { window.scrollTo(0, 0); } catch(e) {} }
             try { pscPomo.render(); } catch(e) {}
         }
         (function () {
             try {
                 const mo = new MutationObserver(pscSyncExamFocus);
-                ['mock-interface', 'practice-session', 'section-practice'].forEach(id => {
+                ['mock-interface', 'practice-session', 'section-practice', 'section-dashboard', 'section-subtopics', 'section-study-practice', 'section-notes-subtopics', 'section-gemini-notes-subtopics', 'section-study-notes', 'section-revision', 'section-todo', 'section-tracker', 'section-pomodoro', 'section-settings', 'section-study_zone', 'section-admin_panel'].forEach(id => {
                     const el = document.getElementById(id);
                     if(el) mo.observe(el, { attributes: true, attributeFilter: ['class'] });
                 });
@@ -6997,16 +7154,18 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             } catch(e) { console.log('exam focus', e); }
         })();
 
-        // ---- Pomodoro ----
+        // ---- Timer (Pomodoro + Custom + Snooze) ----
         const pscPomo = (function () {
             const CFG_KEY = 'psc_pomo_cfg', ST_KEY = 'psc_pomo_state';
             const MODES = {
-                focus: { label: 'പഠനം', icon: '📖', col: '#f43f5e' },
-                short: { label: 'ചെറിയ ബ്രേക്ക്', icon: '☕', col: '#10b981' },
-                long:  { label: 'വലിയ ബ്രേക്ക്', icon: '🌴', col: '#38bdf8' }
+                focus:  { label: 'പഠനം', icon: '📖', col: '#f43f5e', max: 180 },
+                short:  { label: 'ചെറിയ ബ്രേക്ക്', icon: '☕', col: '#10b981', max: 60 },
+                long:   { label: 'വലിയ ബ്രേക്ക്', icon: '🌴', col: '#38bdf8', max: 90 },
+                custom: { label: 'ഇഷ്ടമുള്ള സമയം', icon: '⏲️', col: '#a855f7', max: 300 }
             };
-            let cfg = { focus: 25, short: 5, long: 15, every: 4, sound: true, wake: true, auto: false };
-            let st = { mode: 'focus', running: false, endAt: 0, remain: 25 * 60, lastLog: 0, cycle: 0 };
+            const CHIPS = [5, 10, 15, 20, 25, 30, 45, 60, 90];
+            let cfg = { focus: 25, short: 5, long: 15, custom: 10, every: 4, snooze: 5, sound: true, wake: true, auto: false, customCount: true };
+            let st = { mode: 'focus', running: false, endAt: 0, remain: 25 * 60, lastLog: 0, cycle: 0, snoozeOf: null, snoozeFrom: null };
             let iv = null, audioCtx = null, alarmTimer = null, alarmStop = null, wakeLock = null;
             const baseTitle = document.title;
             try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch(e) {}
@@ -7014,6 +7173,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             if(!MODES[st.mode]) st.mode = 'focus';
             const $ = id => document.getElementById(id);
             const dur = m => Math.max(1, Number(cfg[m]) || 1) * 60;
+            const counts = m => m === 'focus' || (m === 'custom' && cfg.customCount !== false);
             function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch(e) {} }
             function saveSt() { try { localStorage.setItem(ST_KEY, JSON.stringify(st)); } catch(e) {} }
 
@@ -7028,7 +7188,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 pscSaveUD(!!sync);
             }
             function flush(now, sync) {
-                if(!(st.running && st.mode === 'focus')) return;
+                if(!(st.running && counts(st.mode))) return;
                 const upto = Math.min(now, st.endAt), d = (upto - st.lastLog) / 1000;
                 if(d > 0) { addStudy(d, 0, sync); st.lastLog = upto; }
                 saveSt();
@@ -7036,7 +7196,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             function todaySec() {
                 const e = (pscUD().studyLog || {})[dayKey()];
                 let s = (e && e.sec) || 0;
-                if(st.running && st.mode === 'focus') s += Math.max(0, (Math.min(Date.now(), st.endAt) - st.lastLog) / 1000);
+                if(st.running && counts(st.mode)) s += Math.max(0, (Math.min(Date.now(), st.endAt) - st.lastLog) / 1000);
                 return s;
             }
 
@@ -7108,66 +7268,85 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             function toggle() { st.running ? pause() : start(); }
             function stopCurrent() {
                 if(st.running) flush(Date.now(), true);
-                st.running = false; clearInterval(iv); unlockScreen();
+                st.running = false; st.snoozeOf = null; clearInterval(iv); unlockScreen();
             }
             function reset() { stopCurrent(); stopAlarmSound(); hideAlarm(); st.remain = dur(st.mode); saveSt(); render(true); }
             function setMode(m) {
                 if(!MODES[m]) return;
+                if(m === st.mode && !st.running) return;
                 if(st.running && !confirm('ടൈമർ ഓടിക്കൊണ്ടിരിക്കുന്നു. മാറണോ? (ഇതുവരെ പഠിച്ച സമയം സേവ് ചെയ്യും)')) return;
                 stopCurrent(); st.mode = m; st.remain = dur(m); saveSt(); render(true);
             }
-            function nextMode() { return st.mode === 'focus' ? ((st.cycle > 0 && st.cycle % Math.max(2, Number(cfg.every) || 4) === 0) ? 'long' : 'short') : 'focus'; }
+            function nextMode(from) {
+                from = from || st.mode;
+                if(from === 'focus') return (st.cycle > 0 && st.cycle % Math.max(2, Number(cfg.every) || 4) === 0) ? 'long' : 'short';
+                if(from === 'custom') return 'custom';
+                return 'focus';
+            }
             function skip() {
-                if(st.mode === 'focus') { stopCurrent(); st.mode = nextMode(); }
-                else { stopCurrent(); st.mode = 'focus'; }
+                const from = st.mode;
+                stopCurrent(); st.mode = nextMode(from);
                 st.remain = dur(st.mode); saveSt(); render(true);
             }
             function complete() {
-                const wasFocus = st.mode === 'focus';
-                if(wasFocus) { flush(st.endAt, false); addStudy(0, 1, true); st.cycle = (st.cycle || 0) + 1; }
-                else if(st.mode === 'long') st.cycle = 0;
+                const fin = st.mode, snoozed = !!st.snoozeOf, study = counts(fin);
+                if(study) flush(st.endAt, false);
+                if(fin === 'focus' && !snoozed) { addStudy(0, 1, true); st.cycle = (st.cycle || 0) + 1; }
+                else if(study) pscSaveUD(true);
+                if(fin === 'long' && !snoozed) st.cycle = 0;
                 st.running = false; clearInterval(iv); unlockScreen();
-                st.mode = wasFocus ? nextMode() : 'focus';
-                st.remain = dur(st.mode); saveSt();
+                st.snoozeOf = null; st.snoozeFrom = fin;
+                st.mode = nextMode(fin); st.remain = dur(st.mode); saveSt();
                 const m = MODES[st.mode];
-                if(cfg.auto) { startAlarm(false); notify(wasFocus ? 'പഠന സെഷൻ കഴിഞ്ഞു' : 'ബ്രേക്ക് കഴിഞ്ഞു', m.label + ' തുടങ്ങുന്നു'); start(); return; }
-                showAlarm(wasFocus);
+                if(cfg.auto && fin !== 'custom') { startAlarm(false); notify('സമയം കഴിഞ്ഞു', m.label + ' തുടങ്ങുന്നു'); start(); return; }
+                showAlarm(fin);
                 startAlarm(true);
-                notify(wasFocus ? '🍅 പഠന സെഷൻ കഴിഞ്ഞു!' : '⏰ ബ്രേക്ക് കഴിഞ്ഞു!', wasFocus ? 'ബ്രേക്ക് എടുക്കാം' : 'വീണ്ടും പഠിക്കാൻ സമയമായി');
+                notify(fin === 'focus' ? '🍅 പഠന സെഷൻ കഴിഞ്ഞു!' : fin === 'custom' ? '⏲️ സമയമായി!' : '⏰ ബ്രേക്ക് കഴിഞ്ഞു!', fin === 'focus' ? 'ബ്രേക്ക് എടുക്കാം' : fin === 'custom' ? 'ടൈമർ കഴിഞ്ഞു' : 'വീണ്ടും പഠിക്കാൻ സമയമായി');
                 render(true);
             }
             function tick() {
                 if(!st.running) { render(); return; }
                 const now = Date.now();
                 if(now >= st.endAt) { complete(); return; }
-                if(st.mode === 'focus' && now - st.lastLog >= 15000) flush(now, false);
+                if(counts(st.mode) && now - st.lastLog >= 15000) flush(now, false);
                 render();
             }
 
-            // അലാറം ഓവർലേ
-            function showAlarm(wasFocus) {
+            // അലാറം ഓവർലേ + Snooze
+            function showAlarm(fin) {
                 const o = $('pomo-alarm'); if(!o) return;
-                const m = MODES[st.mode];
-                $('pomo-alarm-icon').textContent = wasFocus ? '🍅' : '📖';
-                $('pomo-alarm-title').textContent = wasFocus ? 'പഠന സെഷൻ കഴിഞ്ഞു!' : 'ബ്രേക്ക് കഴിഞ്ഞു!';
-                $('pomo-alarm-sub').textContent = wasFocus ? `ഇനി ${m.label} (${Math.round(st.remain / 60)} മിനിറ്റ്)` : `ഇനി പഠനം (${Math.round(st.remain / 60)} മിനിറ്റ്)`;
-                $('pomo-alarm-primary').textContent = wasFocus ? `${m.icon} ${m.label} തുടങ്ങുക` : '📖 പഠനം തുടങ്ങുക';
+                const m = MODES[st.mode], mins = Math.round(st.remain / 60);
+                $('pomo-alarm-icon').textContent = fin === 'focus' ? '🍅' : fin === 'custom' ? '⏲️' : '📖';
+                $('pomo-alarm-title').textContent = fin === 'focus' ? 'പഠന സെഷൻ കഴിഞ്ഞു!' : fin === 'custom' ? 'സമയമായി!' : 'ബ്രേക്ക് കഴിഞ്ഞു!';
+                $('pomo-alarm-sub').textContent = fin === 'custom' ? `${mins} മിനിറ്റ് ടൈമർ കഴിഞ്ഞു` : `ഇനി ${m.label} (${mins} മിനിറ്റ്)`;
+                $('pomo-alarm-primary').textContent = fin === 'custom' ? '↻ വീണ്ടും തുടങ്ങുക' : `${m.icon} ${m.label} തുടങ്ങുക`;
+                const opts = Array.from(new Set([Math.max(1, Math.round(Number(cfg.snooze) || 5)), 5, 10, 15])).sort((a, b) => a - b);
+                const row = $('pomo-snooze-row');
+                if(row) row.innerHTML = opts.map(n => `<button onclick="pscPomo.snooze(${n})" style="padding:8px 14px;border-radius:9999px;background:rgba(255,255,255,.2);color:#fff;font-weight:800;font-size:13px;border:1px solid rgba(255,255,255,.4);">😴 ${n} മി</button>`).join('');
                 o.style.display = 'flex';
             }
             function hideAlarm() { const o = $('pomo-alarm'); if(o) o.style.display = 'none'; }
             function stopAlarm() { stopAlarmSound(); hideAlarm(); }
             function alarmPrimary() { stopAlarmSound(); hideAlarm(); start(); }
+            function snooze(n) {
+                n = Math.max(1, Math.min(120, Math.round(Number(n) || Number(cfg.snooze) || 5)));
+                const from = st.snoozeFrom || st.mode;
+                stopAlarmSound(); hideAlarm();
+                st.mode = from; st.snoozeOf = from; st.remain = n * 60;
+                saveSt(); start();
+            }
 
             // ക്രമീകരണം
             function fillCfg() {
-                ['focus', 'short', 'long', 'every'].forEach(k => { const e = $('pomo-cfg-' + k); if(e && document.activeElement !== e) e.value = cfg[k]; });
-                ['sound', 'wake', 'auto'].forEach(k => { const e = $('pomo-cfg-' + k); if(e) e.checked = !!cfg[k]; });
+                ['focus', 'short', 'long', 'custom', 'every', 'snooze'].forEach(k => { const e = $('pomo-cfg-' + k); if(e && document.activeElement !== e) e.value = cfg[k]; });
+                [['sound', 'sound'], ['wake', 'wake'], ['auto', 'auto'], ['ccount', 'customCount']].forEach(p => { const e = $('pomo-cfg-' + p[0]); if(e) e.checked = cfg[p[1]] !== false && !!cfg[p[1]]; });
             }
             function cfgChange() {
                 const num = (id, lo, hi, d) => { const e = $(id); let v = Math.round(Number(e && e.value)); if(!(v >= lo && v <= hi)) v = d; return v; };
                 cfg.focus = num('pomo-cfg-focus', 1, 180, 25); cfg.short = num('pomo-cfg-short', 1, 60, 5);
-                cfg.long = num('pomo-cfg-long', 1, 90, 15); cfg.every = num('pomo-cfg-every', 2, 10, 4);
-                ['sound', 'wake', 'auto'].forEach(k => { const e = $('pomo-cfg-' + k); if(e) cfg[k] = e.checked; });
+                cfg.long = num('pomo-cfg-long', 1, 90, 15); cfg.custom = num('pomo-cfg-custom', 1, 300, 10);
+                cfg.every = num('pomo-cfg-every', 2, 10, 4); cfg.snooze = num('pomo-cfg-snooze', 1, 60, 5);
+                [['sound', 'sound'], ['wake', 'wake'], ['auto', 'auto'], ['ccount', 'customCount']].forEach(p => { const e = $('pomo-cfg-' + p[0]); if(e) cfg[p[1]] = e.checked; });
                 saveCfg();
                 if(!st.running) { st.remain = dur(st.mode); saveSt(); }
                 if(!cfg.wake) unlockScreen(); else lockScreen();
@@ -7178,6 +7357,38 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 stopCurrent(); cfg.focus = f; cfg.short = s; cfg.long = l; saveCfg();
                 st.remain = dur(st.mode); saveSt(); fillCfg(); render(true);
             }
+            // ഇന്നത്തെ സമയ ഗോൾ
+            function setGoal(min) {
+                let n = Math.round(Number(min)); if(!(n >= 1)) n = 1; if(n > 960) n = 960;
+                pscUD().studyGoalMin = n; pscSaveUD(true); renderGoal(true);
+            }
+            function adjGoal(d) { setGoal(pscStudyGoalMin() + d); }
+            function goalFromInputs() {
+                const h = Math.max(0, Math.round(Number($('pomo-goal-h').value) || 0)), m = Math.max(0, Math.round(Number($('pomo-goal-m').value) || 0));
+                setGoal(h * 60 + m);
+            }
+            function renderGoal(inputs) {
+                const gMin = pscStudyGoalMin(), gSec = gMin * 60, t = todaySec(), p = Math.min(100, Math.round(t * 100 / gSec)), done = t >= gSec;
+                const tx = $('pomo-goal-txt'); if(!tx) return;
+                tx.textContent = pscFmtDur(t) + '/' + pscFmtDur(gSec) + (done ? ' ✅' : '');
+                tx.style.color = done ? '#10b981' : '#fb7185';
+                const bar = $('pomo-goal-bar'); bar.style.width = p + '%'; bar.style.background = done ? '#10b981' : '#fb7185';
+                if(inputs) {
+                    const hi = $('pomo-goal-h'), mi = $('pomo-goal-m');
+                    if(hi && document.activeElement !== hi) hi.value = Math.floor(gMin / 60);
+                    if(mi && document.activeElement !== mi) mi.value = gMin % 60;
+                }
+            }
+            // ഇപ്പോഴത്തെ മോഡിന് ഇഷ്ടമുള്ള സമയം
+            function setMinutes(v) {
+                if(st.running) return;
+                const mx = MODES[st.mode].max; let n = Math.round(Number(v));
+                if(!(n >= 1)) n = 1; if(n > mx) n = mx;
+                cfg[st.mode] = n; saveCfg();
+                st.snoozeOf = null; st.remain = dur(st.mode); saveSt();
+                fillCfg(); render(true);
+            }
+            function adj(d) { setMinutes((Number(cfg[st.mode]) || 1) + d); }
 
             // ഡിസ്പ്ലേ
             function remainNow() { return st.running ? Math.max(0, Math.ceil((st.endAt - Date.now()) / 1000)) : st.remain; }
@@ -7193,7 +7404,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     ring.setAttribute('stroke-dashoffset', String(339.292 * (1 - Math.min(1, Math.max(0, sec / total)))));
                     if(full || Date.now() - lastFull > 1000) {
                         lastFull = Date.now();
-                        $('pomo-mode-label').textContent = m.icon + ' ' + m.label;
+                        $('pomo-mode-label').textContent = m.icon + ' ' + m.label + (st.snoozeOf ? ' · 😴 Snooze' : '');
                         Object.keys(MODES).forEach(k => { const b = $('pomo-mode-' + k); if(b) { b.style.background = k === st.mode ? MODES[k].col : ''; b.style.color = k === st.mode ? '#fff' : ''; b.style.borderColor = k === st.mode ? MODES[k].col : ''; } });
                         const sb = $('pomo-start-btn'); sb.textContent = st.running ? '⏸ Pause' : '▶ Start'; sb.style.background = st.running ? '#475569' : m.col;
                         const every = Math.max(2, Number(cfg.every) || 4), done = (st.cycle || 0) % every;
@@ -7201,9 +7412,18 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                         const e = (pscUD().studyLog || {})[dayKey()];
                         $('pomo-today-time').textContent = pscFmtDur(todaySec());
                         $('pomo-today-sess').textContent = String((e && e.sessions) || 0);
+                        // ഇഷ്ടമുള്ള സമയം (stepper)
+                        const stp = $('pomo-stepper'); if(stp) stp.style.display = st.running ? 'none' : 'block';
+                        const inp = $('pomo-adj-input'); if(inp) { inp.max = m.max; if(document.activeElement !== inp) inp.value = cfg[st.mode]; }
+                        const ch = $('pomo-chips');
+                        if(ch) {
+                            if(!ch.dataset.built) { ch.innerHTML = CHIPS.map(n => `<button class="pomo-preset" id="pomo-chip-${n}" onclick="pscPomo.setMinutes(${n})">${n}</button>`).join(''); ch.dataset.built = '1'; }
+                            CHIPS.forEach(n => { const b = $('pomo-chip-' + n); if(b) { const on = Number(cfg[st.mode]) === n; b.style.background = on ? m.col : ''; b.style.color = on ? '#fff' : ''; b.style.display = n <= m.max ? '' : 'none'; } });
+                        }
                     } else {
                         $('pomo-today-time').textContent = pscFmtDur(todaySec());
                     }
+                    renderGoal(!!full);
                 }
                 const chip = $('pomo-chip');
                 if(chip) {
@@ -7228,7 +7448,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             });
             window.addEventListener('pagehide', () => { try { flush(Date.now(), false); } catch(e) {} });
             setTimeout(init, 0);
-            return { start, pause, toggle, reset, skip, setMode, stopAlarm, alarmPrimary, cfgChange, preset, render, todaySec,
+            return { start, pause, toggle, reset, skip, setMode, stopAlarm, alarmPrimary, snooze, cfgChange, preset, setMinutes, adj, setGoal, adjGoal, goalFromInputs, render, todaySec,
                      open() { switchTab('pomodoro'); } };
         })();
         // =================== END POMODORO ===================
@@ -7245,13 +7465,15 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         })();
     </script>
 
-    <!-- Pomodoro alarm overlay + floating chip -->
+    <!-- Timer alarm overlay + floating chip -->
     <div id="pomo-alarm" style="display:none;position:fixed;inset:0;z-index:300;background:rgba(2,6,23,.92);align-items:center;justify-content:center;padding:24px;">
         <div style="max-width:340px;width:100%;text-align:center;background:linear-gradient(145deg,#be123c,#4c1d95);border-radius:24px;padding:28px 20px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.6);">
             <div id="pomo-alarm-icon" style="font-size:56px;">⏰</div>
             <div id="pomo-alarm-title" style="font-size:22px;font-weight:800;margin-top:6px;">സമയമായി!</div>
-            <div id="pomo-alarm-sub" style="font-size:13px;opacity:.9;margin:6px 0 18px;"></div>
-            <button id="pomo-alarm-primary" onclick="pscPomo.alarmPrimary()" style="width:100%;padding:12px;border-radius:14px;background:#fff;color:#4c1d95;font-weight:800;font-size:14px;border:none;margin-bottom:8px;"></button>
+            <div id="pomo-alarm-sub" style="font-size:13px;opacity:.9;margin:6px 0 16px;"></div>
+            <button id="pomo-alarm-primary" onclick="pscPomo.alarmPrimary()" style="width:100%;padding:12px;border-radius:14px;background:#fff;color:#4c1d95;font-weight:800;font-size:14px;border:none;margin-bottom:12px;"></button>
+            <div style="font-size:11px;opacity:.85;margin-bottom:6px;">😴 Snooze – കഴിഞ്ഞ ടൈമർ ഇത്ര മിനിറ്റ് കൂടി തുടരും</div>
+            <div id="pomo-snooze-row" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px;"></div>
             <button onclick="pscPomo.stopAlarm()" style="width:100%;padding:11px;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:13px;border:1px solid rgba(255,255,255,.35);">🔕 അലാറം നിർത്തുക</button>
         </div>
     </div>
