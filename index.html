@@ -64,6 +64,7 @@
         #section-practice { --ac:#059669; --acrgb:5,150,105; --ac2:#0f766e; --actxt:#99f6e4; }
         #section-study_zone { --ac:#9333ea; --acrgb:147,51,234; --ac2:#be185d; --actxt:#fbcfe8; }
         #section-study-practice { --ac:#9333ea; --acrgb:147,51,234; --ac2:#be185d; --actxt:#fbcfe8; }
+        #section-pomodoro { --ac:#e11d48; --acrgb:225,29,72; --ac2:#9333ea; --actxt:#fecdd3; }
         #section-todo { --ac:#16a34a; --acrgb:22,163,74; --ac2:#0f766e; --actxt:#bbf7d0; }
         #section-tracker { --ac:#0284c7; --acrgb:2,132,199; --ac2:#0f766e; --actxt:#bae6fd; }
         #section-admin_panel { --ac:#e11d48; --acrgb:225,29,72; --ac2:#c2410c; --actxt:#fecdd3; }
@@ -71,31 +72,31 @@
         #section-notes-subtopics { --ac:#16a34a; --acrgb:22,163,74; --ac2:#0f766e; --actxt:#bbf7d0; }
         #section-gemini-notes-subtopics { --ac:#ca8a04; --acrgb:202,138,4; --ac2:#c2410c; --actxt:#fde68a; }
 
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-slate-800 {
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-slate-800 {
             background: linear-gradient(145deg, rgba(var(--acrgb),0.16), #111827 60%) !important;
             border: 1px solid rgba(var(--acrgb),0.55) !important;
             border-radius: 1.5rem !important;
             box-shadow: 0 8px 22px rgba(0,0,0,0.4) !important;
         }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-slate-900 {
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-slate-900 {
             background: rgba(8,13,26,0.75) !important;
             border-color: rgba(var(--acrgb),0.40) !important;
             border-radius: 1rem !important;
         }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .border-slate-700 { border-color: rgba(var(--acrgb),0.40) !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .border-slate-800 { border-color: rgba(var(--acrgb),0.30) !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .border-slate-700 { border-color: rgba(var(--acrgb),0.40) !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .border-slate-800 { border-color: rgba(var(--acrgb),0.30) !important; }
 
         /* വായിക്കാൻ എളുപ്പത്തിന്: മങ്ങിയ അക്ഷരങ്ങൾ തെളിച്ചമുള്ളതാക്കി */
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-300 { color: #f1f5f9 !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-400 { color: #e2e8f0 !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-500 { color: #cbd5e1 !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-600 { color: #cbd5e1 !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-indigo-300, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-indigo-400, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-amber-400, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-amber-300 { color: var(--actxt) !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-emerald-400 { color: #6ee7b7 !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-red-400, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-rose-300, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-rose-400 { color: #fda4af !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) p, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) label, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) li, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) span { text-shadow: none; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-300 { color: #f1f5f9 !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-400 { color: #e2e8f0 !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-500 { color: #cbd5e1 !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-600 { color: #cbd5e1 !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-indigo-300, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-indigo-400, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-amber-400, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-amber-300 { color: var(--actxt) !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-emerald-400 { color: #6ee7b7 !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-red-400, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-rose-300, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-rose-400 { color: #fda4af !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) p, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) label, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) li, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) span { text-shadow: none; }
 
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) h2 {
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) h2 {
             display: block;
             background: linear-gradient(135deg, var(--ac), var(--ac2));
             color: #fff !important;
@@ -105,26 +106,26 @@
             text-shadow: 0 1px 2px rgba(0,0,0,0.45);
             box-shadow: 0 6px 16px rgba(var(--acrgb),0.35);
         }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-indigo-600, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) [class*="hover:bg-indigo-700"] {
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-indigo-600, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) [class*="hover:bg-indigo-700"] {
             background: linear-gradient(135deg, var(--ac), var(--ac2)) !important;
             color: #fff !important;
             text-shadow: 0 1px 2px rgba(0,0,0,0.45);
             box-shadow: 0 6px 16px rgba(var(--acrgb),0.35);
         }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) [class*="hover:bg-indigo-700"]:active { filter: brightness(0.9); transform: scale(0.98); }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) select, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea {
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) [class*="hover:bg-indigo-700"]:active { filter: brightness(0.9); transform: scale(0.98); }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) select, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea {
             background: rgba(8,13,26,0.85) !important;
             color: #fff !important;
             border-color: rgba(var(--acrgb),0.55) !important;
             border-radius: 0.85rem !important;
         }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input::placeholder, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea::placeholder { color: #94a3b8 !important; }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input:focus, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) select:focus, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea:focus {
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input::placeholder, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea::placeholder { color: #94a3b8 !important; }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input:focus, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) select:focus, :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea:focus {
             outline: none;
             border-color: var(--ac) !important;
             box-shadow: 0 0 0 3px rgba(var(--acrgb),0.35);
         }
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(var(--acrgb),0.7); }
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(var(--acrgb),0.7); }
 
         /* ടാബ് ബാർ: ഓരോ ടാബിനും സ്വന്തം നിറം */
         .tab-btn {
@@ -308,7 +309,7 @@
         }
         button[class*="bg-amber-950"]:hover { background: rgba(245,158,11,0.26) !important; }
         /* ചെറിയ "തിരികെ" ബട്ടണുകൾ (ടാബ് തീമിനുള്ളിൽ) */
-        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) button.bg-slate-800 {
+        :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) button.bg-slate-800 {
             background: rgba(var(--acrgb),0.20) !important;
             border: 1px solid rgba(var(--acrgb),0.6) !important;
             border-radius: 0.9rem !important;
@@ -444,19 +445,19 @@
         /* colored buttons keep white text */
         html.theme-light :is(.bg-indigo-500,.bg-indigo-600,.bg-indigo-700,.bg-emerald-500,.bg-emerald-600,.bg-emerald-700,.bg-amber-500,.bg-amber-600,.bg-amber-700,.bg-red-600,.bg-red-700,.bg-rose-600,.bg-rose-700,[class*="from-purple"]), html.theme-light :is(.bg-indigo-500,.bg-indigo-600,.bg-indigo-700,.bg-emerald-500,.bg-emerald-600,.bg-emerald-700,.bg-amber-500,.bg-amber-600,.bg-amber-700,.bg-red-600,.bg-red-700,.bg-rose-600,.bg-rose-700,[class*="from-purple"]) .text-white { color:#ffffff !important; }
         /* tab-themed sections */
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-slate-800 { background: linear-gradient(145deg, rgba(var(--acrgb),0.10), #ffffff 62%) !important; border:1px solid rgba(var(--acrgb),0.40) !important; box-shadow:0 6px 18px rgba(15,23,42,0.08) !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-slate-900 { background:#f8fafc !important; border-color:rgba(var(--acrgb),0.30) !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-300 { color:#334155 !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-400 { color:#475569 !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-500, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-600 { color:#64748b !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-indigo-300, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-indigo-400, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-amber-400, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-amber-300 { color:var(--ac) !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-emerald-400 { color:#047857 !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-red-400, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-rose-300, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-rose-400 { color:#be123c !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) select, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea { background:#ffffff !important; color:#0f172a !important; border-color:rgba(var(--acrgb),0.45) !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input::placeholder, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea::placeholder { color:#94a3b8 !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) button.bg-slate-800 { background:rgba(var(--acrgb),0.10) !important; border:1px solid rgba(var(--acrgb),0.45) !important; color:#1e293b !important; box-shadow:0 2px 6px rgba(15,23,42,0.08) !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) h2 { color:#ffffff !important; }
-        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) h2[class], html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) h2[class] * { color:#ffffff !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-slate-800 { background: linear-gradient(145deg, rgba(var(--acrgb),0.10), #ffffff 62%) !important; border:1px solid rgba(var(--acrgb),0.40) !important; box-shadow:0 6px 18px rgba(15,23,42,0.08) !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .bg-slate-900 { background:#f8fafc !important; border-color:rgba(var(--acrgb),0.30) !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-300 { color:#334155 !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-400 { color:#475569 !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-500, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-slate-600 { color:#64748b !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-indigo-300, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-indigo-400, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-amber-400, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-amber-300 { color:var(--ac) !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-emerald-400 { color:#047857 !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-red-400, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-rose-300, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) .text-rose-400 { color:#be123c !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) select, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea { background:#ffffff !important; color:#0f172a !important; border-color:rgba(var(--acrgb),0.45) !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) input::placeholder, html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) textarea::placeholder { color:#94a3b8 !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) button.bg-slate-800 { background:rgba(var(--acrgb),0.10) !important; border:1px solid rgba(var(--acrgb),0.45) !important; color:#1e293b !important; box-shadow:0 2px 6px rgba(15,23,42,0.08) !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) h2 { color:#ffffff !important; }
+        html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) h2[class], html.theme-light :is(#section-revision, #section-practice, #section-study_zone, #section-study-practice, #section-tracker, #section-todo, #section-pomodoro, #section-admin_panel, #section-subtopics, #section-notes-subtopics, #section-gemini-notes-subtopics) h2[class] * { color:#ffffff !important; }
         /* buttons */
         html.theme-light button.bg-slate-700, html.theme-light button.bg-slate-700:hover { background:linear-gradient(135deg,#e2e8f0,#cbd5e1) !important; border:1px solid #cbd5e1 !important; color:#1e293b !important; box-shadow:0 2px 6px rgba(15,23,42,0.10) !important; }
         html.theme-light .tab-btn { background:linear-gradient(145deg, rgba(var(--t1rgb),0.12), #ffffff) !important; border:1px solid rgba(var(--t1rgb),0.45) !important; color:#1e293b !important; }
@@ -566,6 +567,27 @@
     window.__pscStoreReady = Promise.race([init, timeout]);
 })();
     </script>
+
+<style id="psc-pomo-css">
+/* ===== Exam focus mode: പരീക്ഷ/പ്രാക്ടീസ് സമയത്ത് മുകളിലെ ടാബുകൾ ഒഴിവാക്കി ചോദ്യത്തിന് കൂടുതൽ സ്ഥലം ===== */
+body.exam-focus header { display:none !important; }
+body.exam-focus #psc-main-nav { display:none !important; }
+body.exam-focus #fs-toggle-btn, body.exam-focus #pomo-chip { display:none !important; }
+body.exam-focus main { padding:8px 8px 20px !important; max-width:100% !important; }
+body.exam-focus #mock-interface { padding:12px !important; border-radius:16px !important; }
+body.exam-focus #mock-interface > * + * { margin-top:12px !important; }
+body.exam-focus #mock-interface > div:first-child { padding-bottom:8px !important; }
+body.exam-focus #practice-session > div { padding:12px !important; }
+body.exam-focus #practice-session > div > * + * { margin-top:12px !important; }
+body.exam-focus #practice-session h2 { padding:.3rem .7rem !important; font-size:.85rem !important; }
+/* Pomodoro */
+#pomo-ring-fg { transition: stroke-dashoffset .25s linear; }
+.pomo-mode-btn { flex:1; padding:8px 4px; border-radius:12px; font-size:12px; font-weight:700; border:1px solid rgba(148,163,184,.4); background:rgba(8,13,26,.6); color:#e2e8f0; }
+.pomo-num { width:100%; padding:8px; border-radius:10px; text-align:center; font-weight:700; background:#0b1220; color:#f8fafc; border:1px solid rgba(148,163,184,.4); }
+.pomo-preset { padding:6px 12px; border-radius:9999px; font-size:12px; font-weight:700; border:1px solid rgba(148,163,184,.45); background:rgba(8,13,26,.6); color:#e2e8f0; }
+html.theme-light .pomo-mode-btn, html.theme-light .pomo-preset { background:#fff; color:#1e293b; }
+html.theme-light .pomo-num { background:#fff; color:#0f172a; }
+</style>
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col">
 
@@ -598,12 +620,13 @@
     <main class="flex-1 max-w-4xl w-full mx-auto p-4 space-y-6 pb-24">
 
         <!-- Navigation Tabs -->
-        <div class="flex overflow-x-auto space-x-2 pb-2 custom-scrollbar">
+        <div id="psc-main-nav" class="flex overflow-x-auto space-x-2 pb-2 custom-scrollbar">
             <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn px-4 py-2 bg-indigo-600 text-white rounded-xl text-sm font-medium whitespace-nowrap shadow">🏠 ഹോം (Home)</button>
             <button onclick="switchTab('revision')" id="btn-revision" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">🎯 Custom Revision</button>
             <button onclick="switchTab('practice')" id="btn-practice" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">✍️ Practice Zone</button>
             <button onclick="switchTab('study_zone')" id="btn-study_zone" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">📚 Study Zone</button>
             <button onclick="switchTab('todo')" id="btn-todo" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">✅ Todo List</button>
+            <button onclick="switchTab('pomodoro')" id="btn-pomodoro" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">⏱️ Pomodoro</button>
             <button onclick="switchTab('tracker')" id="btn-tracker" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">📊 Progress Tracker</button>
             <button onclick="switchTab('admin_panel')" id="btn-admin_panel" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">🛡️ Admin Panel</button>
             <button onclick="switchTab('settings')" id="btn-settings" class="tab-btn px-4 py-2 bg-slate-800 text-slate-300 border border-slate-700 rounded-xl text-sm font-medium whitespace-nowrap">⚙️ Settings</button>
@@ -1117,6 +1140,65 @@
             <button onclick="backToPracticeList()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl text-sm font-medium transition shadow">← പ്രാക്ടീസ് ലിസ്റ്റിലേക്ക് മടങ്ങുക</button>
             <button onclick="switchTab('dashboard')" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-sm font-medium">ഹോമിലേക്ക് മടങ്ങുക</button>
         </div>
+
+        <!-- TAB: Pomodoro -->
+        <section id="section-pomodoro" class="hidden space-y-4">
+            <h2 class="text-lg font-bold text-indigo-400">⏱️ Pomodoro ടൈമർ</h2>
+            <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-xl space-y-4">
+                <div class="flex gap-2">
+                    <button id="pomo-mode-focus" class="pomo-mode-btn" onclick="pscPomo.setMode('focus')">📖 പഠനം</button>
+                    <button id="pomo-mode-short" class="pomo-mode-btn" onclick="pscPomo.setMode('short')">☕ ചെറിയ ബ്രേക്ക്</button>
+                    <button id="pomo-mode-long" class="pomo-mode-btn" onclick="pscPomo.setMode('long')">🌴 വലിയ ബ്രേക്ക്</button>
+                </div>
+                <div class="relative mx-auto" style="width:250px;height:250px;">
+                    <svg viewBox="0 0 120 120" style="width:100%;height:100%;transform:rotate(-90deg);">
+                        <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="7"></circle>
+                        <circle id="pomo-ring-fg" cx="60" cy="60" r="54" fill="none" stroke="#f43f5e" stroke-width="7" stroke-linecap="round" stroke-dasharray="339.292" stroke-dashoffset="0"></circle>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <div id="pomo-time" class="text-5xl font-extrabold text-white" style="font-variant-numeric:tabular-nums;">25:00</div>
+                        <div id="pomo-mode-label" class="text-xs font-bold mt-1 text-slate-300">പഠനം</div>
+                        <div id="pomo-dots" class="mt-2 text-sm"></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="pscPomo.reset()" class="bg-slate-700 hover:bg-slate-600 text-white py-3 rounded-xl text-sm font-bold">↺ Reset</button>
+                    <button id="pomo-start-btn" onclick="pscPomo.toggle()" class="text-white py-3 rounded-xl text-sm font-extrabold shadow" style="background:#e11d48;">▶ Start</button>
+                    <button onclick="pscPomo.skip()" class="bg-slate-700 hover:bg-slate-600 text-white py-3 rounded-xl text-sm font-bold">⏭ Skip</button>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-md space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-indigo-400">📅 ഇന്നത്തെ പഠനം</h3>
+                    <button onclick="pscOpenDailyProgress()" class="text-[11px] underline text-slate-400">Daily Progress കാണുക ›</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="bg-slate-900 border border-slate-700 rounded-2xl py-3 text-center"><div id="pomo-today-time" class="text-xl font-extrabold" style="color:#fb7185;">0m</div><div class="text-[10px] text-slate-400">പഠിച്ച സമയം</div></div>
+                    <div class="bg-slate-900 border border-slate-700 rounded-2xl py-3 text-center"><div id="pomo-today-sess" class="text-xl font-extrabold" style="color:#fbbf24;">0</div><div class="text-[10px] text-slate-400">🍅 പൂർത്തിയായ സെഷൻ</div></div>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-md space-y-3">
+                <h3 class="text-sm font-bold text-indigo-400">⚙️ ക്രമീകരണം</h3>
+                <div class="flex flex-wrap gap-2">
+                    <button class="pomo-preset" onclick="pscPomo.preset(25,5,15)">25 / 5</button>
+                    <button class="pomo-preset" onclick="pscPomo.preset(30,5,15)">30 / 5</button>
+                    <button class="pomo-preset" onclick="pscPomo.preset(45,10,20)">45 / 10</button>
+                    <button class="pomo-preset" onclick="pscPomo.preset(50,10,20)">50 / 10</button>
+                </div>
+                <div class="grid grid-cols-4 gap-2 text-center">
+                    <label class="text-[10px] text-slate-400">പഠനം (മിനിറ്റ്)<input id="pomo-cfg-focus" type="number" min="1" max="180" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                    <label class="text-[10px] text-slate-400">ചെറിയ ബ്രേക്ക്<input id="pomo-cfg-short" type="number" min="1" max="60" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                    <label class="text-[10px] text-slate-400">വലിയ ബ്രേക്ക്<input id="pomo-cfg-long" type="number" min="1" max="90" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                    <label class="text-[10px] text-slate-400">വലിയ ബ്രേക്ക് ഓരോ<input id="pomo-cfg-every" type="number" min="2" max="10" class="pomo-num mt-1" onchange="pscPomo.cfgChange()"></label>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-300"><input id="pomo-cfg-sound" type="checkbox" onchange="pscPomo.cfgChange()"> 🔔 അലാറം ശബ്ദം + വൈബ്രേഷൻ</label>
+                <label class="flex items-center gap-2 text-xs text-slate-300"><input id="pomo-cfg-wake" type="checkbox" onchange="pscPomo.cfgChange()"> 📱 ടൈമർ ഓടുമ്പോൾ സ്ക്രീൻ ഓഫ് ആകാതിരിക്കട്ടെ (അലാറം ഉറപ്പാക്കാൻ)</label>
+                <label class="flex items-center gap-2 text-xs text-slate-300"><input id="pomo-cfg-auto" type="checkbox" onchange="pscPomo.cfgChange()"> ⏭ അടുത്ത സെഷൻ തനിയെ തുടങ്ങുക</label>
+                <p class="text-[10px] text-slate-500">ഫോൺ ലോക്ക് ആയാൽ ബ്രൗസറിന് അലാറം മുഴക്കാൻ കഴിയില്ല; അതിനാൽ സ്ക്രീൻ ഓൺ ആയി വയ്ക്കുന്ന ഓപ്ഷൻ ഓണാക്കി വയ്ക്കുക. പഠിച്ച സമയം ടൈമർ നിർത്തുമ്പോഴും 15 സെക്കൻഡ് ഇടവിട്ടും സേവ് ആകും.</p>
+            </div>
+        </section>
 
         <!-- TAB: Todo List -->
         <section id="section-todo" class="hidden space-y-4">
@@ -2030,8 +2112,9 @@
         function pscRenderDailyProgress() {
             const panel = document.getElementById('trk-panel-dprog'); if(!panel) return;
             const dl = pscUD().dailyLog || {}, goalNow = pscGoal();
-            const keys = Object.keys(dl).filter(k => (dl[k].questions || 0) > 0).sort();
-            if(!keys.length) { panel.innerHTML = `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl text-xs text-slate-400">ഇതുവരെ ചോദ്യങ്ങൾ ചെയ്തിട്ടില്ല. Practice / Mock Test ചെയ്യുമ്പോൾ ദിവസേനയുള്ള കണക്ക് ഇവിടെ സേവ് ആകും.</div>`; return; }
+            const sl0 = pscUD().studyLog || {};
+            const keys = Array.from(new Set(Object.keys(dl).filter(k => (dl[k].questions || 0) > 0).concat(Object.keys(sl0).filter(k => (sl0[k].sec || 0) > 0)))).sort();
+            if(!keys.length) { panel.innerHTML = pscStudyTimeCardHtml() + `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl text-xs text-slate-400">ഇതുവരെ ചോദ്യങ്ങൾ ചെയ്തിട്ടില്ല. Practice / Mock Test ചെയ്യുമ്പോൾ ദിവസേനയുള്ള കണക്ക് ഇവിടെ സേവ് ആകും.</div>`; return; }
             let days = [];
             const end = new Date(); end.setHours(0, 0, 0, 0);
             for(let d = new Date(keys[0] + 'T00:00:00'); d <= end; d.setDate(d.getDate() + 1)) {
@@ -2072,9 +2155,9 @@
                     <div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-200">${label}${x.d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span><span class="text-xs font-bold">${delta}</span></div>
                     <div class="flex items-end justify-between"><span class="text-lg font-extrabold" style="color:${col}">${x.q}<span class="text-xs text-slate-400 font-bold">/${x.g}</span></span><span class="text-[11px] text-slate-400">${x.t} ടെസ്റ്റ് · കൃത്യത ${x.q ? Math.round(x.c * 100 / x.q) : 0}%</span></div>
                     <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden border border-slate-700"><div style="width:${Math.min(100, Math.round(x.q * 100 / x.g))}%;background:${col};" class="h-full"></div></div>
-                    <div class="flex flex-wrap gap-1.5 items-center">${status}</div></div>`;
+                    <div class="flex flex-wrap gap-1.5 items-center">${status}${pscStudyBadge(x.k)}</div></div>`;
             }).join('');
-            panel.innerHTML = top + `<div class="bg-slate-800 border border-slate-700 p-3 rounded-2xl shadow-md space-y-2"><h3 class="text-sm font-bold text-indigo-400 px-1">🗂️ ദിവസവും (പുതിയത് മുകളിൽ)</h3><div class="space-y-2 overflow-y-auto custom-scrollbar pr-1" style="max-height:60vh;">${rows}</div></div>`;
+            panel.innerHTML = top + pscStudyTimeCardHtml() + `<div class="bg-slate-800 border border-slate-700 p-3 rounded-2xl shadow-md space-y-2"><h3 class="text-sm font-bold text-indigo-400 px-1">🗂️ ദിവസവും (പുതിയത് മുകളിൽ)</h3><div class="space-y-2 overflow-y-auto custom-scrollbar pr-1" style="max-height:60vh;">${rows}</div></div>`;
         }
         function pscGoal() { const g = Number(pscUD().dailyGoal); return g > 0 ? g : 200; }
         function pscSetGoal() {
@@ -2550,6 +2633,9 @@
                 updateAuthUI();
                 applyTheme(pscStoredTheme());
                 pscRemindRender();
+            } else if(tabId === 'pomodoro') {
+                document.getElementById('section-pomodoro').classList.remove('hidden');
+                try { pscPomo.render(true); } catch(e) {}
             } else if(tabId === 'todo') {
                 document.getElementById('section-todo').classList.remove('hidden');
                 renderTodoUI();
@@ -6852,6 +6938,300 @@
         fixAllMatchingAnswers();
         comboWrap('loadDataFromFirebase', null, fixAllMatchingAnswers);
         comboWrap('renderPracticeLanding', fixAllMatchingAnswers, null);
+
+        // =================== POMODORO + EXAM FOCUS + STUDY TIME ===================
+        function pscFmtDur(sec) {
+            sec = Math.max(0, Math.round(sec || 0));
+            const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+            return h > 0 ? `${h}h ${m}m` : `${m}m`;
+        }
+        function pscStudyLogGet() {
+            const ud = pscUD();
+            if(!ud.studyLog || typeof ud.studyLog !== 'object' || Array.isArray(ud.studyLog)) ud.studyLog = {};
+            return ud.studyLog;
+        }
+        function pscStudyBadge(k) {
+            const e = (pscUD().studyLog || {})[k];
+            if(!e || !(e.sec > 0)) return '';
+            return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold" style="background:#f43f5e22;color:#fb7185;border:1px solid #f43f5e77;">⏱️ ${pscFmtDur(e.sec)}${e.sessions ? ' · 🍅' + e.sessions : ''}</span>`;
+        }
+        function pscStudyTimeCardHtml() {
+            try {
+                const sl = pscStudyLogGet(), n = Math.max(7, Number(dpRange) || 30);
+                const per = [];
+                for(let i = n - 1; i >= 0; i--) { const k = dayKey(new Date(Date.now() - i * 864e5)); per.push({ k, s: (sl[k] && sl[k].sec) || 0 }); }
+                let todaySec = per[per.length - 1].s;
+                try { todaySec = pscPomo.todaySec(); } catch(e) {}
+                const l7 = per.slice(-7), avg7 = l7.reduce((a, x) => a + x.s, 0) / 7;
+                const all = Object.keys(sl).map(k => sl[k].sec || 0);
+                const best = Math.max(0, ...all), total = all.reduce((a, b) => a + b, 0);
+                const W = 300, H = 110, pl = 4, pt = 14, pb = 14, ih = H - pt - pb, bw = (W - 2 * pl) / per.length;
+                const mx = Math.max(1800, ...per.map(x => x.s)) * 1.1;
+                const bars = per.map((x, i) => { const h = (x.s / mx) * ih; return `<rect x="${(pl + i * bw + bw * 0.15).toFixed(1)}" y="${(H - pb - h).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${Math.max(h, x.s > 0 ? 1.5 : 0).toFixed(1)}" rx="1.5" fill="${x.s > 0 ? '#f43f5e' : 'rgba(148,163,184,.25)'}"/>`; }).join('');
+                const tile = (v, l, c) => `<div class="bg-slate-900 border border-slate-700 rounded-2xl py-2.5 text-center"><div class="text-base font-extrabold" style="color:${c}">${v}</div><div class="text-[10px] text-slate-400">${l}</div></div>`;
+                return `<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl shadow-md space-y-3">
+                    <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-indigo-400">⏱️ പഠന സമയം (Pomodoro)</h3><button onclick="switchTab('pomodoro')" class="text-[11px] underline text-slate-400">ടൈമർ തുടങ്ങുക ›</button></div>
+                    <div class="grid grid-cols-4 gap-2">${tile(pscFmtDur(todaySec), 'ഇന്ന്', '#fb7185')}${tile(pscFmtDur(avg7), '7 ദിവസ ശരാശരി', '#6366f1')}${tile(pscFmtDur(best), 'ഏറ്റവും കൂടുതൽ', '#f59e0b')}${tile(pscFmtDur(total), 'ആകെ', '#10b981')}</div>
+                    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:120px;">${bars}<text x="${pl}" y="9" font-size="8" fill="#94a3b8">${pscFmtDur(mx / 1.1)}</text></svg>
+                    <p class="text-[10px] text-slate-500">പഠന (Focus) സമയം മാത്രം കണക്കാക്കുന്നു · ബ്രേക്ക് ഒഴികെ · അവസാനത്തെ ${n} ദിവസം</p></div>`;
+            } catch(e) { console.log('study card', e); return ''; }
+        }
+
+        // ---- Exam focus: പരീക്ഷ/പ്രാക്ടീസ് സമയത്ത് ടാബുകൾ മറയ്ക്കുന്നു ----
+        function pscSyncExamFocus() {
+            const vis = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+            const on = vis('mock-interface') || (vis('section-practice') && vis('practice-session'));
+            const was = document.body.classList.contains('exam-focus');
+            document.body.classList.toggle('exam-focus', on);
+            if(on && !was) { try { window.scrollTo(0, 0); } catch(e) {} }
+            try { pscPomo.render(); } catch(e) {}
+        }
+        (function () {
+            try {
+                const mo = new MutationObserver(pscSyncExamFocus);
+                ['mock-interface', 'practice-session', 'section-practice'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if(el) mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+                });
+                pscSyncExamFocus();
+            } catch(e) { console.log('exam focus', e); }
+        })();
+
+        // ---- Pomodoro ----
+        const pscPomo = (function () {
+            const CFG_KEY = 'psc_pomo_cfg', ST_KEY = 'psc_pomo_state';
+            const MODES = {
+                focus: { label: 'പഠനം', icon: '📖', col: '#f43f5e' },
+                short: { label: 'ചെറിയ ബ്രേക്ക്', icon: '☕', col: '#10b981' },
+                long:  { label: 'വലിയ ബ്രേക്ക്', icon: '🌴', col: '#38bdf8' }
+            };
+            let cfg = { focus: 25, short: 5, long: 15, every: 4, sound: true, wake: true, auto: false };
+            let st = { mode: 'focus', running: false, endAt: 0, remain: 25 * 60, lastLog: 0, cycle: 0 };
+            let iv = null, audioCtx = null, alarmTimer = null, alarmStop = null, wakeLock = null;
+            const baseTitle = document.title;
+            try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch(e) {}
+            try { Object.assign(st, JSON.parse(localStorage.getItem(ST_KEY) || '{}')); } catch(e) {}
+            if(!MODES[st.mode]) st.mode = 'focus';
+            const $ = id => document.getElementById(id);
+            const dur = m => Math.max(1, Number(cfg[m]) || 1) * 60;
+            function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch(e) {} }
+            function saveSt() { try { localStorage.setItem(ST_KEY, JSON.stringify(st)); } catch(e) {} }
+
+            // പഠന സമയം രേഖപ്പെടുത്തൽ
+            function addStudy(sec, sessions, sync) {
+                if(!(sec > 0) && !sessions) return;
+                const log = pscStudyLogGet(), k = dayKey();
+                const e = log[k] || { sec: 0, sessions: 0 };
+                e.sec = (e.sec || 0) + Math.round(sec || 0);
+                e.sessions = (e.sessions || 0) + (sessions || 0);
+                log[k] = e;
+                pscSaveUD(!!sync);
+            }
+            function flush(now, sync) {
+                if(!(st.running && st.mode === 'focus')) return;
+                const upto = Math.min(now, st.endAt), d = (upto - st.lastLog) / 1000;
+                if(d > 0) { addStudy(d, 0, sync); st.lastLog = upto; }
+                saveSt();
+            }
+            function todaySec() {
+                const e = (pscUD().studyLog || {})[dayKey()];
+                let s = (e && e.sec) || 0;
+                if(st.running && st.mode === 'focus') s += Math.max(0, (Math.min(Date.now(), st.endAt) - st.lastLog) / 1000);
+                return s;
+            }
+
+            // ശബ്ദം / വൈബ്രേഷൻ / നോട്ടിഫിക്കേഷൻ
+            function ensureAudio() {
+                try {
+                    if(!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if(AC) audioCtx = new AC(); }
+                    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                } catch(e) {}
+            }
+            function beep(freq, t0, len) {
+                if(!audioCtx) return;
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.type = 'sine'; o.frequency.value = freq;
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+                o.connect(g); g.connect(audioCtx.destination);
+                o.start(t0); o.stop(t0 + len + 0.05);
+            }
+            function pattern() {
+                if(cfg.sound) {
+                    ensureAudio();
+                    if(audioCtx) { const t = audioCtx.currentTime + 0.05; beep(880, t, 0.25); beep(880, t + 0.35, 0.25); beep(1175, t + 0.7, 0.45); }
+                    try { if(navigator.vibrate) navigator.vibrate([350, 150, 350, 150, 500]); } catch(e) {}
+                }
+            }
+            function startAlarm(loop) {
+                stopAlarmSound();
+                pattern();
+                if(loop) {
+                    alarmTimer = setInterval(pattern, 2200);
+                    alarmStop = setTimeout(stopAlarmSound, 90000);
+                }
+            }
+            function stopAlarmSound() {
+                clearInterval(alarmTimer); clearTimeout(alarmStop); alarmTimer = null; alarmStop = null;
+                try { if(navigator.vibrate) navigator.vibrate(0); } catch(e) {}
+            }
+            function notify(title, body) {
+                try {
+                    if(!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+                    const opts = { body, icon: 'icon-192.png', tag: 'psc-pomo', renotify: true, vibrate: [300, 150, 300] };
+                    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
+                        navigator.serviceWorker.getRegistration().then(r => { if(r && r.showNotification) r.showNotification(title, opts); else new Notification(title, opts); }).catch(() => { try { new Notification(title, opts); } catch(e) {} });
+                    } else new Notification(title, opts);
+                } catch(e) {}
+            }
+            async function lockScreen() {
+                try { if(cfg.wake && st.running && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch(e) { wakeLock = null; }
+            }
+            function unlockScreen() { try { if(wakeLock) wakeLock.release(); } catch(e) {} wakeLock = null; }
+
+            // നിയന്ത്രണം
+            function startTick() { clearInterval(iv); iv = setInterval(tick, 250); }
+            function start() {
+                ensureAudio();
+                try { if('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch(e) {}
+                hideAlarm(); stopAlarmSound();
+                const now = Date.now();
+                st.running = true; st.endAt = now + st.remain * 1000; st.lastLog = now;
+                saveSt(); startTick(); lockScreen(); render(true);
+            }
+            function pause() {
+                flush(Date.now(), true);
+                st.remain = Math.max(1, Math.round((st.endAt - Date.now()) / 1000));
+                st.running = false; clearInterval(iv); unlockScreen(); saveSt(); render(true);
+            }
+            function toggle() { st.running ? pause() : start(); }
+            function stopCurrent() {
+                if(st.running) flush(Date.now(), true);
+                st.running = false; clearInterval(iv); unlockScreen();
+            }
+            function reset() { stopCurrent(); stopAlarmSound(); hideAlarm(); st.remain = dur(st.mode); saveSt(); render(true); }
+            function setMode(m) {
+                if(!MODES[m]) return;
+                if(st.running && !confirm('ടൈമർ ഓടിക്കൊണ്ടിരിക്കുന്നു. മാറണോ? (ഇതുവരെ പഠിച്ച സമയം സേവ് ചെയ്യും)')) return;
+                stopCurrent(); st.mode = m; st.remain = dur(m); saveSt(); render(true);
+            }
+            function nextMode() { return st.mode === 'focus' ? ((st.cycle > 0 && st.cycle % Math.max(2, Number(cfg.every) || 4) === 0) ? 'long' : 'short') : 'focus'; }
+            function skip() {
+                if(st.mode === 'focus') { stopCurrent(); st.mode = nextMode(); }
+                else { stopCurrent(); st.mode = 'focus'; }
+                st.remain = dur(st.mode); saveSt(); render(true);
+            }
+            function complete() {
+                const wasFocus = st.mode === 'focus';
+                if(wasFocus) { flush(st.endAt, false); addStudy(0, 1, true); st.cycle = (st.cycle || 0) + 1; }
+                else if(st.mode === 'long') st.cycle = 0;
+                st.running = false; clearInterval(iv); unlockScreen();
+                st.mode = wasFocus ? nextMode() : 'focus';
+                st.remain = dur(st.mode); saveSt();
+                const m = MODES[st.mode];
+                if(cfg.auto) { startAlarm(false); notify(wasFocus ? 'പഠന സെഷൻ കഴിഞ്ഞു' : 'ബ്രേക്ക് കഴിഞ്ഞു', m.label + ' തുടങ്ങുന്നു'); start(); return; }
+                showAlarm(wasFocus);
+                startAlarm(true);
+                notify(wasFocus ? '🍅 പഠന സെഷൻ കഴിഞ്ഞു!' : '⏰ ബ്രേക്ക് കഴിഞ്ഞു!', wasFocus ? 'ബ്രേക്ക് എടുക്കാം' : 'വീണ്ടും പഠിക്കാൻ സമയമായി');
+                render(true);
+            }
+            function tick() {
+                if(!st.running) { render(); return; }
+                const now = Date.now();
+                if(now >= st.endAt) { complete(); return; }
+                if(st.mode === 'focus' && now - st.lastLog >= 15000) flush(now, false);
+                render();
+            }
+
+            // അലാറം ഓവർലേ
+            function showAlarm(wasFocus) {
+                const o = $('pomo-alarm'); if(!o) return;
+                const m = MODES[st.mode];
+                $('pomo-alarm-icon').textContent = wasFocus ? '🍅' : '📖';
+                $('pomo-alarm-title').textContent = wasFocus ? 'പഠന സെഷൻ കഴിഞ്ഞു!' : 'ബ്രേക്ക് കഴിഞ്ഞു!';
+                $('pomo-alarm-sub').textContent = wasFocus ? `ഇനി ${m.label} (${Math.round(st.remain / 60)} മിനിറ്റ്)` : `ഇനി പഠനം (${Math.round(st.remain / 60)} മിനിറ്റ്)`;
+                $('pomo-alarm-primary').textContent = wasFocus ? `${m.icon} ${m.label} തുടങ്ങുക` : '📖 പഠനം തുടങ്ങുക';
+                o.style.display = 'flex';
+            }
+            function hideAlarm() { const o = $('pomo-alarm'); if(o) o.style.display = 'none'; }
+            function stopAlarm() { stopAlarmSound(); hideAlarm(); }
+            function alarmPrimary() { stopAlarmSound(); hideAlarm(); start(); }
+
+            // ക്രമീകരണം
+            function fillCfg() {
+                ['focus', 'short', 'long', 'every'].forEach(k => { const e = $('pomo-cfg-' + k); if(e && document.activeElement !== e) e.value = cfg[k]; });
+                ['sound', 'wake', 'auto'].forEach(k => { const e = $('pomo-cfg-' + k); if(e) e.checked = !!cfg[k]; });
+            }
+            function cfgChange() {
+                const num = (id, lo, hi, d) => { const e = $(id); let v = Math.round(Number(e && e.value)); if(!(v >= lo && v <= hi)) v = d; return v; };
+                cfg.focus = num('pomo-cfg-focus', 1, 180, 25); cfg.short = num('pomo-cfg-short', 1, 60, 5);
+                cfg.long = num('pomo-cfg-long', 1, 90, 15); cfg.every = num('pomo-cfg-every', 2, 10, 4);
+                ['sound', 'wake', 'auto'].forEach(k => { const e = $('pomo-cfg-' + k); if(e) cfg[k] = e.checked; });
+                saveCfg();
+                if(!st.running) { st.remain = dur(st.mode); saveSt(); }
+                if(!cfg.wake) unlockScreen(); else lockScreen();
+                fillCfg(); render(true);
+            }
+            function preset(f, s, l) {
+                if(st.running && !confirm('ടൈമർ ഓടുന്നു. പുതിയ സമയം ഉപയോഗിക്കണോ?')) return;
+                stopCurrent(); cfg.focus = f; cfg.short = s; cfg.long = l; saveCfg();
+                st.remain = dur(st.mode); saveSt(); fillCfg(); render(true);
+            }
+
+            // ഡിസ്പ്ലേ
+            function remainNow() { return st.running ? Math.max(0, Math.ceil((st.endAt - Date.now()) / 1000)) : st.remain; }
+            function fmt(sec) { return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
+            let lastFull = 0;
+            function render(full) {
+                const sec = remainNow(), m = MODES[st.mode], total = dur(st.mode);
+                const sec2 = $('section-pomodoro'), onTab = !!sec2 && !sec2.classList.contains('hidden');
+                if(onTab) {
+                    $('pomo-time').textContent = fmt(sec);
+                    const ring = $('pomo-ring-fg');
+                    ring.style.stroke = m.col;
+                    ring.setAttribute('stroke-dashoffset', String(339.292 * (1 - Math.min(1, Math.max(0, sec / total)))));
+                    if(full || Date.now() - lastFull > 1000) {
+                        lastFull = Date.now();
+                        $('pomo-mode-label').textContent = m.icon + ' ' + m.label;
+                        Object.keys(MODES).forEach(k => { const b = $('pomo-mode-' + k); if(b) { b.style.background = k === st.mode ? MODES[k].col : ''; b.style.color = k === st.mode ? '#fff' : ''; b.style.borderColor = k === st.mode ? MODES[k].col : ''; } });
+                        const sb = $('pomo-start-btn'); sb.textContent = st.running ? '⏸ Pause' : '▶ Start'; sb.style.background = st.running ? '#475569' : m.col;
+                        const every = Math.max(2, Number(cfg.every) || 4), done = (st.cycle || 0) % every;
+                        $('pomo-dots').textContent = Array.from({ length: every }, (_, i) => i < done ? '🍅' : '⚪').join(' ');
+                        const e = (pscUD().studyLog || {})[dayKey()];
+                        $('pomo-today-time').textContent = pscFmtDur(todaySec());
+                        $('pomo-today-sess').textContent = String((e && e.sessions) || 0);
+                    } else {
+                        $('pomo-today-time').textContent = pscFmtDur(todaySec());
+                    }
+                }
+                const chip = $('pomo-chip');
+                if(chip) {
+                    const show = st.running && !onTab && !document.body.classList.contains('exam-focus');
+                    chip.style.display = show ? 'block' : 'none';
+                    if(show) chip.textContent = m.icon + ' ' + fmt(sec);
+                }
+                document.title = st.running ? `${fmt(sec)} · ${m.label}` : baseTitle;
+            }
+
+            function init() {
+                fillCfg();
+                if(st.running) {
+                    if(Date.now() >= st.endAt) { complete(); }
+                    else { startTick(); lockScreen(); }
+                } else if(!(st.remain > 0)) st.remain = dur(st.mode);
+                render(true);
+            }
+            document.addEventListener('visibilitychange', () => {
+                if(!document.hidden) { if(st.running) { tick(); lockScreen(); } render(true); }
+                else if(st.running) flush(Date.now(), false);
+            });
+            window.addEventListener('pagehide', () => { try { flush(Date.now(), false); } catch(e) {} });
+            setTimeout(init, 0);
+            return { start, pause, toggle, reset, skip, setMode, stopAlarm, alarmPrimary, cfgChange, preset, render, todaySec,
+                     open() { switchTab('pomodoro'); } };
+        })();
+        // =================== END POMODORO ===================
     </script>
     <script>
         // IndexedDB ഡാറ്റ ലോഡ് ആയ ശേഷം മാത്രം ആപ്പിന്റെ പ്രധാന സ്ക്രിപ്റ്റ് പ്രവർത്തിപ്പിക്കുന്നു
@@ -6864,6 +7244,18 @@
             (window.__pscStoreReady || Promise.resolve()).then(boot, boot);
         })();
     </script>
+
+    <!-- Pomodoro alarm overlay + floating chip -->
+    <div id="pomo-alarm" style="display:none;position:fixed;inset:0;z-index:300;background:rgba(2,6,23,.92);align-items:center;justify-content:center;padding:24px;">
+        <div style="max-width:340px;width:100%;text-align:center;background:linear-gradient(145deg,#be123c,#4c1d95);border-radius:24px;padding:28px 20px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.6);">
+            <div id="pomo-alarm-icon" style="font-size:56px;">⏰</div>
+            <div id="pomo-alarm-title" style="font-size:22px;font-weight:800;margin-top:6px;">സമയമായി!</div>
+            <div id="pomo-alarm-sub" style="font-size:13px;opacity:.9;margin:6px 0 18px;"></div>
+            <button id="pomo-alarm-primary" onclick="pscPomo.alarmPrimary()" style="width:100%;padding:12px;border-radius:14px;background:#fff;color:#4c1d95;font-weight:800;font-size:14px;border:none;margin-bottom:8px;"></button>
+            <button onclick="pscPomo.stopAlarm()" style="width:100%;padding:11px;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:13px;border:1px solid rgba(255,255,255,.35);">🔕 അലാറം നിർത്തുക</button>
+        </div>
+    </div>
+    <button id="pomo-chip" onclick="pscPomo.open()" style="display:none;position:fixed;left:12px;bottom:84px;z-index:40;padding:8px 14px;border-radius:9999px;background:rgba(190,18,60,.94);color:#fff;font-weight:800;font-size:13px;border:1px solid rgba(255,255,255,.25);box-shadow:0 4px 12px rgba(0,0,0,.4);"></button>
 
     <!-- Full Screen ബട്ടൺ (ആപ്പ് ആയി ഇൻസ്റ്റാൾ ചെയ്തതാണെങ്കിൽ തനിയെ മറയും) -->
     <button id="fs-toggle-btn" onclick="toggleFullScreenMode()" style="display:none; position:fixed; right:12px; bottom:84px; z-index:40; width:44px; height:44px; border-radius:9999px; background:rgba(79,70,229,0.92); color:#fff; font-size:20px; border:1px solid rgba(255,255,255,0.25); box-shadow:0 4px 12px rgba(0,0,0,0.4);" aria-label="Full Screen">⛶</button>
