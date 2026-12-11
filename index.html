@@ -768,6 +768,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                         <button onclick="switchAdminSubSection('pdf_creator')" id="admin-btn-pdf_creator" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Mock Creator</button>
 <button onclick="switchAdminSubSection('add_more')" id="admin-btn-add_more" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Add More Qns</button>
 <button onclick="switchAdminSubSection('delete_mock')" id="admin-btn-delete_mock" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Mock</button>
+<button onclick="switchAdminSubSection('edit_module')" id="admin-btn-edit_module" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">✏️ Edit Course / Module Name</button>
 <button onclick="switchAdminSubSection('reported_qns')" id="admin-btn-reported_qns" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Reported Questions (<span class="rep-count-label">0</span>)</button>
                     </div>
                 </div>
@@ -863,8 +864,12 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     <select id="pdf-category" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></select>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-slate-300 mb-1">സബ് ടോപ്പിക്കിന്റെ പേര്:</label>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Course / സബ് ടോപ്പിക്കിന്റെ പേര് (ഉദാ: TRIGTURN, December):</label>
                     <input autocomplete="off" type="text" id="pdf-subtopic" placeholder="ഉദാഹരണത്തിന്: ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Module പേര് (ഓപ്ഷണൽ - Course-നുള്ളിലെ മൊഡ്യൂൾ):</label>
+                    <input autocomplete="off" type="text" id="pdf-module" placeholder="ഉദാഹരണത്തിന്: Module 1 - ഭരണഘടന" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">മോക്ക് ടെസ്റ്റിന്റെ പേര്:</label>
@@ -977,6 +982,29 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 <div id="delete-mock-container" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar p-1">
                     <p class="text-xs text-slate-500 text-center py-4">മോക്ക് ടെസ്റ്റുകൾ ഒന്നും ലഭ്യമല്ല.</p>
                 </div>
+            </div>
+
+            <!-- ADMIN SUB-SECTION: Edit Course / Module Name -->
+            <div id="admin-sub-edit_module" class="admin-sub-section hidden bg-slate-800 border border-slate-700 p-5 rounded-2xl space-y-4 shadow-md">
+                <h3 class="text-md font-bold text-amber-400">✏️ Course / Module പേര് എഡിറ്റ് ചെയ്യുക</h3>
+                <p class="text-xs text-slate-400">പേര് മാറ്റിയാൽ അതിലെ ടെസ്റ്റുകൾ, ചോദ്യങ്ങൾ, നോട്ടുകൾ എന്നിവ പുതിയ പേരിലേക്ക് തനിയെ മാറും.</p>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">മെയിൻ കാറ്റഗറി:</label>
+                    <select id="edit-mod-category" onchange="populateEditCourseList()" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Course (ഉദാ: TRIGTURN):</label>
+                    <select id="edit-mod-course" onchange="populateEditModuleList()" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Module (Course-ന്റെ പേര് മാറ്റാൻ ആദ്യ ഓപ്ഷൻ നിലനിർത്തുക):</label>
+                    <select id="edit-mod-name" onchange="onEditModuleSelected()" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">പുതിയ പേര്:</label>
+                    <input autocomplete="off" type="text" id="edit-mod-newname" placeholder="പുതിയ പേര്" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                </div>
+                <button onclick="saveModuleRename()" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-3 rounded-xl font-medium shadow transition">പേര് മാറ്റി സേവ് ചെയ്യുക</button>
             </div>
 
             <!-- ADMIN SUB-SECTION 5: Reported Questions -->
@@ -2046,10 +2074,56 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         function pscSortByDate(arr, nameOf) {
             return arr.map((x, i) => ({ x, i, k: pscDateKey(nameOf(x)) })).sort(pscCmpKeys).map(o => o.x);
         }
+        // ---- Daily CA: ഏറ്റവും പുതിയ തീയതി / മാസം ആദ്യം (31, 30, 29 ...) ----
+        function pscYearIn(s) { const m = String(s || '').match(/(?:^|\D)(20\d\d)(?!\d)/); return m ? +m[1] : null; }
+        const PSC_MONTH_NAMES = [['jan','ജനു'],['feb','ഫെബ്ര'],['mar','മാർ'],['apr','ഏപ്ര'],['may','മെയ്','മേയ്'],['jun','ജൂൺ'],['jul','ജൂലൈ'],['aug','ഓഗ','ആഗ'],['sep','സെപ്'],['oct','ഒക്ടോ'],['nov','നവം'],['dec','ഡിസം']];
+        function pscMonthIn(s) {
+            const l = String(s || '').toLowerCase();
+            for(let i = 0; i < 12; i++) {
+                for(const p of PSC_MONTH_NAMES[i]) {
+                    if(/^[a-z]+$/.test(p) ? new RegExp('(^|[^a-z])' + p).test(l) : l.includes(p)) return i;
+                }
+            }
+            return -1;
+        }
+        // 11.12.2026 / 11 Dec 2026 / "11 ഡിസംബർ 2026" / "December 2026" (വർഷം മൊഡ്യൂൾ പേരിൽ നിന്നും എടുക്കും)
+        function pscDateKey2(s, fy) {
+            const k = pscDateKey(s); if(k !== null) return k;
+            s = String(s || ''); const mi = pscMonthIn(s); if(mi < 0) return null;
+            const y = pscYearIn(s) || fy; if(!y) return null;
+            const d = s.replace(/20\d\d/g, ' ').match(/(?:^|\D)(\d{1,2})(?!\d)/);
+            return y * 10000 + (mi + 1) * 100 + (d ? Math.min(+d[1], 31) : 0);
+        }
+        // റിവേഴ്സ് ക്രമം: പുതിയ തീയതി ആദ്യം; തീയതി ഇല്ലാത്തവ അവസാനം (അവയിൽ പുതിയതായി ചേർത്തത് ആദ്യം)
+        function pscCmpKeysDesc(a, b) { return (a.k === null && b.k === null) ? b.i - a.i : a.k === null ? 1 : b.k === null ? -1 : (b.k - a.k) || (b.i - a.i); }
         function pscSortedSubs(cat) {
-            const subs = (cat.subtopics || []).map(s => ({ ...s, tests: pscSortByDate(s.tests || [], t => t) }));
-            const keyOf = s => { const k = pscDateKey(s.name); if(k !== null) return k; const ks = s.tests.map(pscDateKey).filter(v => v !== null); return ks.length ? Math.min(...ks) : null; };
-            return subs.map((s, i) => ({ s, i, k: keyOf(s) })).sort(pscCmpKeys).map(o => o.s);
+            const subs = (cat.subtopics || []).map(s => {
+                const fy = pscYearIn(s.name);
+                const tests = (s.tests || []).map((t, i) => ({ x: t, i, k: pscDateKey2(t, fy) })).sort(pscCmpKeysDesc).map(o => o.x);
+                return { ...s, tests, _fy: fy };
+            });
+            const keyOf = s => { const k = pscDateKey2(s.name); if(k !== null) return k; const ks = s.tests.map(t => pscDateKey2(t, s._fy)).filter(v => v !== null); return ks.length ? Math.max(...ks) : null; };
+            return subs.map((s, i) => ({ s, i, k: keyOf(s) })).sort(pscCmpKeysDesc).map(o => o.s);
+        }
+        // എല്ലാ ലിസ്റ്റിലെയും ക്രമം: ഏറ്റവും അവസാനം add ചെയ്തത് ആദ്യം (ഇന്ന് → ഇന്നലെ → ...). Daily CA: തീയതി റിവേഴ്സ്.
+        const PSC_MOD_SEP = ' ▸ ';
+        function pscSplitTest(t) { t = String(t == null ? '' : t); const i = t.indexOf(PSC_MOD_SEP); return i < 0 ? { module: '', test: t } : { module: t.slice(0, i), test: t.slice(i + PSC_MOD_SEP.length) }; }
+        // ഓർഡർ ചെയ്ത ടെസ്റ്റ് ലിസ്റ്റിനെ Module-കളായി ഗ്രൂപ്പ് ചെയ്യുന്നു (ക്രമം നിലനിർത്തി): [{module, items:[{full, test}]}]
+        function pscGroupTests(tests) {
+            const loose = { module: '', items: [] }, groups = [], idx = {};
+            (tests || []).forEach(t => {
+                const p = pscSplitTest(t);
+                if(!p.module) { loose.items.push({ full: t, test: p.test }); return; }
+                const k = p.module.toLowerCase();
+                if(!(k in idx)) { idx[k] = groups.length; groups.push({ module: p.module, items: [] }); }
+                groups[idx[k]].items.push({ full: t, test: p.test });
+            });
+            return (loose.items.length ? [loose] : []).concat(groups);
+        }
+        function pscOrderedSubs(catKey, cat) {
+            if(!cat) return [];
+            if(catKey === 'ca_daily') return pscSortedSubs(cat);
+            return (cat.subtopics || []).map(s => ({ ...s, tests: (s.tests || []).slice().reverse() })).reverse();
         }
 
         // ---- Study Notes: Exam Packs / Previous Year Questions ടാബുകൾ ----
@@ -2075,12 +2149,12 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             let html = '', any = false;
             pscNotesKeys(notesTabSel).forEach(key => {
                 const cat = categoriesData[key];
-                const subs = key === 'ca_daily' ? pscSortedSubs(cat) : (cat.subtopics || []);
+                const subs = pscOrderedSubs(key, cat);
                 let items = '';
                 subs.forEach(sub => (sub.tests || []).forEach(t => {
                     if(q && !(t + ' ' + sub.name + ' ' + cat.title).toLowerCase().includes(q)) return;
                     items += `<div class="flex items-center justify-between bg-slate-900 border border-slate-700 hover:border-emerald-500 rounded-xl px-4 py-3 shadow-sm">
-                        <div class="min-w-0 pr-2"><div class="text-xs text-indigo-400 font-semibold truncate">${sub.name}</div><div class="text-sm font-medium text-white">${t}</div></div>
+                        <div class="min-w-0 pr-2"><div class="text-xs text-indigo-400 font-semibold truncate">${sub.name}${pscSplitTest(t).module ? ' › ' + pscSplitTest(t).module : ''}</div><div class="text-sm font-medium text-white">${pscSplitTest(t).test}</div></div>
                         <button onclick="startStudyNotesView('${pscJs(key)}', '${pscJs(sub.name)}', '${pscJs(t)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg font-medium whitespace-nowrap">📖 Notes</button>
                     </div>`;
                 }));
@@ -2812,6 +2886,8 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 renderAdminTrackerChecklist();
             } else if(subId === 'add_more') {
                 populateCategoryDropdowns();
+            } else if(subId === 'edit_module') {
+                populateEditModuleCategories();
             } else if(subId === 'reported_qns') {
                 renderAdminReports();
             }
@@ -4701,6 +4777,103 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             }
         }
 
+        // ---------- Admin: മൊഡ്യൂൾ പേര് എഡിറ്റ് ----------
+        function pscEscHtml(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+        function populateEditModuleCategories() {
+            const sel = document.getElementById('edit-mod-category'); if(!sel) return;
+            const cur = sel.value;
+            sel.innerHTML = Object.keys(categoriesData).filter(k => (categoriesData[k].subtopics || []).length > 0)
+                .map(k => `<option value="${pscEscHtml(k)}">${pscEscHtml(categoriesData[k].title)}</option>`).join('');
+            if(cur && categoriesData[cur]) sel.value = cur;
+            populateEditCourseList();
+        }
+        function populateEditCourseList() {
+            const catKey = (document.getElementById('edit-mod-category') || {}).value;
+            const sel = document.getElementById('edit-mod-course'); if(!sel) return;
+            const cur = sel.value;
+            const subs = categoriesData[catKey] ? (categoriesData[catKey].subtopics || []) : [];
+            sel.innerHTML = subs.map((sub, i) => ({ sub, i })).reverse()
+                .map(o => `<option value="${o.i}">${pscEscHtml(o.sub.name)}</option>`).join('');
+            if(cur !== '' && subs[parseInt(cur)]) sel.value = cur;
+            populateEditModuleList();
+        }
+        function pscEditSelectedSub() {
+            const catKey = (document.getElementById('edit-mod-category') || {}).value;
+            const idx = parseInt((document.getElementById('edit-mod-course') || {}).value);
+            const cat = categoriesData[catKey];
+            return { catKey, idx, sub: cat && cat.subtopics[idx] };
+        }
+        function populateEditModuleList() {
+            const sel = document.getElementById('edit-mod-name'); if(!sel) return;
+            const { sub } = pscEditSelectedSub();
+            const mods = [];
+            ((sub && sub.tests) || []).forEach(t => { const m = pscSplitTest(t).module; if(m && !mods.includes(m)) mods.push(m); });
+            sel.innerHTML = '<option value="">✏️ Course-ന്റെ പേര് തന്നെ മാറ്റുക</option>'
+                + mods.reverse().map(m => `<option value="${pscEscHtml(m)}">📂 ${pscEscHtml(m)}</option>`).join('');
+            onEditModuleSelected();
+        }
+        function onEditModuleSelected() {
+            const { sub } = pscEditSelectedSub();
+            const mod = (document.getElementById('edit-mod-name') || {}).value || '';
+            const inp = document.getElementById('edit-mod-newname');
+            if(inp) inp.value = mod || (sub ? sub.name : '');
+        }
+        async function saveModuleRename() {
+            const { catKey, idx, sub } = pscEditSelectedSub();
+            const cat = categoriesData[catKey];
+            if(!sub) { alert('ദയവായി Course തിരഞ്ഞെടുക്കുക!'); return; }
+            const oldMod = document.getElementById('edit-mod-name').value || '';
+            const newName = document.getElementById('edit-mod-newname').value.replace(/\s+/g, ' ').trim();
+            if(!newName) { alert('ദയവായി പുതിയ പേര് നൽകുക!'); return; }
+            const oldName = oldMod || sub.name;
+            if(newName === oldName) { alert('പേരിൽ മാറ്റമൊന്നും വരുത്തിയിട്ടില്ല.'); return; }
+
+            // (oldSub, oldTest) -> (newSub, newTest) ജോഡികൾ
+            const pairs = [];
+            if(!oldMod) {
+                if(cat.subtopics.some((s, i) => i !== idx && s.name.toLowerCase() === newName.toLowerCase())) { alert('ഈ കാറ്റഗറിയിൽ ഇതേ പേരിൽ മറ്റൊരു Course ഇതിനകം ഉണ്ട്!'); return; }
+                sub.tests.forEach(t => pairs.push({ os: sub.name, ot: t, ns: newName, nt: t }));
+            } else {
+                const lower = newName.toLowerCase();
+                if(sub.tests.some(t => { const m = pscSplitTest(t).module; return m && m !== oldMod && m.toLowerCase() === lower; })) { alert('ഈ Course-ൽ ഇതേ പേരിൽ മറ്റൊരു Module ഇതിനകം ഉണ്ട്!'); return; }
+                sub.tests.forEach(t => { const p = pscSplitTest(t); if(p.module === oldMod) pairs.push({ os: sub.name, ot: t, ns: sub.name, nt: newName + PSC_MOD_SEP + p.test }); });
+            }
+            if(!confirm(`"${oldName}" എന്നത് "${newName}" എന്നാക്കി മാറ്റണോ?`)) return;
+
+            const movedIds = new Set();
+            const oldSubName = sub.name;
+            if(!oldMod) sub.name = newName; else sub.tests = sub.tests.map(t => { const p = pscSplitTest(t); return p.module === oldMod ? newName + PSC_MOD_SEP + p.test : t; });
+            pairs.forEach(pr => {
+                sampleQuestions.forEach(q => { if(q.topic === catKey && q.subtopic === pr.os && q.testName === pr.ot) { q.subtopic = pr.ns; q.testName = pr.nt; movedIds.add(q.id); } });
+                const ok = [catKey, pr.os, pr.ot].join('|'), nk = [catKey, pr.ns, pr.nt].join('|');
+                [studyNotesMap, studyHighlightsMap].forEach(map => { if(Object.prototype.hasOwnProperty.call(map, ok)) { map[nk] = map[ok]; delete map[ok]; } });
+                try {
+                    const ct = userProgressData && userProgressData.completedTests;
+                    if(ct && ct[ok]) { const v = ct[ok]; v.sub = pr.ns; v.test = pr.nt; ct[nk] = v; delete ct[ok]; }
+                } catch(e) {}
+            });
+            try {
+                if(!oldMod && userProgressData && Array.isArray(userProgressData.qLog)) userProgressData.qLog.forEach(e => { if(e && e[3] === catKey && e[4] === oldSubName) e[4] = newName; });
+                reportedQuestionsList.forEach(r => {
+                    if(!r || !movedIds.has(r.questionId)) return;
+                    const pr = pairs.find(x => x.os === r.subtopic && x.ot === r.testName);
+                    if(pr) { r.subtopic = pr.ns; r.testName = pr.nt; }
+                });
+            } catch(e) { console.log('Rename progress update:', e); }
+
+            localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
+            localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+            localStorage.setItem('psc_study_notes_map_anoop', JSON.stringify(studyNotesMap));
+            localStorage.setItem('psc_study_highlights_map_anoop', JSON.stringify(studyHighlightsMap));
+            localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData));
+            localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
+
+            if(db) { try { await cloudSaveAll(); } catch(e) { console.log('Rename sync error:', e); } }
+            alert(`✅ "${newName}" എന്ന് പേര് മാറ്റി!`);
+            populateEditCourseList();
+            try { renderDeleteMockList(); populateCategoryDropdowns(); } catch(e) {}
+        }
+
         // ---------- Category icon picker ----------
         let newCatIcon = '📁';
         const CAT_ICON_CHOICES = ('📁 📂 📚 📖 📝 ✏️ 🖊️ 📒 📓 📕 📗 📘 📙 🎓 🏫 🧠 💡 🔬 🧪 🧬 🔭 🌍 🗺️ 🧭 🏛️ ⚖️ 📜 🗳️ 🇮🇳 💰 📈 📊 🧮 💻 📱 🎯 🏆 🥇 ⭐ 🌟 ✨ 🔥 ⚡ 🚀 🎨 🎭 🎵 🎬 📷 ⚽ 🏏 🏃 🧘 🩺 💊 🌱 🌳 🌾 🌦️ 🌊 🏔️ 🐘 🦚 🐅 🛕 ⛪ 🕌 🚆 ✈️ 🚗 ⏰ 📅 🗓️ 📌 🔖 🔑 🔒 ❤️ 💙 💚 💛 🧡 💜 ' +
@@ -4841,11 +5014,14 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         async function savePastedGeminiMockTest() {
             const categoryKey = document.getElementById('pdf-category').value;
             const subtopicName = document.getElementById('pdf-subtopic').value.trim();
-            const testName = document.getElementById('pdf-testname').value.trim();
+            const testNameRaw = document.getElementById('pdf-testname').value.trim();
+            const moduleName = ((document.getElementById('pdf-module') || { value: '' }).value || '').replace(/\s+/g, ' ').trim();
+            // Module ഉണ്ടെങ്കിൽ ടെസ്റ്റ് "Module ▸ Test" എന്ന രൂപത്തിൽ Course-നുള്ളിൽ സേവ് ചെയ്യും
+            const testName = moduleName ? moduleName + PSC_MOD_SEP + testNameRaw : testNameRaw;
             const rawText = document.getElementById('gemini-json-input').value.trim();
 
-            if(!subtopicName) { alert('ദയവായി സബ് ടോപ്പിക്കിന്റെ പേര് നൽകുക!'); return; }
-            if(!testName) { alert('ദയവായി മോക്ക് ടെസ്റ്റിന്റെ പേര് നൽകുക!'); return; }
+            if(!subtopicName) { alert('ദയവായി Course / സബ് ടോപ്പിക്കിന്റെ പേര് നൽകുക!'); return; }
+            if(!testNameRaw) { alert('ദയവായി മോക്ക് ടെസ്റ്റിന്റെ പേര് നൽകുക!'); return; }
             if(!rawText) { alert('ദയവായി ചോദ്യങ്ങൾ JSON രൂപത്തിൽ പേസ്റ്റ് ചെയ്യുക!'); return; }
 
             try {
@@ -5018,7 +5194,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 let cat = categoriesData[catKey];
                 if(cat.subtopics.length === 0) continue;
                 
-                cat.subtopics.forEach(sub => {
+                pscOrderedSubs(catKey, cat).forEach(sub => {
                     sub.tests.forEach(testName => {
                         hasTests = true;
                         let uniqueKey = `${catKey}|${sub.name}|${testName}`;
@@ -5606,14 +5782,18 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 return;
             }
 
-            (catKey === 'ca_daily' ? pscSortedSubs(cat) : cat.subtopics).forEach(sub => {
-                let testsHtml = sub.tests.map(tName => `
+            pscOrderedSubs(catKey, cat).forEach(sub => {
+                const rowHtml = it => `
                     <div class="flex items-center space-x-2 bg-slate-900 border border-slate-700 hover:border-indigo-500 rounded-xl px-4 py-3 shadow-sm">
-                        <span class="flex-1 text-slate-200 text-sm font-medium">${tName}</span>
-                        <button onclick="startSpecificPractice('${catKey}', '${sub.name}', '${tName}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap">Practice</button>
-                        <button onclick="startSpecificTest('${catKey}', '${sub.name}', '${tName}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap">Mock Test</button>
+                        <span class="flex-1 text-slate-200 text-sm font-medium">${it.test}</span>
+                        <button onclick="startSpecificPractice('${catKey}', '${sub.name}', '${it.full}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap">Practice</button>
+                        <button onclick="startSpecificTest('${catKey}', '${sub.name}', '${it.full}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap">Mock Test</button>
                     </div>
-                `).join('');
+                `;
+                let testsHtml = pscGroupTests(sub.tests).map(g => g.module
+                    ? `<div class="space-y-2 pt-1"><div class="text-xs font-bold text-amber-400">📂 ${g.module}</div><div class="space-y-2 pl-2 border-l-2 border-amber-700/50">${g.items.map(rowHtml).join('')}</div></div>`
+                    : g.items.map(rowHtml).join('')
+                ).join('');
 
                 container.innerHTML += `
                     <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3 shadow-md">
@@ -6973,7 +7153,8 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         const comboRegistry = {};
         const comboDeps = {
             'prog-admin-main-topic': ['prog-admin-sub-topic'],
-            'pdf-category': ['pdf-subtopic'],
+            'pdf-category': ['pdf-subtopic', 'pdf-module'],
+            'pdf-subtopic': ['pdf-module'],
             'gemini-notes-topic': ['gemini-notes-subtopic'],
             'todo-main': ['todo-sub']
         };
@@ -6993,6 +7174,14 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         function comboPdfSubs() {
             const c = categoriesData[comboVal('pdf-category')];
             return c && c.subtopics ? c.subtopics.map(s => s.name) : [];
+        }
+        function comboPdfModules() {
+            const c = categoriesData[comboVal('pdf-category')];
+            const v = comboNorm(comboVal('pdf-subtopic'));
+            const sub = c && c.subtopics ? c.subtopics.find(x => comboNorm(x.name) === v) : null;
+            const out = [];
+            (sub ? sub.tests : []).forEach(t => { const m = pscSplitTest(t).module; if(m && !out.includes(m)) out.push(m); });
+            return out.reverse();
         }
         function comboGeminiTopics() {
             const c = categoriesData['gemini_notes'];
@@ -7054,6 +7243,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             setupCombo('prog-admin-main-topic', comboMainTopics);
             setupCombo('prog-admin-sub-topic', () => comboTrackerSubsOf('prog-admin-main-topic'));
             setupCombo('pdf-subtopic', comboPdfSubs);
+            setupCombo('pdf-module', comboPdfModules);
             setupCombo('gemini-notes-topic', comboGeminiTopics);
             setupCombo('gemini-notes-subtopic', comboGeminiTests);
             setupCombo('todo-main', comboMainTopics);
@@ -7061,7 +7251,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             const pc = document.getElementById('pdf-category');
             if (pc && !pc.dataset.comboBound) {
                 pc.dataset.comboBound = '1';
-                pc.addEventListener('change', () => resetCombo('pdf-subtopic'));
+                pc.addEventListener('change', () => { resetCombo('pdf-subtopic'); resetCombo('pdf-module'); });
             }
         }
         // നിലവിലുള്ള ഫംഗ്ഷനുകൾ പൊതിഞ്ഞ്, പ്രവർത്തിച്ച ശേഷം ഡ്രോപ്പ്ഡൗണുകൾ പുതുക്കുന്നു
