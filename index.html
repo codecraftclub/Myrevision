@@ -149,6 +149,7 @@
         #btn-study_zone { --t1:#9333ea; --t1rgb:147,51,234; --t2:#be185d; }
         #btn-admin_panel { --t1:#e11d48; --t1rgb:225,29,72; --t2:#c2410c; }
         #btn-todo { --t1:#16a34a; --t1rgb:22,163,74; --t2:#0f766e; }
+        #btn-pomodoro { --t1:#e11d48; --t1rgb:225,29,72; --t2:#9333ea; }
         #btn-tracker { --t1:#0284c7; --t1rgb:2,132,199; --t2:#0f766e; }
         #btn-settings { --t1:#475569; --t1rgb:71,85,105; --t2:#334155; }
 
@@ -5868,6 +5869,14 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             if(pscCourseView) { pscCourseView = null; openSubTopics(activeCategoryKey); try { window.scrollTo(0, 0); } catch(e) {} return; }
             backToDashboard();
         }
+        let pscSubOpen = {}, pscSubSeq = 0;
+        function pscToggleSub(sid, key) {
+            const b = document.getElementById(sid + '-b'), c = document.getElementById(sid + '-c');
+            if(!b) return;
+            const open = !b.classList.toggle('hidden');
+            pscSubOpen[key] = open;
+            if(c) c.style.transform = open ? 'rotate(180deg)' : '';
+        }
         function pscToggleMod(i) {
             const b = document.getElementById('pscm-' + i), c = document.getElementById('pscc-' + i);
             if(!b) return;
@@ -5949,22 +5958,28 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                         </div>`;
                     return;
                 }
+                // ലളിതമായ കോംപാക്ട് ഡിസൈൻ: കോളം തൊട്ടാൽ തുറക്കും; ടെസ്റ്റ് വരികൾ ചെറുത്
                 const rowHtml = it => `
-                    <div class="flex items-center space-x-2 bg-slate-900 border border-slate-700 hover:border-indigo-500 rounded-xl px-4 py-3 shadow-sm">
-                        <span class="flex-1 text-slate-200 text-sm font-medium">${it.test}</span>
-                        <button onclick="startSpecificPractice('${catKey}', '${sub.name}', '${it.full}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap">Practice</button>
-                        <button onclick="startSpecificTest('${catKey}', '${sub.name}', '${it.full}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap">Mock Test</button>
-                    </div>
-                `;
+                    <div class="flex items-center gap-2 py-2 border-b border-slate-700/60 last:border-b-0">
+                        <span class="flex-1 min-w-0 text-slate-200 text-[13px] font-medium break-words">${it.test}</span>
+                        <button onclick="startSpecificPractice('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] px-3 py-1 font-semibold transition">Practice</button>
+                        <button onclick="startSpecificTest('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] px-3 py-1 font-semibold transition">Mock Test</button>
+                    </div>`;
                 let testsHtml = pscGroupTests(sub.tests).map(g => g.module
-                    ? `<div class="space-y-2 pt-1"><div class="text-xs font-bold text-amber-400">📂 ${g.module}</div><div class="space-y-2 pl-2 border-l-2 border-amber-700/50">${g.items.map(rowHtml).join('')}</div></div>`
+                    ? `<div class="pt-1"><div class="text-[11px] font-bold text-amber-400 pt-1">📂 ${g.module}</div><div class="pl-2 border-l-2 border-amber-700/50">${g.items.map(rowHtml).join('')}</div></div>`
                     : g.items.map(rowHtml).join('')
                 ).join('');
-
+                const sKey = catKey + '|' + sub.name;
+                const sOpen = pscSubOpen[sKey] === undefined ? cat.subtopics.length === 1 : pscSubOpen[sKey];
+                const sid = 'psub' + (pscSubSeq++);
                 container.innerHTML += `
-                    <div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3 shadow-md">
-                        <h3 class="font-bold text-white text-base">📌 ${sub.name}</h3>
-                        <div class="space-y-2">${testsHtml}</div>
+                    <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden">
+                        <button type="button" onclick="pscToggleSub('${sid}', '${pscJs(sKey)}')" class="w-full flex items-center gap-2 px-4 py-3 text-left">
+                            <span class="flex-1 min-w-0 font-bold text-white text-sm break-words">📌 ${sub.name}</span>
+                            <span class="text-[11px] text-slate-400 shrink-0">${sub.tests.length} ടെസ്റ്റ്</span>
+                            <svg id="${sid}-c" style="transition:transform .2s;${sOpen ? 'transform:rotate(180deg);' : ''}" class="w-5 h-5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                        <div id="${sid}-b" class="${sOpen ? '' : 'hidden '}px-4 pb-2 border-t border-slate-700">${testsHtml}</div>
                     </div>
                 `;
             });
