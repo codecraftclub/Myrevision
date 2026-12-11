@@ -768,6 +768,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                         <button onclick="switchAdminSubSection('pdf_creator')" id="admin-btn-pdf_creator" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Mock Creator</button>
 <button onclick="switchAdminSubSection('add_more')" id="admin-btn-add_more" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Add More Qns</button>
 <button onclick="switchAdminSubSection('delete_mock')" id="admin-btn-delete_mock" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Delete Mock</button>
+<button onclick="switchAdminSubSection('merge_course')" id="admin-btn-merge_course" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">🎓 നിലവിലെ കോളങ്ങൾ → Course ആക്കുക</button>
 <button onclick="switchAdminSubSection('edit_module')" id="admin-btn-edit_module" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">✏️ Edit Course / Module Name</button>
 <button onclick="switchAdminSubSection('reported_qns')" id="admin-btn-reported_qns" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">Reported Questions (<span class="rep-count-label">0</span>)</button>
                     </div>
@@ -982,6 +983,22 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 <div id="delete-mock-container" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar p-1">
                     <p class="text-xs text-slate-500 text-center py-4">മോക്ക് ടെസ്റ്റുകൾ ഒന്നും ലഭ്യമല്ല.</p>
                 </div>
+            </div>
+
+            <!-- ADMIN SUB-SECTION: Merge existing subtopics into a Course -->
+            <div id="admin-sub-merge_course" class="admin-sub-section hidden bg-slate-800 border border-slate-700 p-5 rounded-2xl space-y-4 shadow-md">
+                <h3 class="text-md font-bold text-indigo-400">🎓 നിലവിലെ കോളങ്ങൾ Course-ന് കീഴിൽ Module ആക്കുക</h3>
+                <p class="text-xs text-slate-400">ഉദാ: "Trigturn Module 1…5" എന്നിങ്ങനെ വെവ്വേറെ കോളങ്ങൾ ടിക്ക് ചെയ്ത്, Course പേര് "Trigturn" എന്ന് നൽകുക. ഓരോ കോളവും ആ Course-ലെ Module ആയി മാറും; ടെസ്റ്റുകൾ, ചോദ്യങ്ങൾ, നോട്ടുകൾ എല്ലാം കൂടെ മാറും.</p>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">മെയിൻ കാറ്റഗറി:</label>
+                    <select id="merge-category" onchange="renderMergeList()" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></select>
+                </div>
+                <div id="merge-list" class="space-y-2 max-h-72 overflow-y-auto custom-scrollbar"></div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1">Course പേര്:</label>
+                    <input autocomplete="off" type="text" id="merge-course-name" placeholder="ഉദാഹരണത്തിന്: Trigturn" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                </div>
+                <button onclick="mergeIntoCourse()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-medium shadow transition">Course ആക്കി മാറ്റുക</button>
             </div>
 
             <!-- ADMIN SUB-SECTION: Edit Course / Module Name -->
@@ -2886,6 +2903,8 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 renderAdminTrackerChecklist();
             } else if(subId === 'add_more') {
                 populateCategoryDropdowns();
+            } else if(subId === 'merge_course') {
+                populateMergeCategories();
             } else if(subId === 'edit_module') {
                 populateEditModuleCategories();
             } else if(subId === 'reported_qns') {
@@ -4779,6 +4798,77 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 
         // ---------- Admin: മൊഡ്യൂൾ പേര് എഡിറ്റ് ----------
         function pscEscHtml(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+        // ---------- Admin: നിലവിലെ കോളങ്ങളെ Course-ന് കീഴിൽ Module ആക്കൽ ----------
+        function populateMergeCategories() {
+            const sel = document.getElementById('merge-category'); if(!sel) return;
+            const cur = sel.value;
+            sel.innerHTML = Object.keys(categoriesData).filter(k => (categoriesData[k].subtopics || []).length > 0)
+                .map(k => `<option value="${pscEscHtml(k)}">${pscEscHtml(categoriesData[k].title)}</option>`).join('');
+            if(cur && categoriesData[cur]) sel.value = cur;
+            renderMergeList();
+        }
+        function renderMergeList() {
+            const box = document.getElementById('merge-list'); if(!box) return;
+            const cat = categoriesData[document.getElementById('merge-category').value];
+            const subs = cat ? cat.subtopics : [];
+            box.innerHTML = subs.map((sub, i) => ({ sub, i })).reverse().map(o => `
+                <label class="flex items-center gap-3 bg-slate-900 border border-slate-700 p-3 rounded-xl cursor-pointer">
+                    <input type="checkbox" name="merge_sub_cb" value="${o.i}" class="rounded w-4 h-4">
+                    <div class="min-w-0"><div class="text-sm font-medium text-white break-words">${pscEscHtml(o.sub.name)}</div><div class="text-[11px] text-slate-400">${(o.sub.tests || []).length} ടെസ്റ്റുകൾ</div></div>
+                </label>`).join('') || '<p class="text-xs text-slate-500">കോളങ്ങൾ ഒന്നുമില്ല.</p>';
+        }
+        async function mergeIntoCourse() {
+            const catKey = document.getElementById('merge-category').value;
+            const cat = categoriesData[catKey];
+            const courseName = document.getElementById('merge-course-name').value.replace(/\s+/g, ' ').trim();
+            const picked = Array.from(document.querySelectorAll('input[name="merge_sub_cb"]:checked')).map(c => parseInt(c.value)).sort((a, b) => a - b);
+            if(!cat) { alert('ദയവായി കാറ്റഗറി തിരഞ്ഞെടുക്കുക!'); return; }
+            if(!courseName) { alert('ദയവായി Course പേര് നൽകുക!'); return; }
+            if(!picked.length) { alert('ദയവായി Module ആക്കേണ്ട കോളങ്ങൾ ടിക്ക് ചെയ്യുക!'); return; }
+            const lower = courseName.toLowerCase();
+            let target = cat.subtopics.find(s => s.name.toLowerCase() === lower);
+            const chosen = picked.map(i => cat.subtopics[i]).filter(sb => sb && sb !== target);
+            if(!chosen.length) { alert('ടിക്ക് ചെയ്ത കോളങ്ങൾ ഇതേ പേരിലുള്ള Course തന്നെയാണ്.'); return; }
+            if(!confirm(`${chosen.length} കോളങ്ങൾ "${courseName}" എന്ന Course-ന് കീഴിൽ Module ആക്കി മാറ്റണോ?`)) return;
+
+            const isNew = !target;
+            if(isNew) target = { name: courseName, tests: [] };
+            const pairs = [];
+            chosen.forEach(sb => {
+                (sb.tests || []).forEach(t => {
+                    const nt = pscSplitTest(t).module ? t : sb.name + PSC_MOD_SEP + t;
+                    pairs.push({ os: sb.name, ot: t, ns: target.name, nt });
+                    if(!target.tests.includes(nt)) target.tests.push(nt);
+                });
+            });
+            const movedIds = new Set();
+            pairs.forEach(pr => {
+                sampleQuestions.forEach(q => { if(q.topic === catKey && q.subtopic === pr.os && q.testName === pr.ot) { q.subtopic = pr.ns; q.testName = pr.nt; movedIds.add(q.id); } });
+                const ok = [catKey, pr.os, pr.ot].join('|'), nk = [catKey, pr.ns, pr.nt].join('|');
+                [studyNotesMap, studyHighlightsMap].forEach(map => { if(Object.prototype.hasOwnProperty.call(map, ok)) { map[nk] = map[ok]; delete map[ok]; } });
+                try { const ct = userProgressData && userProgressData.completedTests; if(ct && ct[ok]) { const v = ct[ok]; v.sub = pr.ns; v.test = pr.nt; ct[nk] = v; delete ct[ok]; } } catch(e) {}
+            });
+            try {
+                if(userProgressData && Array.isArray(userProgressData.qLog)) userProgressData.qLog.forEach(e => { if(e && e[3] === catKey && chosen.some(c => c.name === e[4])) e[4] = target.name; });
+                reportedQuestionsList.forEach(r => { if(!r || !movedIds.has(r.questionId)) return; const pr = pairs.find(x => x.os === r.subtopic && x.ot === r.testName); if(pr) { r.subtopic = pr.ns; r.testName = pr.nt; } });
+            } catch(e) {}
+            // പഴയ കോളങ്ങൾ നീക്കി, Course ചേർക്കുന്നു
+            cat.subtopics = cat.subtopics.filter(sb => !chosen.includes(sb));
+            if(isNew) cat.subtopics.push(target);
+
+            localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
+            localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+            localStorage.setItem('psc_study_notes_map_anoop', JSON.stringify(studyNotesMap));
+            localStorage.setItem('psc_study_highlights_map_anoop', JSON.stringify(studyHighlightsMap));
+            localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData));
+            localStorage.setItem('psc_reported_questions_anoop', JSON.stringify(reportedQuestionsList));
+            if(db) { try { await cloudSaveAll(); } catch(e) { console.log('Merge sync error:', e); } }
+            alert(`✅ "${courseName}" Course തയ്യാർ! ${chosen.length} Module-കൾ ചേർത്തു.`);
+            document.getElementById('merge-course-name').value = '';
+            populateMergeCategories();
+            try { openSubTopics(catKey); } catch(e) {}
+        }
+
         function populateEditModuleCategories() {
             const sel = document.getElementById('edit-mod-category'); if(!sel) return;
             const cur = sel.value;
