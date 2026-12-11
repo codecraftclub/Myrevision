@@ -700,7 +700,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         <!-- SUB-TOPICS VIEW -->
         <section id="section-subtopics" class="hidden space-y-4">
             <div class="flex items-center space-x-3">
-                <button onclick="backToDashboard()" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-medium">← തിരികെ</button>
+                <button onclick="pscSubBack()" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-medium">← തിരികെ</button>
                 <h2 id="subtopic-category-title" class="text-lg font-bold text-indigo-400">ടോപ്പിക്കുകൾ</h2>
             </div>
             <div id="subtopics-container" class="space-y-4"></div>
@@ -5767,6 +5767,63 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             launchMockTest();
         }
 
+        // ---------- Course പേജ്: ബാനർ + തുറന്നടയുന്ന Module കാർഡുകൾ ----------
+        let pscCourseView = null, pscOpenMods = {};
+        function openCoursePage(catKey, subName) {
+            pscCourseView = { cat: catKey, sub: subName }; pscOpenMods = {};
+            openSubTopics(catKey);
+            try { window.scrollTo(0, 0); } catch(e) {}
+        }
+        function pscSubBack() {
+            if(pscCourseView) { pscCourseView = null; openSubTopics(activeCategoryKey); try { window.scrollTo(0, 0); } catch(e) {} return; }
+            backToDashboard();
+        }
+        function pscToggleMod(i) {
+            const b = document.getElementById('pscm-' + i), c = document.getElementById('pscc-' + i);
+            if(!b) return;
+            const open = !b.classList.toggle('hidden');
+            pscOpenMods[i] = open;
+            if(c) c.style.transform = open ? 'rotate(180deg)' : '';
+        }
+        function renderCoursePage(catKey, sub) {
+            const container = document.getElementById('subtopics-container');
+            document.getElementById('subtopic-category-title').innerText = sub.name;
+            const groups = pscGroupTests(sub.tests);
+            const mods = groups.filter(g => g.module);
+            const totalTests = (sub.tests || []).length;
+            const rowHtml = it => `
+                <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-2xl px-3 py-3 shadow-sm">
+                    <div class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-base">📄</div>
+                    <span class="flex-1 min-w-0 text-slate-200 text-sm font-medium break-words">${it.test}</span>
+                    <button onclick="startSpecificPractice('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs px-3.5 py-1.5 font-semibold shadow transition">Practice</button>
+                    <button onclick="startSpecificTest('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3.5 py-1.5 font-semibold shadow transition">Mock Test</button>
+                </div>`;
+            let html = `
+                <div class="rounded-3xl p-5 flex items-center gap-4 border border-indigo-500/50 shadow-lg" style="background:linear-gradient(135deg,#1e1b4b,#4338ca);">
+                    <div class="w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center text-4xl" style="background:rgba(129,140,248,0.25);">📐</div>
+                    <div class="min-w-0">
+                        <h2 class="text-2xl font-extrabold text-white break-words">${sub.name}</h2>
+                        <p class="text-sm text-indigo-200 mt-1">${mods.length} Modules · ${totalTests} Tests</p>
+                    </div>
+                </div>`;
+            groups.filter(g => !g.module).forEach(g => { html += `<div class="space-y-2">${g.items.map(rowHtml).join('')}</div>`; });
+            mods.forEach((g, i) => {
+                const open = pscOpenMods[i] === undefined ? i === 0 : pscOpenMods[i];
+                html += `
+                <div class="rounded-3xl border border-indigo-700/60 bg-slate-800 overflow-hidden shadow-md">
+                    <button type="button" onclick="pscToggleMod(${i})" class="w-full flex items-center gap-3 px-4 py-4 text-left">
+                        <div class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-xl text-white shadow" style="background:linear-gradient(135deg,#7c3aed,#6366f1);">📚</div>
+                        <span class="flex-1 min-w-0 font-bold text-white text-base break-words">${g.module}</span>
+                        <svg id="pscc-${i}" style="transition:transform .2s;${open ? 'transform:rotate(180deg);' : ''}" class="w-6 h-6 shrink-0 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div id="pscm-${i}" class="${open ? '' : 'hidden '}px-3 pb-3 pt-3 space-y-2 border-t border-slate-700">${g.items.map(rowHtml).join('')}</div>
+                </div>`;
+            });
+            container.innerHTML = html;
+            document.getElementById('section-dashboard').classList.add('hidden');
+            document.getElementById('section-subtopics').classList.remove('hidden');
+        }
+
         function openSubTopics(catKey) {
             activeCategoryKey = catKey;
             const cat = categoriesData[catKey];
@@ -5774,6 +5831,11 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             document.getElementById('subtopic-category-title').innerText = cat.title;
             const container = document.getElementById('subtopics-container');
             container.innerHTML = '';
+            if(pscCourseView && pscCourseView.cat === catKey) {
+                const csub = pscOrderedSubs(catKey, cat).find(x => x.name === pscCourseView.sub);
+                if(csub) { renderCoursePage(catKey, csub); return; }
+                pscCourseView = null;
+            }
 
             if(cat.subtopics.length === 0) {
                 container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">സബ്-ടോപ്പിക്കുകൾ ഒന്നും ലഭ്യമല്ല. 'Mock Creator' ഉപയോഗിച്ച് പുതിയവ ചേർക്കുക.</p>`;
@@ -5783,6 +5845,20 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             }
 
             pscOrderedSubs(catKey, cat).forEach(sub => {
+                // Module ഉള്ള Course ആണെങ്കിൽ: Course കാർഡ് → തൊട്ടാൽ Course പേജ് തുറക്കും
+                const modCount = pscGroupTests(sub.tests).filter(g => g.module).length;
+                if(modCount > 0) {
+                    container.innerHTML += `
+                        <div onclick="openCoursePage('${pscJs(catKey)}', '${pscJs(sub.name)}')" class="flex items-center gap-3 rounded-3xl border border-indigo-600/50 bg-slate-800 p-4 cursor-pointer active:scale-[0.98] hover:brightness-110 transition shadow-md">
+                            <div class="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl text-white shadow" style="background:linear-gradient(135deg,#7c3aed,#6366f1);">🎓</div>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="font-bold text-white text-base break-words">${sub.name}</h3>
+                                <p class="text-xs text-indigo-300 mt-0.5">${modCount} Modules · ${sub.tests.length} Tests</p>
+                            </div>
+                            <span class="text-slate-400 text-xl">›</span>
+                        </div>`;
+                    return;
+                }
                 const rowHtml = it => `
                     <div class="flex items-center space-x-2 bg-slate-900 border border-slate-700 hover:border-indigo-500 rounded-xl px-4 py-3 shadow-sm">
                         <span class="flex-1 text-slate-200 text-sm font-medium">${it.test}</span>
@@ -5843,6 +5919,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         }
 
         function backToDashboard() {
+            pscCourseView = null;
             document.getElementById('section-subtopics').classList.add('hidden');
             document.getElementById('section-dashboard').classList.remove('hidden');
             renderDashboardCategories();
