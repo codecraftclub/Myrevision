@@ -884,6 +884,9 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 <button onclick="savePastedGeminiMockTest()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-medium shadow transition">
                     മോക്ക് ടെസ്റ്റ് സേവ് ചെയ്യുക
                 </button>
+                <button onclick="pscRebuildPyqTopics()" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-xs font-medium shadow transition">
+                    🗂️ നിലവിലെ PYQ പേപ്പറുകൾ ടോപ്പിക്ക്-വൈസ് ആക്കുക
+                </button>
             </div>
 
             <!-- ADMIN SUB-SECTION: Add Notes (Text & Table Notes Storage) -->
@@ -4691,7 +4694,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             let icons = {
                 topic_wise: '📑', notes: '📝', gemini_notes: '✨', scert: '📚',
                 ca_daily: '📅', ca_monthly: '📊', malayalam: 'മല', english: 'En',
-                pyq_main: '📜', pyq_malayalam: 'മല PYQ', pyq_english: 'En PYQ'
+                pyq_main: '📜', pyq_malayalam: 'മല PYQ', pyq_english: 'En PYQ', pyq_topicwise: '🗂️'
             };
 
             // നിറങ്ങൾ: [കാർഡ് ഗ്രേഡിയന്റ് 1, ഗ്രേഡിയന്റ് 2, ബോർഡർ, ഐക്കൺ ടൈൽ]
@@ -4706,6 +4709,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 pyq_main:     ['#2e1f5e', '#1e293b', '#a78bfa', '#8b5cf6'],
                 pyq_english:  ['#13324d', '#1e293b', '#38bdf8', '#0ea5e9'],
                 pyq_malayalam:['#4a1d4a', '#1e293b', '#f472b6', '#ec4899'],
+                pyq_topicwise:['#0f3d43', '#1e293b', '#22d3ee', '#06b6d4'],
                 gemini_notes: ['#4d3a0e', '#1e293b', '#facc15', '#eab308'],
                 notes:        ['#0f4030', '#1e293b', '#4ade80', '#22c55e'],
                 special:      ['#4f1d1d', '#1e293b', '#fb923c', '#f97316']
@@ -4748,7 +4752,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 
             let groups = [
                 { title: '🎓 Exam Packs', keys: ['topic_wise', 'scert', 'ca_daily', 'ca_monthly', ...weeklyKeys, 'malayalam', 'english'] },
-                { title: '📜 Previous Year Questions', keys: ['pyq_main', 'pyq_english', 'pyq_malayalam'] },
+                { title: '📜 Previous Year Questions', keys: ['pyq_main', 'pyq_english', 'pyq_malayalam', 'pyq_topicwise'] },
                 { title: '📝 Study Notes', keys: ['gemini_notes', 'notes'] }
             ];
 
@@ -5102,6 +5106,154 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             return { unique, skipped: newList.length - unique.length };
         }
 
+
+        // =================== PYQ ടോപ്പിക്ക്-വൈസ് (ഇംഗ്ലീഷ് / മലയാളം) ===================
+        // സിലബസ് ടോപ്പിക്കുകൾ: n = പേര്, k = ചോദ്യത്തിൽ നിന്ന് തിരിച്ചറിയാനുള്ള കീവേഡ് (മുൻഗണനാ ക്രമത്തിൽ)
+        const PSC_PYQ_TOPICS = {
+            english: [
+                { n: 'Expansion and meaning of Common Abbreviations', k: ['abbreviation', 'stands for', 'full form', 'expansion of'] },
+                { n: 'Foreign Words and Phrases', k: ['foreign word', 'foreign phrase', 'latin phrase', 'french phrase', 'latin word', 'french word'] },
+                { n: 'Words often confused', k: ['often confused', 'commonly confused', 'homophone', 'confusing word'] },
+                { n: 'Spelling Test', k: ['spelling', 'spelt', 'spelled', 'misspelt'] },
+                { n: 'Phrasal Verbs', k: ['phrasal verb'] },
+                { n: 'One Word Substitutes', k: ['one word', 'one-word', 'single word', 'one word substitut'] },
+                { n: 'Synonyms', k: ['synonym', 'same meaning', 'similar in meaning', 'closest in meaning', 'nearest in meaning', 'similar meaning'] },
+                { n: 'Antonyms', k: ['antonym', 'opposite', 'contrary in meaning'] },
+                { n: 'Idioms and their Meanings', k: ['idiom', 'proverb', 'meaning of the phrase'] },
+                { n: 'Question Tags', k: ['question tag'] },
+                { n: 'Articles', k: ['article'] },
+                { n: 'Prepositions', k: ['preposition'] },
+                { n: 'Direct and Indirect Speech', k: ['direct speech', 'indirect speech', 'reported speech', 'direct and indirect', 'direct narration', 'indirect narration'] },
+                { n: 'Active and Passive voice', k: ['passive', 'active voice', 'voice'] },
+                { n: 'Degrees of Comparison', k: ['degree of comparison', 'degrees of comparison', 'comparative', 'superlative', 'positive degree'] },
+                { n: 'Tenses in Conditional Sentences', k: ['conditional'] },
+                { n: 'Tenses', k: ['tense'] },
+                { n: 'Infinitive and Gerunds', k: ['infinitive', 'gerund'] },
+                { n: 'The Use of Correlatives', k: ['correlative'] },
+                { n: 'Uses of Primary and Modal Auxiliary Verbs', k: ['modal', 'auxiliary'] },
+                { n: 'Agreement of Subject and Verb', k: ['agreement', 'subject-verb', 'subject verb'] },
+                { n: 'Compound words', k: ['compound word'] },
+                { n: 'Word formation from other words and use of prefix or suffix', k: ['prefix', 'suffix', 'word formation', 'formed from'] },
+                { n: 'Singular & Plural, Change of Gender, Collective Nouns', k: ['plural', 'singular', 'gender', 'collective noun', 'feminine', 'masculine'] },
+                { n: 'Types of Sentences and Interchange of Sentences', k: ['interchange', 'simple sentence', 'complex sentence', 'compound sentence', 'exclamatory', 'assertive', 'interrogative', 'imperative sentence', 'type of sentence', 'types of sentence'] },
+                { n: 'Different Parts of Speech', k: ['part of speech', 'parts of speech', 'noun', 'pronoun', 'adjective', 'adverb', 'conjunction'] },
+                { n: 'Correction of Sentences', k: ['correct sentence', 'grammatically correct', 'grammatically incorrect', 'error', 'incorrect sentence', 'correct form'] }
+            ],
+            malayalam: [
+                { n: 'ഘടക പദം (വാക്യം ചേർത്തെഴുതുക)', k: ['ഘടകപദ'] },
+                { n: 'പിരിച്ചെഴുതൽ', k: ['പിരിച്ചെഴുത', 'പിരിച്ചെഴുതൽ'] },
+                { n: 'ചേർത്തെഴുതുക', k: ['ചേർത്തെഴുത'] },
+                { n: 'ഒറ്റപ്പദം', k: ['ഒറ്റപ്പദ', 'ഒറ്റവാക്ക്'] },
+                { n: 'പര്യായം', k: ['പര്യായ'] },
+                { n: 'സമാനപദം', k: ['സമാനപദ', 'സമാനാർത്ഥ', 'സമാനമായപദ'] },
+                { n: 'വിപരീത പദം', k: ['വിപരീത'] },
+                { n: 'ശൈലികൾ പഴഞ്ചൊല്ലുകൾ', k: ['ശൈലി', 'പഴഞ്ചൊല്ല്', 'ചൊല്ല്'] },
+                { n: 'സ്ത്രീലിംഗം പുല്ലിംഗം', k: ['സ്ത്രീലിംഗ', 'പുല്ലിംഗ', 'ലിംഗം'] },
+                { n: 'വചനം', k: ['വചനം', 'ബഹുവചന', 'ഏകവചന'] },
+                { n: 'പരിഭാഷ', k: ['പരിഭാഷ', 'തർജ്ജമ', 'തർജമ', 'translat'] },
+                { n: 'വാക്യശുദ്ധി', k: ['വാക്യശുദ്ധി', 'ശരിയായവാക്യ', 'തെറ്റില്ലാത്തവാക്യ'] },
+                { n: 'പദശുദ്ധി', k: ['പദശുദ്ധി', 'ശരിയായപദ', 'ശരിയായരൂപം', 'ശരിയായവാക്ക്', 'തെറ്റായപദ', 'അക്ഷരത്തെറ്റ്'] }
+            ]
+        };
+        // എല്ലാ ടോപ്പിക്ക്-വൈസ് PYQ-യും ഒരൊറ്റ കാറ്റഗറിയിൽ; വിഷയം = Course (ഉദാ: English, മലയാളം, Kerala Geography)
+        const PSC_PYQ_TW_KEY = 'pyq_topicwise';
+        const PSC_PYQ_TW_TITLE = 'Topic-wise Previous Year Questions';
+        const PSC_PYQ_SUBJECTS = {
+            english:   { sub: 'English',  others: 'Others' },
+            malayalam: { sub: 'മലയാളം', others: 'മറ്റുള്ളവ (Others)' }
+        };
+        // ഇംഗ്ലീഷിൽ Grammar / Vocabulary എന്നീ Module-കൾ
+        const PSC_PYQ_VOCAB = ['Singular & Plural, Change of Gender, Collective Nouns', 'Word formation from other words and use of prefix or suffix', 'Compound words', 'Synonyms', 'Antonyms', 'Phrasal Verbs', 'Foreign Words and Phrases', 'One Word Substitutes', 'Words often confused', 'Spelling Test', 'Idioms and their Meanings', 'Expansion and meaning of Common Abbreviations'];
+        function pscTn(s) { return String(s == null ? '' : s).toLowerCase().replace(/[\u200c\u200d\s\.\,\-\u2013\u2014\(\)\/&:;'"\u2019_]+/g, ''); }
+
+        // Gemini നൽകിയ topic പേര് സിലബസ് ടോപ്പിക്കുമായി ചേർക്കുന്നു
+        function pscPyqMatchName(raw, lang) {
+            const t = pscTn(raw); if(!t) return null;
+            const list = PSC_PYQ_TOPICS[lang];
+            let hit = list.find(x => pscTn(x.n) === t); if(hit) return hit.n;
+            if(t.length >= 5) { hit = list.find(x => { const n = pscTn(x.n); return n.includes(t) || t.includes(n); }); if(hit) return hit.n; }
+            hit = list.find(x => x.k.some(kw => t.includes(pscTn(kw)))); if(hit) return hit.n;
+            return null;
+        }
+        // ചോദ്യത്തിന്റെ ടെക്സ്റ്റ് നോക്കി കീവേഡ് വഴി തിരിക്കുന്നു
+        function pscPyqMatchText(q, lang) {
+            const txt = pscTn([q.q || q.question || '', ...(q.statements || [])].join(' '));
+            if(!txt) return null;
+            const hit = PSC_PYQ_TOPICS[lang].find(x => x.k.some(kw => txt.includes(pscTn(kw))));
+            return hit ? hit.n : null;
+        }
+        // returns { sub, test } (Course, ടെസ്റ്റ് പേര്) അല്ലെങ്കിൽ null (ഈ ചോദ്യം ടോപ്പിക്ക്-വൈസിൽ ചേർക്കേണ്ടതില്ല)
+        function pscPyqTarget(lang, name) {
+            const m = PSC_PYQ_SUBJECTS[lang];
+            let test = name;
+            if(lang === 'english' && name !== m.others) test = (PSC_PYQ_VOCAB.includes(name) ? 'Vocabulary' : 'Grammar') + PSC_MOD_SEP + name;
+            return { sub: m.sub, test };
+        }
+        function pscPyqClassify(q, srcCat) {
+            const raw = q.ptopic || q.topicName || '';
+            if(srcCat === 'pyq_english' || srcCat === 'pyq_malayalam') {
+                const lang = srcCat === 'pyq_english' ? 'english' : 'malayalam';
+                const name = pscPyqMatchName(raw, lang) || pscPyqMatchText(q, lang) || PSC_PYQ_SUBJECTS[lang].others;
+                return pscPyqTarget(lang, name);
+            }
+            // pyq_main (എല്ലാ വിഷയങ്ങളും ഉള്ള പേപ്പർ): Gemini-യുടെ subject / topic വ്യക്തമായി ഉണ്ടെങ്കിൽ മാത്രം
+            if(!raw) return null;
+            const subj = String(q.psubject || '').trim();
+            const sl = pscTn(subj);
+            if(sl === 'english' || sl === 'ഇംഗ്ലീഷ്') { const n = pscPyqMatchName(raw, 'english'); if(n) return pscPyqTarget('english', n); }
+            if(sl === 'malayalam' || sl === 'മലയാളം') { const n = pscPyqMatchName(raw, 'malayalam'); if(n) return pscPyqTarget('malayalam', n); }
+            if(!sl) {
+                const lang = /[\u0D00-\u0D7F]/.test(raw) ? 'malayalam' : 'english';
+                const n = pscPyqMatchName(raw, lang);
+                return n ? pscPyqTarget(lang, n) : null;
+            }
+            return { sub: subj, test: String(raw).trim() };   // ഭാവിയിലെ വിഷയങ്ങൾ (ഉദാ: Kerala Geography ▸ Rivers)
+        }
+        // ചോദ്യങ്ങളുടെ കോപ്പി ടോപ്പിക്ക്-വൈസ് കാറ്റഗറിയിലേക്ക് (ഒറിജിനൽ പേപ്പർ മാറ്റമില്ലാതെ തുടരും). ചേർത്ത എണ്ണം തിരികെ നൽകും.
+        function pscCopyToTopicwise(srcCat, srcSub, srcTest, qs) {
+            if(!/^pyq_/.test(srcCat) || /^pyq_topic/.test(srcCat)) return 0;
+            let added = 0;
+            const groups = {};
+            (qs || []).forEach(q => {
+                const c = pscPyqClassify(q, srcCat); if(!c) return;
+                const k = c.sub + '||' + c.test;
+                (groups[k] = groups[k] || { c, list: [] }).list.push(q);
+            });
+            Object.keys(groups).forEach(k => {
+                const { c, list } = groups[k];
+                if(!categoriesData[PSC_PYQ_TW_KEY]) categoriesData[PSC_PYQ_TW_KEY] = { title: PSC_PYQ_TW_TITLE, subtopics: [] };
+                const cat = categoriesData[PSC_PYQ_TW_KEY];
+                let sub = cat.subtopics.find(x => x.name === c.sub);
+                if(!sub) { sub = { name: c.sub, tests: [] }; cat.subtopics.push(sub); }
+                if(!sub.tests.includes(c.test)) sub.tests.push(c.test);
+                const existing = sampleQuestions.filter(x => x.topic === PSC_PYQ_TW_KEY && x.subtopic === c.sub && x.testName === c.test);
+                const copies = list.map(q => ({ ...q, id: nextQid(), topic: PSC_PYQ_TW_KEY, subtopic: c.sub, testName: c.test, srcPaper: srcSub + ' ▸ ' + srcTest }));
+                const dd = dedupeIncoming(copies, existing);
+                dd.unique.forEach(x => sampleQuestions.push(x));
+                added += dd.unique.length;
+            });
+            return added;
+        }
+        // നിലവിലുള്ള എല്ലാ PYQ പേപ്പറുകളും ഒറ്റയടിക്ക് ടോപ്പിക്ക്-വൈസ് ആക്കുന്നു
+        function pscRebuildPyqTopics() {
+            if(!confirm('നിലവിലെ എല്ലാ PYQ പേപ്പറുകളിലെയും ചോദ്യങ്ങൾ ടോപ്പിക്ക്-വൈസ് വിഭാഗത്തിലേക്ക് കോപ്പി ചെയ്യണോ? (ഒറിജിനൽ പേപ്പറുകൾ മാറില്ല; ആവർത്തനം ഒഴിവാക്കും)')) return;
+            const bySrc = {};
+            sampleQuestions.slice().forEach(q => {
+                if(!q || !/^pyq_/.test(q.topic || '') || /^pyq_topic/.test(q.topic)) return;
+                (bySrc[q.topic + '||' + q.subtopic + '||' + q.testName] = bySrc[q.topic + '||' + q.subtopic + '||' + q.testName] || []).push(q);
+            });
+            let total = 0;
+            Object.keys(bySrc).forEach(k => { const [c, s, t] = k.split('||'); total += pscCopyToTopicwise(c, s, t, bySrc[k]); });
+            try {
+                localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
+                localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+            } catch(e) {}
+            try { saveCloudInBackground(); } catch(e) {}
+            try { renderDashboardCategories(); } catch(e) {}
+            alert('✅ ' + total + ' ചോദ്യങ്ങൾ ടോപ്പിക്ക്-വൈസ് വിഭാഗത്തിലേക്ക് ചേർത്തു.');
+        }
+        // =================== END PYQ ടോപ്പിക്ക്-വൈസ് ===================
+
         async function savePastedGeminiMockTest() {
             const categoryKey = document.getElementById('pdf-category').value;
             const subtopicName = document.getElementById('pdf-subtopic').value.trim();
@@ -5150,9 +5302,12 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     }
                 }
 
+                const _pyqStart = sampleQuestions.length;
                 generatedQuestions.forEach((gq, idx) => {
                     sampleQuestions.push({
                         id: nextQid(),
+                        ptopic: gq.topic || '',
+                        psubject: gq.subject || '',
                         topic: categoryKey,
                         subtopic: subtopicName,
                         testName: testName,
@@ -5167,11 +5322,15 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     try { fixMatchingAnswer(sampleQuestions[sampleQuestions.length - 1]); } catch (e) {}
                 });
 
+                let _pyqAdded = 0;
+                try { _pyqAdded = pscCopyToTopicwise(categoryKey, subtopicName, testName, sampleQuestions.slice(_pyqStart)); } catch (e) { console.log('PYQ topic-wise', e); }
+
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
 
                 saveCloudInBackground();
 
+                if(_pyqAdded > 0) { try { showToast('🗂️ ' + _pyqAdded + ' ചോദ്യങ്ങൾ ടോപ്പിക്ക്-വൈസ് PYQ-യിലേക്കും ചേർത്തു', 4000); } catch(e) {} }
                 alert(`🎉 വിജയകരമായി ${generatedQuestions.length} ചോദ്യങ്ങൾ സേവ് ചെയ്തു!` + (skipped1 > 0 ? `\n♻️ ${skipped1} ഡ്യൂപ്ലിക്കേറ്റ് ചോദ്യങ്ങൾ ഒഴിവാക്കി.` : ''));
                 document.getElementById('gemini-json-input').value = '';
                 openSubTopics(categoryKey);
