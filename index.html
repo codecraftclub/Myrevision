@@ -879,7 +879,8 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">JSON ചോദ്യങ്ങൾ ഇവിടെ പേസ്റ്റ് ചെയ്യുക:</label>
-                    <textarea autocomplete="off" id="gemini-json-input" rows="8" placeholder="[ { 'question': '...', 'options': [...], 'answer': 0, 'explanation': '...' } ]" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                    <textarea autocomplete="off" id="gemini-json-input" oninput="pscPreviewJsonSoon()" rows="8" placeholder="[ { 'question': '...', 'options': [...], 'answer': 0, 'explanation': '...' } ]" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                    <div id="gemini-json-preview" class="hidden mt-2 bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2"></div>
                 </div>
                 <button onclick="savePastedGeminiMockTest()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-xl font-medium shadow transition">
                     മോക്ക് ടെസ്റ്റ് സേവ് ചെയ്യുക
@@ -964,13 +965,14 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">മോക്ക് ടെസ്റ്റ് തിരഞ്ഞെടുക്കുക:</label>
-                    <select id="add-more-testname" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                    <select id="add-more-testname" onchange="pscPreviewJson('more')" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                         <option value="">ആദ്യം സബ് ടോപ്പിക് തിരഞ്ഞെടുക്കുക</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-300 mb-1">പുതിയ ചോദ്യങ്ങൾ ഇവിടെ പേസ്റ്റ് ചെയ്യുക:</label>
-                    <textarea autocomplete="off" id="add-more-json-input" rows="8" placeholder="[ { 'question': '...', 'options': [...], 'answer': 0, 'explanation': '...' } ]" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                    <textarea autocomplete="off" id="add-more-json-input" oninput="pscPreviewJsonSoon('more')" rows="8" placeholder="[ { 'question': '...', 'options': [...], 'answer': 0, 'explanation': '...' } ]" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm custom-scrollbar"></textarea>
+                    <div id="add-more-json-preview" class="hidden mt-2 bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-2"></div>
                 </div>
                 <button onclick="appendMoreQuestionsToTest()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-medium shadow transition">
                     ചോദ്യങ്ങൾ കൂട്ടിച്ചേർക്കുക
@@ -984,7 +986,8 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     <button onclick="deleteSelectedMocks()" class="bg-red-600 hover:bg-red-700 text-white text-xs px-3 py-1.5 rounded-lg font-bold transition">സെലക്ട് ചെയ്തവ ഡിലീറ്റ് ചെയ്യുക</button>
                 </div>
                 <p class="text-xs text-slate-400">ഡിലീറ്റ് ചെയ്യേണ്ട മോക്ക് ടെസ്റ്റുകൾ ടിക്ക് ചെയ്ത് സെലക്ട് ചെയ്യുക:</p>
-                <div id="delete-mock-container" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar p-1">
+                <input autocomplete="off" type="text" id="delete-mock-search" oninput="renderDeleteMockList()" placeholder="🔍 കാറ്റഗറി / കോഴ്സ് / ടെസ്റ്റ് പേര് തിരയുക" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
+                <div id="delete-mock-container" class="space-y-3 max-h-[32rem] overflow-y-auto custom-scrollbar p-1">
                     <p class="text-xs text-slate-500 text-center py-4">മോക്ക് ടെസ്റ്റുകൾ ഒന്നും ലഭ്യമല്ല.</p>
                 </div>
             </div>
@@ -5254,6 +5257,72 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         }
         // =================== END PYQ ടോപ്പിക്ക്-വൈസ് ===================
 
+
+        // =================== ചോദ്യങ്ങളുടെ പ്രിവ്യൂ (ചോദ്യം + ഉത്തരം, സ്ക്രോൾ ചെയ്യാവുന്നത്) ===================
+        function pscQListHtml(items) {
+            const esc = pscEscHtml, lab = ['A', 'B', 'C', 'D', 'E', 'F'];
+            let warn = 0;
+            const html = items.map((it, i) => {
+                const opts = Array.isArray(it.options) ? it.options : [];
+                const ans = it.answer;
+                const bad = !(Number.isInteger(ans) && ans >= 0 && ans < opts.length) || opts.length < 2 || !it.q;
+                if(bad) warn++;
+                const sts = (it.statements || []).map(t => `<div class="text-slate-400 pl-3">• ${esc(t)}</div>`).join('');
+                const ops = opts.map((o, k) => `<div class="${k === ans ? 'text-emerald-400 font-bold' : 'text-slate-300'} pl-3 break-words">${lab[k] || (k + 1)}) ${esc(o)}${k === ans ? ' ✓' : ''}</div>`).join('');
+                const tag = (it.subject || it.topic) ? `<span class="text-[10px] text-amber-400">🏷️ ${esc([it.subject, it.topic].filter(Boolean).join(' ▸ '))}</span>` : '';
+                const ex = it.explanation ? `<div class="text-[11px] text-slate-500 italic break-words">💡 ${esc(String(it.explanation).slice(0, 160))}${String(it.explanation).length > 160 ? '…' : ''}</div>` : '';
+                return `<div class="bg-slate-800 border ${bad ? 'border-red-500' : 'border-slate-700'} rounded-xl p-2.5 text-xs space-y-1">
+                    <div class="font-semibold text-white break-words">${i + 1}. ${esc(it.q || '(ചോദ്യം ഇല്ല)')}</div>${sts}${ops}
+                    ${bad ? '<div class="text-red-400 font-bold">⚠️ ഉത്തരം / ഓപ്ഷൻ പരിശോധിക്കുക (answer 0 മുതൽ ' + Math.max(opts.length - 1, 0) + ' വരെ ആയിരിക്കണം)</div>' : ''}
+                    ${tag}${ex}</div>`;
+            }).join('');
+            return { html, warn };
+        }
+        let _pscPrevTimer = null;
+        function pscPreviewJsonSoon(which) { clearTimeout(_pscPrevTimer); _pscPrevTimer = setTimeout(() => pscPreviewJson(which), 400); }
+        // which = 'more' → "ചോദ്യങ്ങൾ ചേർക്കുക" ഫോം; അല്ലെങ്കിൽ മോക്ക് ടെസ്റ്റ് ക്രിയേറ്റർ
+        function pscPreviewJson(which) {
+            const more = which === 'more';
+            const box = document.getElementById(more ? 'add-more-json-preview' : 'gemini-json-preview'); if(!box) return;
+            const raw = (document.getElementById(more ? 'add-more-json-input' : 'gemini-json-input').value || '').trim();
+            if(!raw) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            box.classList.remove('hidden');
+            let arr;
+            try {
+                arr = JSON.parse(raw.replace(/```json/g, '').replace(/```/g, '').trim());
+                if(!Array.isArray(arr) || !arr.length) throw new Error('ചോദ്യങ്ങളുടെ ലിസ്റ്റ് ([ ... ]) കണ്ടെത്താനായില്ല');
+            } catch(e) {
+                box.innerHTML = `<div class="text-xs text-red-400">⚠️ JSON വായിക്കാൻ പറ്റുന്നില്ല: ${pscEscHtml(e.message)}<br>(പേസ്റ്റ് പൂർണ്ണമായോ എന്ന് നോക്കുക)</div>`;
+                return;
+            }
+            let existing = [];
+            if(more) {
+                const c = document.getElementById('add-more-category').value, sb = document.getElementById('add-more-subtopic').value, t = document.getElementById('add-more-testname').value;
+                existing = sampleQuestions.filter(q => q.topic === c && q.subtopic === sb && q.testName === t);
+            }
+            const dd = dedupeIncoming(arr, existing);
+            const items = dd.unique.map(g => ({ q: g.question || g.q, options: g.options, answer: g.answer, explanation: g.explanation, statements: g.statements, topic: g.topic, subject: g.subject }));
+            const r = pscQListHtml(items);
+            const counts = {};
+            items.forEach(x => { const k = x.topic || '—'; counts[k] = (counts[k] || 0) + 1; });
+            const tl = Object.keys(counts).map(k => `${pscEscHtml(k)}: ${counts[k]}`).join(' · ');
+            box.innerHTML = `
+                <div class="text-xs font-bold text-white">👁️ പ്രിവ്യൂ: ${items.length} ${more ? 'പുതിയ ' : ''}ചോദ്യങ്ങൾ${dd.skipped ? ` <span class="text-amber-400">(${dd.skipped} ${more ? 'ഈ ടെസ്റ്റിൽ ഇതിനകം ഉള്ളവ / ആവർത്തനം' : 'ആവർത്തനം'} ഒഴിവാക്കും)</span>` : ''}${r.warn ? ` <span class="text-red-400">· ⚠️ ${r.warn} എണ്ണത്തിൽ പ്രശ്നം</span>` : ' <span class="text-emerald-400">· ✓ എല്ലാം ശരി</span>'}</div>
+                <div class="text-[11px] text-slate-400 break-words">${tl}</div>
+                <div class="max-h-80 overflow-y-auto custom-scrollbar space-y-2 pr-1">${r.html}</div>`;
+        }
+        // മോക്ക് ടെസ്റ്റ് ലിസ്റ്റിൽ ഒരു ടെസ്റ്റിലെ ചോദ്യങ്ങൾ തുറന്ന് കാണിക്കൽ
+        function pscToggleMockQs(btn) {
+            const wrap = btn.parentElement.querySelector('.mock-qs'); if(!wrap) return;
+            if(!wrap.classList.contains('hidden')) { wrap.classList.add('hidden'); btn.innerText = '👁️ ചോദ്യങ്ങൾ'; return; }
+            const [c, sb, t] = btn.dataset.key.split('|');
+            const qs = sampleQuestions.filter(q => q.topic === c && q.subtopic === sb && q.testName === t).map(q => ({ q: q.q, options: q.options, answer: q.answer, explanation: q.explanation, statements: q.statements, topic: q.ptopic, subject: q.psubject }));
+            const r = pscQListHtml(qs);
+            wrap.innerHTML = `<div class="text-[11px] text-slate-400 mb-1">${qs.length} ചോദ്യങ്ങൾ${r.warn ? ' · <span class="text-red-400">⚠️ ' + r.warn + ' പ്രശ്നം</span>' : ''}</div><div class="max-h-72 overflow-y-auto custom-scrollbar space-y-2 pr-1">${r.html}</div>`;
+            wrap.classList.remove('hidden'); btn.innerText = '🔼 അടയ്ക്കുക';
+        }
+        // =================== END പ്രിവ്യൂ ===================
+
         async function savePastedGeminiMockTest() {
             const categoryKey = document.getElementById('pdf-category').value;
             const subtopicName = document.getElementById('pdf-subtopic').value.trim();
@@ -5332,7 +5401,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 
                 if(_pyqAdded > 0) { try { showToast('🗂️ ' + _pyqAdded + ' ചോദ്യങ്ങൾ ടോപ്പിക്ക്-വൈസ് PYQ-യിലേക്കും ചേർത്തു', 4000); } catch(e) {} }
                 alert(`🎉 വിജയകരമായി ${generatedQuestions.length} ചോദ്യങ്ങൾ സേവ് ചെയ്തു!` + (skipped1 > 0 ? `\n♻️ ${skipped1} ഡ്യൂപ്ലിക്കേറ്റ് ചോദ്യങ്ങൾ ഒഴിവാക്കി.` : ''));
-                document.getElementById('gemini-json-input').value = '';
+                document.getElementById('gemini-json-input').value = ''; try { pscPreviewJson(); } catch(e) {}
                 openSubTopics(categoryKey);
 
             } catch (error) {
@@ -5402,9 +5471,12 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 }
                 newQuestions = dd2.unique;
 
+                const _moreStart = sampleQuestions.length;
                 newQuestions.forEach((gq, idx) => {
                     sampleQuestions.push({
                         id: nextQid(),
+                        ptopic: gq.topic || '',
+                        psubject: gq.subject || '',
                         topic: catKey,
                         subtopic: subName,
                         testName: testName,
@@ -5419,13 +5491,17 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     try { fixMatchingAnswer(sampleQuestions[sampleQuestions.length - 1]); } catch (e) {}
                 });
 
+                let _moreAdded = 0;
+                try { _moreAdded = pscCopyToTopicwise(catKey, subName, testName, sampleQuestions.slice(_moreStart)); } catch (e) { console.log('PYQ topic-wise', e); }
+
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
 
                 saveCloudInBackground();
 
+                if(_moreAdded > 0) { try { showToast('🗂️ ' + _moreAdded + ' ചോദ്യങ്ങൾ ടോപ്പിക്ക്-വൈസ് PYQ-യിലേക്കും ചേർത്തു', 4000); } catch(e) {} }
                 alert(`🎉 വിജയകരമായി ${newQuestions.length} പുതിയ ചോദ്യങ്ങൾ "${testName}" എന്ന മോക്ക് ടെസ്റ്റിലേക്ക് കൂട്ടിച്ചേർത്തു!` + (skipped2 > 0 ? `\n♻️ ${skipped2} ഡ്യൂപ്ലിക്കേറ്റ് ചോദ്യങ്ങൾ ഒഴിവാക്കി.` : ''));
-                document.getElementById('add-more-json-input').value = '';
+                document.getElementById('add-more-json-input').value = ''; try { pscPreviewJson('more'); } catch(e) {}
                 switchTab('dashboard');
 
             } catch (error) {
@@ -5437,37 +5513,74 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         function renderDeleteMockList() {
             const container = document.getElementById('delete-mock-container');
             if(!container) return;
-            container.innerHTML = '';
-            let hasTests = false;
+            const esc = pscEscHtml;
+            const checked = new Set(Array.from(document.querySelectorAll('input[name="delete_mock_checkbox"]:checked')).map(c => c.value));
+            const query = ((document.getElementById('delete-mock-search') || { value: '' }).value || '').trim().toLowerCase();
 
+            // ഓരോ ടെസ്റ്റിലെയും ചോദ്യങ്ങളുടെ എണ്ണവും ഏറ്റവും പുതിയ id-യും (id = ചേർത്ത സമയം)
+            const stat = {};
+            sampleQuestions.forEach(q => {
+                if(!q) return;
+                const k = q.topic + '|' + q.subtopic + '|' + q.testName;
+                const st = stat[k] || (stat[k] = { n: 0, last: 0 });
+                st.n++; if(typeof q.id === 'number' && q.id > st.last) st.last = q.id;
+            });
+            let all = [];
             for(let catKey in categoriesData) {
-                let cat = categoriesData[catKey];
-                if(cat.subtopics.length === 0) continue;
-                
-                pscOrderedSubs(catKey, cat).forEach(sub => {
-                    sub.tests.forEach(testName => {
-                        hasTests = true;
-                        let uniqueKey = `${catKey}|${sub.name}|${testName}`;
-                        container.innerHTML += `
-                            <label class="flex items-center space-x-3 bg-slate-900 border border-slate-700 p-3 rounded-xl cursor-pointer hover:bg-slate-800 transition">
-                                <input autocomplete="off" type="checkbox" name="delete_mock_checkbox" value="${uniqueKey}" class="rounded bg-slate-800 border-slate-700 text-red-600 focus:ring-red-500 w-4 h-4">
-                                <div>
-                                    <div class="text-xs text-indigo-400 font-semibold">${cat.title} > ${sub.name}</div>
-                                    <div class="text-sm font-medium text-white">${testName}</div>
-                                </div>
-                            </label>
-                        `;
-                    });
-                });
+                const cat = categoriesData[catKey];
+                (cat.subtopics || []).forEach(sub => (sub.tests || []).forEach(testName => {
+                    const key = `${catKey}|${sub.name}|${testName}`;
+                    const st = stat[key] || { n: 0, last: 0 };
+                    all.push({ catKey, cat, sub, testName, key, n: st.n, last: st.last });
+                }));
             }
+            if(query) all = all.filter(it => (it.cat.title + ' ' + it.sub.name + ' ' + it.testName).toLowerCase().includes(query));
+            if(!all.length) {
+                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">${query ? 'തിരഞ്ഞതിന് ഫലമൊന്നുമില്ല.' : 'ഡിലീറ്റ് ചെയ്യാൻ മോക്ക് ടെസ്റ്റുകൾ ഒന്നും ലഭ്യമല്ല.'}</p>`;
+                return;
+            }
+            const rowHtml = (it, showPath) => `
+                <div class="bg-slate-900 border border-slate-700 rounded-xl">
+                    <label class="flex items-center gap-3 p-3 cursor-pointer hover:bg-slate-800 transition rounded-xl">
+                        <input autocomplete="off" type="checkbox" name="delete_mock_checkbox" value="${esc(it.key)}" ${checked.has(it.key) ? 'checked' : ''} class="rounded bg-slate-800 border-slate-700 text-red-600 focus:ring-red-500 w-4 h-4 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            ${showPath ? `<div class="text-[11px] text-indigo-400 font-semibold break-words">${esc(it.cat.title)} › ${esc(it.sub.name)}</div>` : ''}
+                            <div class="text-sm font-medium text-white break-words">${esc(it.testName)}</div>
+                            <div class="text-[11px] text-slate-400">${it.n} ചോദ്യങ്ങൾ</div>
+                        </div>
+                    </label>
+                    <div class="px-3 pb-2">
+                        <button type="button" data-key="${esc(it.key)}" onclick="pscToggleMockQs(this)" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300">👁️ ചോദ്യങ്ങൾ</button>
+                        <div class="mock-qs hidden mt-2"></div>
+                    </div>
+                </div>`;
 
-            if(!hasTests) {
-                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">ഡിലീറ്റ് ചെയ്യാൻ മോക്ക് ടെസ്റ്റുകൾ ഒന്നും ലഭ്യമല്ല.</p>`;
+            let html = '';
+            // 1) അവസാനം ചേർത്തവ (തിരയുന്നില്ലെങ്കിൽ മാത്രം)
+            if(!query) {
+                const recent = all.slice().sort((x, y) => y.last - x.last).slice(0, 8);
+                html += `<details open class="bg-slate-800/60 border border-amber-700/50 rounded-2xl"><summary class="cursor-pointer select-none px-3 py-2.5 text-sm font-bold text-amber-400">🕒 അവസാനം ചേർത്തവ (${recent.length})</summary><div class="p-2 space-y-2">${recent.map(it => rowHtml(it, true)).join('')}</div></details>`;
             }
+            // 2) കാറ്റഗറി തിരിച്ച് (ഏറ്റവും പുതിയത് ഉള്ള കാറ്റഗറി മുകളിൽ)
+            const byCat = {};
+            all.forEach(it => (byCat[it.catKey] = byCat[it.catKey] || []).push(it));
+            Object.keys(byCat).sort((x, y) => Math.max(...byCat[y].map(i => i.last)) - Math.max(...byCat[x].map(i => i.last))).forEach(catKey => {
+                const items = byCat[catKey];
+                const bySub = {};
+                items.forEach(it => (bySub[it.sub.name] = bySub[it.sub.name] || []).push(it));
+                const subHtml = Object.keys(bySub).sort((x, y) => Math.max(...bySub[y].map(i => i.last)) - Math.max(...bySub[x].map(i => i.last))).map(sn => `
+                    <div class="space-y-2">
+                        <div class="text-[12px] font-bold text-amber-300 pt-1 break-words">📌 ${esc(sn)} <span class="text-slate-500 font-normal">(${bySub[sn].length})</span></div>
+                        ${bySub[sn].slice().sort((x, y) => y.last - x.last).map(it => rowHtml(it, false)).join('')}
+                    </div>`).join('');
+                html += `<details ${query ? 'open' : ''} class="bg-slate-800/60 border border-slate-700 rounded-2xl"><summary class="cursor-pointer select-none px-3 py-2.5 text-sm font-bold text-white break-words">📁 ${esc(items[0].cat.title)} <span class="text-xs text-slate-400 font-normal">(${items.length} ടെസ്റ്റ്)</span></summary><div class="p-2 space-y-2">${subHtml}</div></details>`;
+            });
+            container.innerHTML = html;
         }
 
         async function deleteSelectedMocks() {
-            const checkboxes = document.querySelectorAll('input[name="delete_mock_checkbox"]:checked');
+            const _seenMock = new Set();
+            const checkboxes = Array.from(document.querySelectorAll('input[name="delete_mock_checkbox"]:checked')).filter(c => { if(_seenMock.has(c.value)) return false; _seenMock.add(c.value); return true; });
             if(checkboxes.length === 0) {
                 alert("ദയവായി ഡിലീറ്റ് ചെയ്യാനായി കുറഞ്ഞത് ഒരു മോക്ക് ടെസ്റ്റെങ്കിലും ടിക്ക് ചെയ്ത് സെലക്ട് ചെയ്യുക!");
                 return;
