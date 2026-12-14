@@ -5115,6 +5115,13 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             });
             return { unique, skipped: newList.length - unique.length };
         }
+        // PYQ പേപ്പറുകളിൽ (pyq_main / pyq_malayalam / pyq_english...) ആവർത്തിക്കുന്ന ചോദ്യങ്ങൾ ഒഴിവാക്കാതെ അതേപടി സൂക്ഷിക്കും.
+        // ടോപ്പിക്ക്-വൈസിലേക്ക് കോപ്പി ചെയ്യുമ്പോൾ (pscCopyToTopicwise) മാത്രമാണ് ആവർത്തനം ഒഴിവാക്കുന്നത്. മറ്റ് മോക്ക് ടെസ്റ്റുകൾക്ക് മാറ്റമില്ല.
+        function pscIsPyqPaper(cat) { return /^pyq_/.test(String(cat || '')) && !/^pyq_topic/.test(String(cat || '')); }
+        function dedupeForCategory(cat, newList, existing) {
+            if(pscIsPyqPaper(cat)) return { unique: newList.slice(), skipped: 0 };
+            return dedupeIncoming(newList, existing);
+        }
 
 
         // =================== PYQ ടോപ്പിക്ക്-വൈസ് (ഇംഗ്ലീഷ് / മലയാളം) ===================
@@ -5306,11 +5313,12 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 return;
             }
             let existing = [];
+            const _pvCat = (document.getElementById(more ? 'add-more-category' : 'pdf-category') || { value: '' }).value;
             if(more) {
                 const c = document.getElementById('add-more-category').value, sb = document.getElementById('add-more-subtopic').value, t = document.getElementById('add-more-testname').value;
                 existing = sampleQuestions.filter(q => q.topic === c && q.subtopic === sb && q.testName === t);
             }
-            const dd = dedupeIncoming(arr, existing);
+            const dd = dedupeForCategory(_pvCat, arr, existing);
             const items = dd.unique.map(g => ({ q: g.question || g.q, options: g.options, answer: g.answer, explanation: g.explanation, statements: g.statements, topic: g.topic, subject: g.subject }));
             const r = pscQListHtml(items);
             window._pscPrevItems = window._pscPrevItems || {};
@@ -5461,7 +5469,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                     throw new Error("JSON ഫോർമാറ്റിൽ ചോദ്യങ്ങൾ കണ്ടെത്താനായില്ല.");
                 }
 
-                const dd1 = dedupeIncoming(generatedQuestions, []);
+                const dd1 = dedupeForCategory(categoryKey, generatedQuestions, []);
                 generatedQuestions = dd1.unique;
                 const skipped1 = dd1.skipped;
 
@@ -5580,7 +5588,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 }
 
                 const existingInTest = sampleQuestions.filter(q => q.topic === catKey && q.subtopic === subName && q.testName === testName);
-                const dd2 = dedupeIncoming(newQuestions, existingInTest);
+                const dd2 = dedupeForCategory(catKey, newQuestions, existingInTest);
                 const skipped2 = dd2.skipped;
                 if(dd2.unique.length === 0) {
                     alert(`♻️ നൽകിയ ${newQuestions.length} ചോദ്യങ്ങളും "${testName}" ടെസ്റ്റിൽ നേരത്തെ ഉള്ളവയാണ്. പുതിയതായി ഒന്നും ചേർത്തിട്ടില്ല.`);
