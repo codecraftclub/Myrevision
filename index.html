@@ -6400,6 +6400,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         }
 
         function openSubTopics(catKey) {
+            { const _d = document.getElementById('section-dashboard'); if(_d && !_d.classList.contains('hidden')) pscRememberDashScroll(); }
             activeCategoryKey = catKey;
             const cat = categoriesData[catKey];
             if(!cat) return;
@@ -6466,6 +6467,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         }
 
         function startSpecificPractice(topicKey, subName, testName) {
+            pscRememberListScroll(topicKey);
             activeCategoryKey = topicKey;
             activeSubtopicName = subName;
             activeOriginalTestName = testName;
@@ -6495,9 +6497,37 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 openSpecialExam();
             } else if(activeCategoryKey) {
                 openSubTopics(activeCategoryKey);
+                pscRestoreListScroll(activeCategoryKey);
             } else {
                 switchTab('dashboard');
             }
+        }
+
+        // ---- തിരികെ വരുമ്പോൾ പഴയ സ്ക്രോൾ സ്ഥാനത്തേക്ക് (ടോപ്പിലേക്ക് ചാടാതെ) ----
+        let _pscListMem = null, _pscDashMem = null;
+        function pscRememberListScroll(cat) {
+            const sec = document.getElementById('section-subtopics');
+            if(!sec || sec.classList.contains('hidden')) return;
+            _pscListMem = { cat: cat, course: pscCourseView ? pscCourseView.sub : '', y: window.scrollY || document.documentElement.scrollTop || 0 };
+        }
+        function pscRestoreListScroll(cat) {
+            const m = _pscListMem;
+            if(!m || m.cat !== cat || m.course !== (pscCourseView ? pscCourseView.sub : '')) return;
+            const go = () => { try { window.scrollTo(0, m.y); } catch(e) {} };
+            go(); try { requestAnimationFrame(go); } catch(e) {} setTimeout(go, 80);
+        }
+        function pscRememberDashScroll() {
+            const g = document.getElementById('dashboard-categories-grid');
+            _pscDashMem = { y: window.scrollY || document.documentElement.scrollTop || 0, rows: g ? Array.from(g.querySelectorAll('.snap-x')).map(e => e.scrollLeft) : [] };
+        }
+        function pscRestoreDashScroll() {
+            const m = _pscDashMem; if(!m) return;
+            const go = () => {
+                const g = document.getElementById('dashboard-categories-grid');
+                if(g) g.querySelectorAll('.snap-x').forEach((e, i) => { if(m.rows[i]) e.scrollLeft = m.rows[i]; });
+                try { window.scrollTo(0, m.y); } catch(e) {}
+            };
+            go(); try { requestAnimationFrame(go); } catch(e) {} setTimeout(go, 80);
         }
 
         function backToDashboard() {
@@ -6505,6 +6535,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             document.getElementById('section-subtopics').classList.add('hidden');
             document.getElementById('section-dashboard').classList.remove('hidden');
             renderDashboardCategories();
+            pscRestoreDashScroll();
         }
 
         function shuffleArray(array) {
@@ -6517,6 +6548,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         }
 
         function startSpecificTest(topicKey, subName, testName) {
+            pscRememberListScroll(topicKey);
             activeCategoryKey = topicKey;
             activeSubtopicName = subName;
             activeOriginalTestName = testName;
@@ -6563,6 +6595,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 switchTab('revision');
             } else if(testOrigin === 'category' && activeCategoryKey) {
                 openSubTopics(activeCategoryKey);
+                pscRestoreListScroll(activeCategoryKey);
             } else {
                 switchTab('dashboard');
             }
