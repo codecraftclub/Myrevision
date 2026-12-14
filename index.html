@@ -895,6 +895,9 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 <button onclick="pscRebuildPyqTopics()" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-xs font-medium shadow transition">
                     🗂️ നിലവിലെ PYQ പേപ്പറുകൾ ടോപ്പിക്ക്-വൈസ് ആക്കുക
                 </button>
+                <button onclick="pscRebuildRepeatedPyqManual()" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-xs font-medium shadow transition">
+                    🔁 ആവർത്തിച്ച PYQ ചോദ്യങ്ങൾ (Repeated PYQ) ടോപ്പിക്ക്-വൈസ് ആക്കുക
+                </button>
             </div>
 
             <!-- ADMIN SUB-SECTION: Add Notes (Text & Table Notes Storage) -->
@@ -4704,7 +4707,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             let icons = {
                 topic_wise: '📑', notes: '📝', gemini_notes: '✨', scert: '📚',
                 ca_daily: '📅', ca_monthly: '📊', malayalam: 'മല', english: 'En',
-                pyq_main: '📜', pyq_malayalam: 'മല PYQ', pyq_english: 'En PYQ', pyq_topicwise: '🗂️'
+                pyq_main: '📜', pyq_malayalam: 'മല PYQ', pyq_english: 'En PYQ', pyq_topicwise: '🗂️', pyq_topic_repeated: '🔁'
             };
 
             // നിറങ്ങൾ: [കാർഡ് ഗ്രേഡിയന്റ് 1, ഗ്രേഡിയന്റ് 2, ബോർഡർ, ഐക്കൺ ടൈൽ]
@@ -4720,6 +4723,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 pyq_english:  ['#13324d', '#1e293b', '#38bdf8', '#0ea5e9'],
                 pyq_malayalam:['#4a1d4a', '#1e293b', '#f472b6', '#ec4899'],
                 pyq_topicwise:['#0f3d43', '#1e293b', '#22d3ee', '#06b6d4'],
+                pyq_topic_repeated:['#4a2a0e', '#1e293b', '#fb923c', '#f97316'],
                 gemini_notes: ['#4d3a0e', '#1e293b', '#facc15', '#eab308'],
                 notes:        ['#0f4030', '#1e293b', '#4ade80', '#22c55e'],
                 special:      ['#4f1d1d', '#1e293b', '#fb923c', '#f97316']
@@ -4762,7 +4766,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 
             let groups = [
                 { title: '🎓 Exam Packs', keys: ['topic_wise', 'scert', 'ca_daily', 'ca_monthly', ...weeklyKeys, 'malayalam', 'english'] },
-                { title: '📜 Previous Year Questions', keys: ['pyq_main', 'pyq_english', 'pyq_malayalam', 'pyq_topicwise'] },
+                { title: '📜 Previous Year Questions', keys: ['pyq_main', 'pyq_english', 'pyq_malayalam', 'pyq_topicwise', 'pyq_topic_repeated'] },
                 { title: '📝 Study Notes', keys: ['gemini_notes', 'notes'] }
             ];
 
@@ -5261,13 +5265,62 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             });
             let total = 0;
             Object.keys(bySrc).forEach(k => { const [c, s, t] = k.split('||'); total += pscCopyToTopicwise(c, s, t, bySrc[k]); });
+            let _repN = 0; try { _repN = pscRebuildRepeatedPyq(); } catch(e) { console.log('Repeated PYQ', e); }
             try {
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
             } catch(e) {}
             try { saveCloudInBackground(); } catch(e) {}
             try { renderDashboardCategories(); } catch(e) {}
-            alert('✅ ' + total + ' ചോദ്യങ്ങൾ ടോപ്പിക്ക്-വൈസ് വിഭാഗത്തിലേക്ക് ചേർത്തു.');
+            alert('✅ ' + total + ' ചോദ്യങ്ങൾ ടോപ്പിക്ക്-വൈസ് വിഭാഗത്തിലേക്ക് ചേർത്തു.' + (_repN ? '\n🔁 ' + _repN + ' ആവർത്തിച്ച ചോദ്യങ്ങൾ Repeated PYQ-യിൽ.' : ''));
+        }
+        // =================== Repeated Previous Year Questions (ആവർത്തിക്കുന്ന PYQ — ടോപ്പിക്ക്-വൈസ്) ===================
+        // key 'pyq_topic_repeated' → /^pyq_topic/ ആയതിനാൽ ഇതിലെ ചോദ്യങ്ങൾ വീണ്ടും ടോപ്പിക്ക്-വൈസിലേക്ക് കോപ്പി ആകില്ല.
+        const PSC_PYQ_REP_KEY = 'pyq_topic_repeated';
+        const PSC_PYQ_REP_TITLE = 'Repeated Previous Year Questions';
+        // എല്ലാ PYQ പേപ്പറുകളിലും (ഒറിജിനൽ) ഒന്നിലധികം തവണ വന്ന ചോദ്യങ്ങൾ കണ്ടെത്തി ടോപ്പിക്ക്-വൈസ് ആയി ഈ കാറ്റഗറിയിൽ പുനർനിർമ്മിക്കുന്നു.
+        // ഓരോ തവണയും ആദ്യം മുതൽ കണക്കാക്കുന്നതിനാൽ എത്ര തവണ റൺ ചെയ്താലും ഡ്യൂപ്ലിക്കേറ്റ് ഉണ്ടാകില്ല. ചേർത്ത എണ്ണം തിരികെ നൽകും.
+        function pscRebuildRepeatedPyq() {
+            const groups = {};
+            sampleQuestions.forEach(q => {
+                if(!q || !pscIsPyqPaper(q.topic)) return;
+                if(!String(q.q != null ? q.q : (q.question || '')).trim()) return;
+                (groups[questionDupKey(q)] = groups[questionDupKey(q)] || []).push(q);
+            });
+            const reps = Object.keys(groups).map(k => groups[k]).filter(g => g.length >= 2).sort((a, b) => b.length - a.length);
+            sampleQuestions = sampleQuestions.filter(q => !(q && q.topic === PSC_PYQ_REP_KEY));
+            if(!reps.length) {
+                if(categoriesData[PSC_PYQ_REP_KEY]) categoriesData[PSC_PYQ_REP_KEY].subtopics = [];
+                return 0;
+            }
+            if(!categoriesData[PSC_PYQ_REP_KEY]) categoriesData[PSC_PYQ_REP_KEY] = { title: PSC_PYQ_REP_TITLE, subtopics: [] };
+            const cat = categoriesData[PSC_PYQ_REP_KEY];
+            cat.subtopics = [];
+            let added = 0;
+            reps.forEach(g => {
+                let c = null;
+                for(const m of g) { c = pscPyqClassify(m, m.topic); if(c) break; }
+                if(!c) c = { sub: 'മറ്റുള്ളവ (Others)', test: 'Others' };
+                let sub = cat.subtopics.find(x => x.name === c.sub);
+                if(!sub) { sub = { name: c.sub, tests: [] }; cat.subtopics.push(sub); }
+                if(!sub.tests.includes(c.test)) sub.tests.push(c.test);
+                const papers = [];
+                g.forEach(m => { const p = (m.subtopic || '') + ' ▸ ' + (m.testName || ''); if(!papers.includes(p)) papers.push(p); });
+                sampleQuestions.push({ ...g[0], id: nextQid(), topic: PSC_PYQ_REP_KEY, subtopic: c.sub, testName: c.test, repCount: g.length, srcPaper: papers.join(' | ') });
+                added++;
+            });
+            return added;
+        }
+        function pscRebuildRepeatedPyqManual() {
+            if(!confirm('എല്ലാ PYQ പേപ്പറുകളിലും ആവർത്തിച്ച ചോദ്യങ്ങൾ കണ്ടെത്തി "Repeated Previous Year Questions" കാറ്റഗറിയിൽ ടോപ്പിക്ക്-വൈസ് ആയി ചേർക്കണോ? (ഒറിജിനൽ പേപ്പറുകൾ മാറില്ല; ഈ കാറ്റഗറി ആദ്യം മുതൽ പുതുക്കും)')) return;
+            const n = pscRebuildRepeatedPyq();
+            try {
+                localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
+                localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+            } catch(e) {}
+            try { saveCloudInBackground(); } catch(e) {}
+            try { renderDashboardCategories(); } catch(e) {}
+            alert(n > 0 ? '✅ ' + n + ' ആവർത്തിച്ച ചോദ്യങ്ങൾ ടോപ്പിക്ക്-വൈസ് ആയി ചേർത്തു.' : 'ℹ️ ആവർത്തിച്ച ചോദ്യങ്ങൾ ഒന്നും കണ്ടെത്തിയില്ല.');
         }
         // =================== END PYQ ടോപ്പിക്ക്-വൈസ് ===================
 
@@ -5518,6 +5571,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 
                 let _pyqAdded = 0;
                 try { _pyqAdded = pscCopyToTopicwise(categoryKey, subtopicName, testName, sampleQuestions.slice(_pyqStart)); } catch (e) { console.log('PYQ topic-wise', e); }
+                try { if(pscIsPyqPaper(categoryKey)) pscRebuildRepeatedPyq(); } catch (e) { console.log('Repeated PYQ', e); }
 
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
@@ -5618,6 +5672,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 
                 let _moreAdded = 0;
                 try { _moreAdded = pscCopyToTopicwise(catKey, subName, testName, sampleQuestions.slice(_moreStart)); } catch (e) { console.log('PYQ topic-wise', e); }
+                try { if(pscIsPyqPaper(catKey)) pscRebuildRepeatedPyq(); } catch (e) { console.log('Repeated PYQ', e); }
 
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
