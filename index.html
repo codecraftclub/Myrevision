@@ -2160,6 +2160,26 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             return (cat.subtopics || []).map(s => ({ ...s, tests: (s.tests || []).slice().reverse() })).reverse();
         }
 
+        // ---- ചോദ്യങ്ങളുടെ എണ്ണം (ബ്രാക്കറ്റിൽ) കാണിക്കാൻ ----
+        function pscQCounts() {
+            const m = {}, S = '\u0001';
+            (sampleQuestions || []).forEach(q => {
+                if(!q || !q.topic) return;
+                const a = q.topic, b = a + S + q.subtopic, c = b + S + q.testName;
+                m[a] = (m[a] || 0) + 1; m[b] = (m[b] || 0) + 1; m[c] = (m[c] || 0) + 1;
+            });
+            return m;
+        }
+        function pscQN(m, cat, sub, test) {
+            const S = '\u0001';
+            let k = cat; if(sub !== undefined) k += S + sub; if(test !== undefined) k += S + test;
+            return m[k] || 0;
+        }
+        function pscCntHtml(n) { return n > 0 ? ` <span class="text-amber-300 font-semibold whitespace-nowrap">(${n})</span>` : ''; }
+        function pscCntTxt(n) { return n > 0 ? ` (${n})` : ''; }
+        // PYQ ഗ്രൂപ്പിൽ ടോപ്പിക്ക്-വൈസ് / Repeated കോപ്പികൾ ഇരട്ടിച്ച് കൂട്ടാതിരിക്കാൻ ഒറിജിനൽ പേപ്പറുകൾ മാത്രം കൂട്ടുന്നു
+        function pscKeysQSum(m, keys) { return keys.reduce((t, k) => t + (/^pyq_topic/.test(k) ? 0 : (m[k] || 0)), 0); }
+
         // ---- Study Notes: Exam Packs / Previous Year Questions ടാബുകൾ ----
         let notesTabSel = 'packs', notesSearchText = '';
         function pscNotesKeys(g) {
@@ -2171,8 +2191,9 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         function setNotesTab(g) { notesTabSel = g; renderNotesTabs(); }
         function renderNotesTabs() {
             const box = document.getElementById('notes-subtopics-container'); if(!box) return;
+            const _tm = pscQCounts();
             const tb = (g, label) => `<button onclick="setNotesTab('${g}')" class="px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap ${notesTabSel === g ? 'bg-emerald-600 text-white shadow' : 'bg-slate-800 text-slate-300 border border-slate-700'}">${label}</button>`;
-            box.innerHTML = `<div class="flex space-x-2 overflow-x-auto custom-scrollbar pb-1">${tb('packs', '🎓 Exam Packs')}${tb('pyq', '📜 Previous Year Questions')}</div>
+            box.innerHTML = `<div class="flex space-x-2 overflow-x-auto custom-scrollbar pb-1">${tb('packs', '🎓 Exam Packs' + pscCntHtml(pscKeysQSum(_tm, pscNotesKeys('packs'))))}${tb('pyq', '📜 Previous Year Questions' + pscCntHtml(pscKeysQSum(_tm, pscNotesKeys('pyq'))))}</div>
                 <input type="text" id="notes-search" placeholder="🔎 നോട്ട് തിരയുക..." value="${notesSearchText.replace(/"/g, '&quot;')}" oninput="notesSearchText=this.value; renderNotesList()" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">
                 <div id="notes-list" class="space-y-4"></div>`;
             renderNotesList();
@@ -2181,6 +2202,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             const list = document.getElementById('notes-list'); if(!list) return;
             const q = (notesSearchText || '').trim().toLowerCase();
             let html = '', any = false;
+            const _nm = pscQCounts();
             pscNotesKeys(notesTabSel).forEach(key => {
                 const cat = categoriesData[key];
                 const subs = pscOrderedSubs(key, cat);
@@ -2188,11 +2210,11 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 subs.forEach(sub => (sub.tests || []).forEach(t => {
                     if(q && !(t + ' ' + sub.name + ' ' + cat.title).toLowerCase().includes(q)) return;
                     items += `<div class="flex items-center justify-between bg-slate-900 border border-slate-700 hover:border-emerald-500 rounded-xl px-4 py-3 shadow-sm">
-                        <div class="min-w-0 pr-2"><div class="text-xs text-indigo-400 font-semibold truncate">${sub.name}${pscSplitTest(t).module ? ' › ' + pscSplitTest(t).module : ''}</div><div class="text-sm font-medium text-white">${pscSplitTest(t).test}</div></div>
+                        <div class="min-w-0 pr-2"><div class="text-xs text-indigo-400 font-semibold truncate">${sub.name}${pscSplitTest(t).module ? ' › ' + pscSplitTest(t).module : ''}</div><div class="text-sm font-medium text-white">${pscSplitTest(t).test}${pscCntHtml(pscQN(_nm, key, sub.name, t))}</div></div>
                         <button onclick="startStudyNotesView('${pscJs(key)}', '${pscJs(sub.name)}', '${pscJs(t)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-2 rounded-lg font-medium whitespace-nowrap">📖 Notes</button>
                     </div>`;
                 }));
-                if(items) { any = true; html += `<div class="space-y-2"><h3 class="text-sm font-extrabold text-emerald-400">${cat.title}</h3>${items}</div>`; }
+                if(items) { any = true; html += `<div class="space-y-2"><h3 class="text-sm font-extrabold text-emerald-400">${cat.title}${pscCntHtml(_nm[key] || 0)}</h3>${items}</div>`; }
             });
             list.innerHTML = any ? html : `<p class="text-xs text-slate-500 text-center py-6">ഈ വിഭാഗത്തിൽ ടെസ്റ്റുകൾ/നോട്ടുകൾ ഒന്നും ലഭ്യമല്ല.</p>`;
         }
@@ -4703,6 +4725,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         function renderDashboardCategories() {
             const grid = document.getElementById('dashboard-categories-grid');
             if(!grid) return;
+            const _qm = pscQCounts();
 
             let icons = {
                 topic_wise: '📑', notes: '📝', gemini_notes: '✨', scert: '📚',
@@ -4755,7 +4778,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 let colors = palette[key] || (isWeekly ? palette.weekly : fallback[fbIndex++ % fallback.length]);
                 let clickAction = key === 'notes' ? `openNotesCategory()` : (key === 'gemini_notes' ? `openGeminiNotesCategory()` : `openSubTopics('${key}')`);
                 let sub = (key === 'notes' || key === 'gemini_notes') ? 'സ്റ്റഡി നോട്ട്സ്' : 'കാറ്റഗറി ടെസ്റ്റുകൾ';
-                return cardHtml(clickAction, icon, cat.title, sub, colors);
+                return cardHtml(clickAction, icon, cat.title + ((key === 'notes' || key === 'gemini_notes') ? '' : pscCntHtml(_qm[key] || 0)), sub, colors);
             }
 
             const specialCard = cardHtml('openSpecialExam()', '🎯', 'Special Exam', 'based on your wrong questions', palette.special);
@@ -4765,8 +4788,8 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             let weeklyKeys = allKeys.filter(k => /weekly/i.test(categoriesData[k].title || '') || /weekly/i.test(k));
 
             let groups = [
-                { title: '🎓 Exam Packs', keys: ['topic_wise', 'scert', 'ca_daily', 'ca_monthly', ...weeklyKeys, 'malayalam', 'english'] },
-                { title: '📜 Previous Year Questions', keys: ['pyq_main', 'pyq_english', 'pyq_malayalam', 'pyq_topicwise', 'pyq_topic_repeated'] },
+                { cnt: 1, title: '🎓 Exam Packs', keys: ['topic_wise', 'scert', 'ca_daily', 'ca_monthly', ...weeklyKeys, 'malayalam', 'english'] },
+                { cnt: 1, title: '📜 Previous Year Questions', keys: ['pyq_main', 'pyq_english', 'pyq_malayalam', 'pyq_topicwise', 'pyq_topic_repeated'] },
                 { title: '📝 Study Notes', keys: ['gemini_notes', 'notes'] }
             ];
 
@@ -4789,7 +4812,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 let keys = g.keys.filter(k => categoriesData[k] && !used.has(k));
                 keys.forEach(k => used.add(k));
                 if(gi === 0) html += pscRevBannerHtml();
-                if(keys.length > 0 || gi === 0) html += row(g.title, keys.map(catCard).join('') + (gi === 0 ? pscRevCardHtml(cardHtml) : ''));
+                if(keys.length > 0 || gi === 0) html += row(g.title + (g.cnt ? pscCntHtml(pscKeysQSum(_qm, keys)) : ''), keys.map(catCard).join('') + (gi === 0 ? pscRevCardHtml(cardHtml) : ''));
             });
 
             // ബാക്കിയുള്ള കാറ്റഗറികൾ + Special Exam
@@ -6338,14 +6361,15 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
         }
         function renderCoursePage(catKey, sub) {
             const container = document.getElementById('subtopics-container');
-            document.getElementById('subtopic-category-title').innerText = sub.name;
+            const _cm = pscQCounts();
+            document.getElementById('subtopic-category-title').innerText = sub.name + pscCntTxt(pscQN(_cm, catKey, sub.name));
             const groups = pscGroupTests(sub.tests);
             const mods = groups.filter(g => g.module);
             const totalTests = (sub.tests || []).length;
             const rowHtml = it => `
                 <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-2xl px-3 py-3 shadow-sm">
                     <div class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-base">📄</div>
-                    <span class="flex-1 min-w-0 text-slate-200 text-sm font-medium break-words">${it.test}</span>
+                    <span class="flex-1 min-w-0 text-slate-200 text-sm font-medium break-words">${it.test}${pscCntHtml(pscQN(_cm, catKey, sub.name, it.full))}</span>
                     <button onclick="startSpecificPractice('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs px-3.5 py-1.5 font-semibold shadow transition">Practice</button>
                     <button onclick="startSpecificTest('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3.5 py-1.5 font-semibold shadow transition">Mock Test</button>
                 </div>`;
@@ -6353,7 +6377,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 <div class="rounded-3xl p-5 flex items-center gap-4 border border-indigo-500/50 shadow-lg" style="background:linear-gradient(135deg,#1e1b4b,#4338ca);">
                     <div class="w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center text-4xl" style="background:rgba(129,140,248,0.25);">📐</div>
                     <div class="min-w-0">
-                        <h2 class="text-2xl font-extrabold text-white break-words">${sub.name}</h2>
+                        <h2 class="text-2xl font-extrabold text-white break-words">${sub.name}${pscCntHtml(pscQN(_cm, catKey, sub.name))}</h2>
                         <p class="text-sm text-indigo-200 mt-1">${mods.length} Modules · ${totalTests} Tests</p>
                     </div>
                 </div>`;
@@ -6364,7 +6388,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 <div class="rounded-3xl border border-indigo-700/60 bg-slate-800 overflow-hidden shadow-md">
                     <button type="button" onclick="pscToggleMod(${i})" class="w-full flex items-center gap-3 px-4 py-4 text-left">
                         <div class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-xl text-white shadow" style="background:linear-gradient(135deg,#7c3aed,#6366f1);">📚</div>
-                        <span class="flex-1 min-w-0 font-bold text-white text-base break-words">${g.module}</span>
+                        <span class="flex-1 min-w-0 font-bold text-white text-base break-words">${g.module}${pscCntHtml(g.items.reduce((t, x) => t + pscQN(_cm, catKey, sub.name, x.full), 0))}</span>
                         <svg id="pscc-${i}" style="transition:transform .2s;${open ? 'transform:rotate(180deg);' : ''}" class="w-6 h-6 shrink-0 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     <div id="pscm-${i}" class="${open ? '' : 'hidden '}px-3 pb-3 pt-3 space-y-2 border-t border-slate-700">${g.items.map(rowHtml).join('')}</div>
@@ -6379,7 +6403,8 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
             activeCategoryKey = catKey;
             const cat = categoriesData[catKey];
             if(!cat) return;
-            document.getElementById('subtopic-category-title').innerText = cat.title;
+            const _sm = pscQCounts();
+            document.getElementById('subtopic-category-title').innerText = cat.title + pscCntTxt(_sm[catKey] || 0);
             const container = document.getElementById('subtopics-container');
             container.innerHTML = '';
             if(pscCourseView && pscCourseView.cat === catKey) {
@@ -6403,7 +6428,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                         <div onclick="openCoursePage('${pscJs(catKey)}', '${pscJs(sub.name)}')" class="flex items-center gap-3 rounded-3xl border border-indigo-600/50 bg-slate-800 p-4 cursor-pointer active:scale-[0.98] hover:brightness-110 transition shadow-md">
                             <div class="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl text-white shadow" style="background:linear-gradient(135deg,#7c3aed,#6366f1);">🎓</div>
                             <div class="flex-1 min-w-0">
-                                <h3 class="font-bold text-white text-base break-words">${sub.name}</h3>
+                                <h3 class="font-bold text-white text-base break-words">${sub.name}${pscCntHtml(pscQN(_sm, catKey, sub.name))}</h3>
                                 <p class="text-xs text-indigo-300 mt-0.5">${modCount} Modules · ${sub.tests.length} Tests</p>
                             </div>
                             <span class="text-slate-400 text-xl">›</span>
@@ -6413,12 +6438,12 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 // ലളിതമായ കോംപാക്ട് ഡിസൈൻ: കോളം തൊട്ടാൽ തുറക്കും; ടെസ്റ്റ് വരികൾ ചെറുത്
                 const rowHtml = it => `
                     <div class="flex items-center gap-2 py-2 border-b border-slate-700/60 last:border-b-0">
-                        <span class="flex-1 min-w-0 text-slate-200 text-[13px] font-medium break-words">${it.test}</span>
+                        <span class="flex-1 min-w-0 text-slate-200 text-[13px] font-medium break-words">${it.test}${pscCntHtml(pscQN(_sm, catKey, sub.name, it.full))}</span>
                         <button onclick="startSpecificPractice('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] px-3 py-1 font-semibold transition">Practice</button>
                         <button onclick="startSpecificTest('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] px-3 py-1 font-semibold transition">Mock Test</button>
                     </div>`;
                 let testsHtml = pscGroupTests(sub.tests).map(g => g.module
-                    ? `<div class="pt-1"><div class="text-[11px] font-bold text-amber-400 pt-1">📂 ${g.module}</div><div class="pl-2 border-l-2 border-amber-700/50">${g.items.map(rowHtml).join('')}</div></div>`
+                    ? `<div class="pt-1"><div class="text-[11px] font-bold text-amber-400 pt-1">📂 ${g.module}${pscCntHtml(g.items.reduce((t, x) => t + pscQN(_sm, catKey, sub.name, x.full), 0))}</div><div class="pl-2 border-l-2 border-amber-700/50">${g.items.map(rowHtml).join('')}</div></div>`
                     : g.items.map(rowHtml).join('')
                 ).join('');
                 const sKey = catKey + '|' + sub.name;
@@ -6427,7 +6452,7 @@ html.theme-light .pomo-num { background:#fff; color:#0f172a; }
                 container.innerHTML += `
                     <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden">
                         <button type="button" onclick="pscToggleSub('${sid}', '${pscJs(sKey)}')" class="w-full flex items-center gap-2 px-4 py-3 text-left">
-                            <span class="flex-1 min-w-0 font-bold text-white text-sm break-words">📌 ${sub.name}</span>
+                            <span class="flex-1 min-w-0 font-bold text-white text-sm break-words">📌 ${sub.name}${pscCntHtml(pscQN(_sm, catKey, sub.name))}</span>
                             <span class="text-[11px] text-slate-400 shrink-0">${sub.tests.length} ടെസ്റ്റ്</span>
                             <svg id="${sid}-c" style="transition:transform .2s;${sOpen ? 'transform:rotate(180deg);' : ''}" class="w-5 h-5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                         </button>
