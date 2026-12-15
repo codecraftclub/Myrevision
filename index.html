@@ -603,19 +603,20 @@ html.theme-light .pomo-mode-btn, html.theme-light .pomo-preset { background:#fff
 html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 </style>
 <style id="psc-mock-ui">
-#mock-interface.mk-wrap{--mk-card:#1f2022;--mk-line:#3a3b3f;--mk-text:#f1f5f9;--mk-sub:#94a3b8;--mk-bar:#1c1c1e;--mk-btn:#0b0b0c;background:transparent;border:0;box-shadow:none;padding:0 0 7.5rem;color:var(--mk-text)}
+#mock-interface.mk-wrap{--mk-card:#1f2022;--mk-line:#3a3b3f;--mk-text:#f1f5f9;--mk-sub:#94a3b8;--mk-bar:#1c1c1e;--mk-btn:#0b0b0c;background:transparent;border:0;box-shadow:none;padding:0 0 6.5rem;color:var(--mk-text)}
 html.theme-light #mock-interface.mk-wrap{--mk-card:#fff;--mk-line:#cbd5e1;--mk-text:#0f172a;--mk-sub:#64748b;--mk-bar:#fff;--mk-btn:#e2e8f0}
 #mock-interface .mk-head{display:flex;align-items:center;justify-content:space-between;padding:.6rem .1rem .9rem}
-#mock-interface .mk-count{font-size:2.4rem;font-weight:800;color:#3b82f6;line-height:1}
+#mock-interface .mk-count{font-size:2rem;font-weight:800;color:#3b82f6;line-height:1}
 #mock-interface .mk-total{font-size:1.2rem;color:var(--mk-sub);font-weight:600}
-#mock-interface .mk-timer{padding:.6rem 1.3rem;border-radius:999px;background:#14351f;color:#4ade80;font-weight:800;font-size:1.2rem;letter-spacing:.04em}
+#mock-interface .mk-timer{padding:.45rem 1.1rem;border-radius:999px;background:#14351f;color:#4ade80;font-weight:800;font-size:1.05rem;letter-spacing:.04em}
 html.theme-light #mock-interface .mk-timer{background:#dcfce7;color:#15803d}
-#mock-interface .mk-grid{width:3.3rem;height:3.3rem;border-radius:50%;background:var(--mk-card);border:1px solid var(--mk-line);display:grid;place-items:center;color:var(--mk-text)}
+#mock-interface .mk-grid{width:2.8rem;height:2.8rem;border-radius:50%;background:var(--mk-card);border:1px solid var(--mk-line);display:grid;place-items:center;color:var(--mk-text)}
 #mock-interface .mk-progress{height:4px;background:var(--mk-line);border-radius:4px;overflow:hidden;margin-bottom:1rem}
 #mock-interface #mk-progress-bar{height:100%;width:0;background:#2563eb;transition:width .25s}
-#mock-interface .mk-meta{display:flex;align-items:center;gap:.6rem;margin:.4rem 0 1rem}
+#mock-interface .mk-meta{display:flex;align-items:center;gap:.5rem;margin:.2rem 0 .9rem}
+#mock-interface .mk-rep{background:transparent;border:1px solid var(--mk-line);color:#f87171;width:2.2rem;height:2.2rem;border-radius:50%;font-size:1.05rem;line-height:1;display:grid;place-items:center;padding:0}
 #mock-interface .mk-tag{background:#12263f;color:#60a5fa;font-weight:800;padding:.45rem .95rem;border-radius:.75rem;font-size:.85rem}
-#mock-interface .mk-marks{margin-left:auto;display:flex;align-items:center;gap:.4rem;color:var(--mk-sub);font-weight:600;font-size:.9rem}
+#mock-interface .mk-marks{margin-left:auto;margin-right:.2rem;display:flex;align-items:center;gap:.4rem;color:var(--mk-sub);font-weight:600;font-size:.9rem}
 #mock-interface .mk-plus,#mock-interface .mk-minus{padding:.3rem .6rem;border-radius:.5rem;font-weight:800}
 #mock-interface .mk-plus{background:#14351f;color:#4ade80}
 #mock-interface .mk-minus{background:#3a1416;color:#f87171}
@@ -623,20 +624,36 @@ html.theme-light #mock-interface .mk-plus{background:#dcfce7;color:#15803d}
 html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
 #mock-interface #bookmark-btn{background:transparent;border:0;padding:.3rem .2rem;color:var(--mk-text);line-height:0}
 #mock-interface #bookmark-btn.on{color:#fbbf24}
-#mock-interface #q-container>div:first-child{font-size:1.2rem;line-height:1.95;font-weight:500;white-space:pre-line;color:var(--mk-text);margin-bottom:1.2rem}
-#mock-interface #options-box{display:flex;flex-direction:column;gap:.9rem;margin-top:1.1rem}
-#mock-interface .mk-opt{display:flex;align-items:center;gap:1rem;width:100%;text-align:left;padding:1rem 1.1rem;border:2px solid var(--mk-line);background:var(--mk-card);border-radius:1.4rem;color:var(--mk-text);font-size:1.05rem;line-height:1.5;cursor:pointer;transition:border-color .15s,background .15s}
-#mock-interface .mk-badge{flex:0 0 2.6rem;height:2.6rem;border-radius:50%;border:2px solid #6b7280;display:grid;place-items:center;font-weight:800;font-size:.95rem;color:var(--mk-sub)}
+#mock-interface #q-container>div:first-child{font-size:1.05rem;line-height:1.8;font-weight:500;white-space:pre-line;color:var(--mk-text);margin-bottom:.8rem}
+#mock-interface #options-box{display:flex;flex-direction:column;gap:.7rem;margin-top:.8rem}
+#mock-interface .mk-opt{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.75rem .9rem;border:2px solid var(--mk-line);background:var(--mk-card);border-radius:1.1rem;color:var(--mk-text);font-size:.98rem;line-height:1.55;cursor:pointer;transition:border-color .15s,background .15s}
+#mock-interface .mk-badge{flex:0 0 2.2rem;height:2.2rem;border-radius:50%;border:2px solid #6b7280;display:grid;place-items:center;font-weight:800;font-size:.95rem;color:var(--mk-sub)}
 #mock-interface .mk-otxt{flex:1;min-width:0;overflow-wrap:anywhere}
 #mock-interface .mk-opt.sel{border-color:#3b82f6;background:rgba(37,99,235,.18)}
 #mock-interface .mk-opt.sel .mk-badge{background:#3b82f6;border-color:#3b82f6;color:#fff}
-#mock-interface .mk-foot{display:flex;justify-content:space-between;align-items:center;margin-top:1.4rem}
-#mock-interface .mk-finish,#mock-interface .mk-report{border:1px solid var(--mk-line);background:transparent;color:var(--mk-text);padding:.7rem 1.2rem;border-radius:999px;font-weight:700;font-size:.95rem}
+#mock-interface .mk-foot{display:flex;justify-content:space-between;align-items:center;margin-top:1.1rem}
+#mock-interface .mk-finish,#mock-interface .mk-report{border:1px solid var(--mk-line);background:transparent;color:var(--mk-text);padding:.55rem 1.1rem;border-radius:999px;font-weight:700;font-size:.9rem}
 #mock-interface .mk-report{color:#f87171}
 #mock-interface .mk-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:44rem;z-index:40;display:flex;gap:.7rem;align-items:center;padding:.8rem .9rem calc(.8rem + env(safe-area-inset-bottom,0px));background:var(--mk-bar);border-top:1px solid var(--mk-line)}
-#mock-interface .mk-nav{border-radius:999px;font-weight:700;padding:1rem 1.4rem;font-size:1.1rem;background:var(--mk-btn);color:var(--mk-text);border:1px solid transparent;white-space:nowrap}
+#mock-interface .mk-nav{border-radius:999px;font-weight:700;padding:.8rem 1.2rem;font-size:1rem;background:var(--mk-btn);color:var(--mk-text);border:1px solid transparent;white-space:nowrap}
 #mock-interface .mk-nav.mk-mid{flex:1;background:transparent;border-color:var(--mk-line);font-weight:500;padding-left:.6rem;padding-right:.6rem}
 #mock-interface .mk-nav.mk-mid.on{border-color:#fbbf24;color:#fbbf24}
+</style>
+<style id="psc-practice-ui">
+/* Practice mode: larger, readable text that always stays inside the screen */
+#practice-session{max-width:100%;overflow-x:hidden}
+#practice-session > div{padding:.9rem !important;max-width:100%}
+#practice-session #practice-box,#practice-session #p-q-container,#practice-session #p-options-box{min-width:0;max-width:100%}
+#practice-session #p-q-container{overflow-wrap:anywhere;word-break:normal}
+#practice-session #p-q-container > div:first-child{font-size:clamp(1.12rem,4.9vw,1.3rem);line-height:1.8;margin-bottom:.8rem;white-space:pre-line}
+#practice-session #p-q-container img,#practice-session #p-q-container table{max-width:100%}
+#practice-session #p-q-container table{display:block;overflow-x:auto}
+#practice-session #p-q-container *{overflow-wrap:anywhere}
+#practice-session #p-options-box{display:flex;flex-direction:column;gap:.7rem}
+#practice-session #p-options-box > button{display:block;width:100%;max-width:100%;box-sizing:border-box;font-size:clamp(1.05rem,4.5vw,1.2rem);line-height:1.6;padding:.9rem 1rem;border-radius:1.1rem;overflow-wrap:anywhere;white-space:normal;text-align:left}
+#practice-session #practice-feedback-banner{font-size:1rem;line-height:1.7;overflow-wrap:anywhere}
+#practice-session #practice-feedback-banner .text-xs{font-size:.95rem;line-height:1.7}
+#practice-session #practice-feedback-banner button{font-size:1rem;padding:.75rem 1rem}
 </style>
 </head>
 <body class="font-sans antialiased min-h-screen flex flex-col on-home">
@@ -1436,6 +1453,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             <div class="mk-meta">
                 <span class="mk-tag">MCQ</span>
                 <span class="mk-marks">Marks <b class="mk-plus">+1</b><b class="mk-minus">&minus;0.33</b></span>
+                <button type="button" onclick="openReportModalForCurrentMock()" class="mk-rep" title="Report issue" aria-label="Report issue">&#9873;</button>
                 <button type="button" onclick="toggleBookmark()" id="bookmark-btn" class="mk-bm" title="Save for later"></button>
             </div>
             <div id="question-box">
@@ -1444,7 +1462,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             </div>
             <div class="mk-foot">
                 <button type="button" onclick="finishMockTestEarly()" class="mk-finish">Finish</button>
-                <button type="button" onclick="openReportModalForCurrentMock()" class="mk-report">&#9873; Report Issue</button>
+                <button type="button" onclick="openReportModalForCurrentMock()" class="mk-report">&#9873; Report</button>
             </div>
             <div class="mk-bar">
                 <button type="button" onclick="prevQuestion()" class="mk-nav">&lsaquo; Prev</button>
@@ -4268,7 +4286,16 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             if(Array.isArray(q.matchingPairs) && q.matchingPairs.length) {
                 const pairs = q.matchingPairs.filter(p => p && p.left && p.right);
                 if(pairs.length) {
-                    const L = stripMatchLabels(pairs.map(p => p.left)), R = stripMatchLabels(pairs.map(p => p.right));
+                    const L = stripMatchLabels(pairs.map(p => p.left)), R0 = stripMatchLabels(pairs.map(p => p.right));
+                    let R = R0;
+                    try {
+                        const lab = pscMatchLabels(q, pairs.map(p => p.left), pairs.map(p => p.right));
+                        const key = parseMatchAnswerText((q.options || [])[q.answer]);
+                        if(key) {
+                            const R2 = L.map((_, i) => { const j = lab.b.indexOf(key[lab.a[i]]); return j >= 0 ? R0[j] : null; });
+                            if(R2.every(x => x != null)) R = R2;
+                        }
+                    } catch(e) {}
                     const cell = 'flex:1;min-width:0;background:#fff;border:1px solid #cbd5e1;border-radius:10px;padding:6px 8px;';
                     const head = `<div style="display:flex;gap:6px;font-size:11px;font-weight:800;letter-spacing:.05em;color:#64748b;"><div style="flex:1;">പട്ടിക A</div><div style="width:18px;"></div><div style="flex:1;">പട്ടിക B</div></div>`;
                     const rows = pairs.map((_, i) => `<div style="display:flex;align-items:stretch;gap:6px;margin-top:6px;"><div style="${cell}color:#1e293b;font-weight:600;">${L[i]}</div><div style="width:18px;align-self:center;text-align:center;color:#dc2626;font-weight:800;">➜</div><div style="${cell}color:#b91c1c;font-weight:700;">${R[i]}</div></div>`).join('');
@@ -6710,10 +6737,12 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
         // ഏത് പട്ടികയ്ക്ക് അക്ഷരം, ഏതിന് അക്കം എന്ന് ഉത്തര ഓപ്ഷനുകളിൽ നിന്നും (A-3 / 1-C) ഡാറ്റയിൽ നിന്നും കണ്ടെത്തുന്നു
         function detectMatchScheme(q, listA, listB) {
             const opts = (q.options || []).map(o => String(o));
+            const LT = '(?:എഫ്|എ|ബി|സി|ഡി|ഇ|[A-Fa-f])';
+            const reLN = new RegExp('(^|[^A-Za-z0-9])' + LT + '\\s*[-–—:→]\\s*\\d'), reNL = new RegExp('(^|[^A-Za-z0-9])\\d{1,2}\\s*[-–—:→]\\s*' + LT);
             let lettersFirst = 0, numsFirst = 0;
             opts.forEach(o => {
-                if (/(^|[^A-Za-z0-9])[A-Fa-f]\s*[-–—:→]\s*\d/.test(o)) lettersFirst++;
-                if (/(^|[^A-Za-z0-9])\d\s*[-–—:→]\s*[A-Fa-f]/.test(o)) numsFirst++;
+                if (reLN.test(o)) lettersFirst++;
+                if (reNL.test(o)) numsFirst++;
             });
             if (lettersFirst > numsFirst) return 'letters-left';
             if (numsFirst > lettersFirst) return 'numbers-left';
@@ -6731,22 +6760,12 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
         // ലേബൽ (A/B/C.. / 1/2/3..) ഡാറ്റയിൽ ഇല്ലെങ്കിൽ ക്രമം അനുസരിച്ച് ഇടുന്നതിനു പകരം, സേവ് ചെയ്ത ശരിയുത്തരം ("A-3, B-1, ...") അനുസരിച്ച് ഇടുന്നു;
         // അങ്ങനെ കാണിക്കുന്ന നമ്പറുകളും ശരിയുത്തരവും എപ്പോഴും യോജിക്കും. ഉത്തരം വായിക്കാൻ പറ്റിയില്ലെങ്കിൽ പഴയ രീതി.
         function pscMatchLabels(q, A, B) {
+            // ചോദ്യത്തിൽ കൊടുത്ത ക്രമം തന്നെയാണ് നമ്പറിംഗിന് അടിസ്ഥാനം. ഡാറ്റയിൽ ലേബൽ ഉണ്ടെങ്കിൽ അത്; ഇല്ലെങ്കിൽ A,B,C.. / 1,2,3.. ക്രമത്തിൽ.
+            // സേവ് ചെയ്ത ഉത്തരം ("A-3, B-1..") ഈ ലേബലുകളെയാണ് സൂചിപ്പിക്കുന്നത്; അതിനാൽ ഇവിടെ അത് ഉപയോഗിച്ച് നമ്പർ മാറ്റില്ല.
             const scheme = detectMatchScheme(q, A, B);
             const eA = extractMatchLabels(A), eB = extractMatchLabels(B);
             const dA = A.map((_, i) => eA ? eA[i] : (scheme === 'letters-left' ? String.fromCharCode(65 + i) : String(i + 1)));
             const dB = B.map((_, i) => eB ? eB[i] : (scheme === 'letters-left' ? String(i + 1) : String.fromCharCode(65 + i)));
-            if (eA && eB) return { a: dA, b: dB };
-            try {
-                const key = parseMatchAnswerText((q.options || [])[q.answer]);
-                if (key && A.length === B.length) {
-                    let a = dA.slice(), b = dB.slice();
-                    if (eA) b = A.map((_, i) => key[eA[i]]);
-                    else if (eB) { const inv = {}; Object.keys(key).forEach(k => { inv[key[k]] = k; }); a = B.map((_, i) => inv[eB[i]]); }
-                    else b = A.map((_, i) => key[dA[i]]);
-                    const ok = l => l.every(x => x !== undefined) && new Set(l).size === l.length;
-                    if (ok(a) && ok(b)) return { a, b };
-                }
-            } catch (e) {}
             return { a: dA, b: dB };
         }
         // ജോഡികളിൽ നിന്ന് ശരിയായ ഉത്തര-മാപ്പ് ഉണ്ടാക്കുന്നു: {"1":"C","2":"D",...}
@@ -6762,24 +6781,15 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             return map;
         }
         function parseMatchAnswerText(t) {
+            const mal = { 'എ': 'A', 'ബി': 'B', 'സി': 'C', 'ഡി': 'D', 'ഇ': 'E', 'എഫ്': 'F' };
+            const nz = x => mal[x] || x.toUpperCase();
             const map = {}; let n = 0;
-            String(t).replace(/([A-Fa-f]|\d{1,2})\s*[-–—:→]\s*([A-Fa-f]|\d{1,2})/g, (m, a, b) => { map[a.toUpperCase()] = b.toUpperCase(); n++; return m; });
+            String(t).replace(/(എഫ്|എ|ബി|സി|ഡി|ഇ|[A-Fa-f]|\d{1,2})\s*[-–—:→]\s*(എഫ്|എ|ബി|സി|ഡി|ഇ|[A-Fa-f]|\d{1,2})/g, (m, a, b) => { map[nz(a)] = nz(b); n++; return m; });
             return n ? map : null;
         }
         // ജോഡികളാണ് ശരി എന്ന് കണക്കാക്കി, ഉത്തരസൂചിക ജോഡികളുമായി യോജിക്കുന്നില്ലെങ്കിൽ ശരിയായ ഓപ്ഷനിലേക്ക് മാറ്റുന്നു
         function fixMatchingAnswer(q) {
-            try {
-                if (!q || !Array.isArray(q.matchingPairs) || q.matchingPairs.length < 2 || !Array.isArray(q.options)) return false;
-                const _pp = q.matchingPairs.filter(p => p && p.left && p.right);
-                if (!(extractMatchLabels(_pp.map(p => p.left)) && extractMatchLabels(_pp.map(p => p.right)))) return false;   // ലേബൽ ഡാറ്റയിൽ ഇല്ലെങ്കിൽ ഉത്തരം മാറ്റില്ല
-                const want = deriveMatchMap(q);
-                if (!want) return false;
-                const same = m => m && Object.keys(want).length === Object.keys(m).length && Object.keys(want).every(k => m[k] === want[k]);
-                const cur = parseMatchAnswerText(q.options[q.answer]);
-                if (same(cur)) return false;
-                const idx = q.options.findIndex(o => same(parseMatchAnswerText(o)));
-                if (idx >= 0 && idx !== q.answer) { q.answer = idx; return true; }
-            } catch (e) {}
+            // സേവ് ചെയ്ത ശരിയുത്തരം മാറ്റില്ല (മുമ്പ് ജോഡികളുടെ ക്രമം വച്ച് ഉത്തരം മാറ്റുന്നത് തെറ്റിനു കാരണമായിരുന്നു)
             return false;
         }
         function fixAllMatchingAnswers() {
