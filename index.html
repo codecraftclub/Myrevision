@@ -1285,6 +1285,10 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                         <div id="pomo-dots" class="mt-2 text-sm"></div>
                     </div>
                 </div>
+                <div class="space-y-1">
+                    <label for="pomo-topic" class="block text-xs font-bold text-slate-300">📚 പഠിക്കുന്ന ടോപ്പിക്</label>
+                    <select id="pomo-topic" onchange="pscPomo.setTopic(this.value)" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></select>
+                </div>
                 <!-- ഇഷ്ടമുള്ള സമയം സെറ്റ് ചെയ്യാൻ -->
                 <div id="pomo-stepper" class="space-y-2">
                     <div class="flex items-center justify-center gap-1.5">
@@ -1313,6 +1317,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                     <div class="bg-slate-900 border border-slate-700 rounded-2xl py-3 text-center"><div id="pomo-today-time" class="text-xl font-extrabold" style="color:#fb7185;">0m</div><div class="text-[10px] text-slate-400">പഠിച്ച സമയം</div></div>
                     <div class="bg-slate-900 border border-slate-700 rounded-2xl py-3 text-center"><div id="pomo-today-sess" class="text-xl font-extrabold" style="color:#fbbf24;">0</div><div class="text-[10px] text-slate-400">🍅 പൂർത്തിയായ സെഷൻ</div></div>
                 </div>
+                <div id="pomo-topic-list" class="space-y-1"></div>
                 <div class="bg-slate-900 border border-slate-700 rounded-2xl p-3 space-y-2">
                     <div class="flex justify-between items-center text-xs font-bold"><span class="text-slate-200">🎯 ഇന്നത്തെ സമയ ഗോൾ</span><span id="pomo-goal-txt" style="color:#fb7185;">0m/4h 0m</span></div>
                     <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700"><div id="pomo-goal-bar" style="width:0%;background:#fb7185;" class="h-full transition-all duration-500"></div></div>
@@ -8138,6 +8143,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 const log = pscStudyLogGet(), k = dayKey();
                 const e = log[k] || { sec: 0, sessions: 0 };
                 e.sec = (e.sec || 0) + Math.round(sec || 0);
+                if(st.topic && sec > 0) { e.topics = e.topics || {}; e.topics[st.topic] = (e.topics[st.topic] || 0) + Math.round(sec); }
                 e.sessions = (e.sessions || 0) + (sessions || 0);
                 log[k] = e;
                 pscSaveUD(!!sync);
@@ -8147,6 +8153,36 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 const upto = Math.min(now, st.endAt), d = (upto - st.lastLog) / 1000;
                 if(d > 0) { addStudy(d, 0, sync); st.lastLog = upto; }
                 saveSt();
+            }
+            // സിലബസിൽ നിന്നുള്ള ടോപ്പിക് ലിസ്റ്റ്
+            function topicGroups() {
+                const d = sylGet();
+                if(d.length || pscUD().sylSeeded) return d.map(h => ({ title: h.title, items: h.items.map(i => i.t) }));
+                return SYL_LDC.map(r => { const [h, it] = r.split('|'); return { title: h, items: it.split(';') }; });
+            }
+            function fillTopics() {
+                const sel = $('pomo-topic'); if(!sel || document.activeElement === sel) return;
+                let found = !st.topic;
+                let html = '<option value="">-- ടോപ്പിക് തിരഞ്ഞെടുക്കുക --</option>';
+                topicGroups().forEach(g => {
+                    html += `<optgroup label="${sylEsc(g.title)}">` + g.items.map(t => {
+                        const v = g.title + ' › ' + t; if(v === st.topic) found = true;
+                        return `<option value="${sylEsc(v)}">${sylEsc(t)}</option>`;
+                    }).join('') + '</optgroup>';
+                });
+                if(!found) html += `<option value="${sylEsc(st.topic)}">${sylEsc(st.topic)}</option>`;
+                if(sel._html !== html) { sel.innerHTML = html; sel._html = html; }
+                sel.value = st.topic || '';
+            }
+            function setTopic(v) {
+                flush(Date.now(), false);   // ഇതുവരെയുള്ള സമയം പഴയ ടോപ്പിക്കിൽ
+                st.topic = v; saveSt(); render(true);
+            }
+            function renderTopicList() {
+                const box = $('pomo-topic-list'); if(!box) return;
+                const t = ((pscUD().studyLog || {})[dayKey()] || {}).topics || {};
+                box.innerHTML = Object.keys(t).sort((a, b) => t[b] - t[a]).map(k =>
+                    `<div class="flex justify-between gap-2 text-xs text-slate-300"><span>${sylEsc(k)}</span><span class="font-bold shrink-0">${pscFmtDur(t[k])}</span></div>`).join('');
             }
             function todaySec() {
                 const e = (pscUD().studyLog || {})[dayKey()];
@@ -8367,6 +8403,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                         const e = (pscUD().studyLog || {})[dayKey()];
                         $('pomo-today-time').textContent = pscFmtDur(todaySec());
                         $('pomo-today-sess').textContent = String((e && e.sessions) || 0);
+                        fillTopics(); renderTopicList();
                         // ഇഷ്ടമുള്ള സമയം (stepper)
                         const stp = $('pomo-stepper'); if(stp) stp.style.display = st.running ? 'none' : 'block';
                         const inp = $('pomo-adj-input'); if(inp) { inp.max = m.max; if(document.activeElement !== inp) inp.value = cfg[st.mode]; }
@@ -8403,7 +8440,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             });
             window.addEventListener('pagehide', () => { try { flush(Date.now(), false); } catch(e) {} });
             setTimeout(init, 0);
-            return { start, pause, toggle, reset, skip, setMode, stopAlarm, alarmPrimary, snooze, cfgChange, preset, setMinutes, adj, setGoal, adjGoal, goalFromInputs, render, todaySec,
+            return { start, pause, toggle, reset, skip, setMode, stopAlarm, alarmPrimary, snooze, cfgChange, preset, setMinutes, adj, setGoal, adjGoal, goalFromInputs, render, todaySec, setTopic,
                      open() { switchTab('pomodoro'); } };
         })();
         // =================== END POMODORO ===================
