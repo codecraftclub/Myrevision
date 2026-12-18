@@ -703,12 +703,18 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
 
         <!-- TAB 1: DASHBOARD -->
         <section id="section-dashboard" class="space-y-6">
+            <div id="vocab-home-card"></div>
             <div>
                 <h2 class="text-md font-bold text-slate-200 mb-3">Exam Packs & Categories</h2>
                 <div id="dashboard-categories-grid" class="space-y-5">
                     <!-- Dynamic Dashboard Categories Rendered Here -->
                 </div>
             </div>
+        </section>
+
+        <!-- TAB: DAILY VOCABULARY -->
+        <section id="section-vocab" class="hidden space-y-4">
+            <div id="vocab-body"></div>
         </section>
 
         <!-- SETTINGS -->
@@ -769,6 +775,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
 
         <!-- TAB: STUDY ZONE -->
         <section id="section-study_zone" class="hidden space-y-6">
+            <button onclick="pscVOpen()" class="w-full text-left p-3 rounded-xl border border-emerald-500/50 bg-emerald-600/15 text-emerald-300 font-bold text-sm">📖 Vocabulary &amp; ഇന്നത്തെ 10 വാക്കുകൾ</button>
             <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl space-y-4 shadow-md">
                 <h2 class="text-lg font-bold text-indigo-400">📚 സ്റ്റഡി സോൺ (Study Zone)</h2>
                 <p class="text-xs text-slate-400">താഴെ കാണുന്ന മോക്ക് ടെസ്റ്റുകളിൽ നിന്ന് നിങ്ങൾക്ക് 'Practice & Study' തിരഞ്ഞെടുക്കാം:</p>
@@ -800,6 +807,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
 
         <!-- NOTES CATEGORY SUB-TOPICS VIEW -->
         <section id="section-notes-subtopics" class="hidden space-y-4">
+            <button onclick="pscVOpen()" class="w-full text-left p-3 rounded-xl border border-emerald-500/50 bg-emerald-600/15 text-emerald-300 font-bold text-sm">📖 Vocabulary &amp; ഇന്നത്തെ 10 വാക്കുകൾ</button>
             <div class="flex items-center space-x-3">
                 <button onclick="switchTab('dashboard')" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg font-medium">← തിരികെ ഹോമിലേക്ക്</button>
                 <h2 class="text-lg font-bold text-emerald-400">📝 സ്റ്റഡി നോട്ട്സ് (Study Notes)</h2>
@@ -823,6 +831,12 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 <p class="text-xs text-slate-400">ആപ്പിലെ കാറ്റഗറികളും ചോദ്യങ്ങളും കൈകാര്യം ചെയ്യാൻ താഴെയുള്ള ഓപ്ഷനുകൾ ഉപയോഗിക്കുക:</p>
                 
                 <!-- Admin Action Buttons Bar (grouped) -->
+                <div class="space-y-2 pt-2">
+                    <h4 class="text-xs font-extrabold text-emerald-300 tracking-wide">📖 Vocabulary</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+                        <button onclick="switchAdminSubSection('vocab_add');pscVAdminInit()" id="admin-btn-vocab_add" class="admin-sub-btn p-3 bg-slate-900 border border-slate-700 text-slate-300 rounded-xl text-xs font-medium transition">📖 Vocabulary ചേർക്കുക</button>
+                    </div>
+                </div>
                 <div class="space-y-2 pt-2">
                     <h4 class="text-xs font-extrabold text-amber-300 tracking-wide">📝 മോക്ക് ടെസ്റ്റ്</h4>
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
@@ -951,6 +965,17 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 <button onclick="pscRebuildRepeatedPyqManual()" class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-xs font-medium shadow transition">
                     🔁 ആവർത്തിച്ച PYQ ചോദ്യങ്ങൾ (Repeated PYQ) ടോപ്പിക്ക്-വൈസ് ആക്കുക
                 </button>
+            </div>
+
+            <!-- ADMIN SUB-SECTION: Add Vocabulary -->
+            <div id="admin-sub-vocab_add" class="admin-sub-section hidden bg-slate-800 border border-slate-700 p-5 rounded-2xl space-y-3 shadow-md">
+                <h3 class="text-md font-bold text-emerald-400">📖 Vocabulary ചേർക്കുക</h3>
+                <select id="vadm-lang" onchange="pscVAdminInit()" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"><option value="english">English</option><option value="malayalam">മലയാളം</option></select>
+                <input autocomplete="off" id="vadm-sub" list="vadm-sub-list" placeholder="സബ് ടോപ്പിക് (ഉദാ: Synonyms) — പുതിയത് ടൈപ്പ് ചെയ്യാം" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"><datalist id="vadm-sub-list"></datalist>
+                <textarea autocomplete="off" id="vadm-text" rows="8" placeholder="ഓരോ വരിയിലും: വാക്ക് = അർത്ഥം&#10;Abandon = ഉപേക്ഷിക്കുക&#10;ആകാശം = വാനം, വിണ്ണ്" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm"></textarea>
+                <p class="text-xs text-slate-400">പുതിയ വാക്കുകൾ നിലവിലുള്ളവയുടെ കൂടെ ചേർക്കും; ഒന്നും നഷ്ടപ്പെടില്ല. ഒരേ വാക്ക് വീണ്ടും നൽകിയാൽ അർത്ഥം മാത്രം പുതുക്കും.</p>
+                <button onclick="pscVSave()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-medium shadow transition">സേവ് ചെയ്യുക</button>
+                <div id="vadm-status" class="text-xs text-emerald-400 min-h-[1rem]"></div>
             </div>
 
             <!-- ADMIN SUB-SECTION: Add Notes (Text & Table Notes Storage) -->
@@ -5972,6 +5997,170 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
 
         // പുതിയ ചോദ്യങ്ങൾക്ക് ഒരിക്കലും ആവർത്തിക്കാത്ത id
         let _qidCursor = 0;
+
+    // =================== DAILY VOCABULARY ===================
+    const PSV = { LANG:{english:'English',malayalam:'മലയാളം'}, SUBQ:{english:'English',malayalam:'മലയാളം'},
+      MLV:['ഒറ്റപ്പദം','പര്യായം','സമാനപദം','വിപരീത പദം','ശൈലികൾ പഴഞ്ചൊല്ലുകൾ','സ്ത്രീലിംഗം പുല്ലിംഗം','വചനം','പദശുദ്ധി','പിരിച്ചെഴുതൽ','ചേർത്തെഴുതുക'],
+      SUGG:{english:['Synonyms','Antonyms','One Word Substitutes','Idioms and their Meanings','Phrasal Verbs','Words often confused','Foreign Words and Phrases','Spelling Test'],malayalam:['പര്യായം','വിപരീത പദം','ഒറ്റപ്പദം','ശൈലികൾ പഴഞ്ചൊല്ലുകൾ','പദശുദ്ധി']},
+      TASK:'📖 Daily Vocab', N:10 };
+    let pscVS = { lang:'english', view:'menu', sub:null, keys:[], i:0, rev:false, picked:null, ok:0 };
+    function pscVEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function pscVLoad(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return v||d; }catch(e){ return d; } }
+    function pscVBank(){ const b=pscVLoad('psc_vocab_bank_anoop',null)||{}; b.english=b.english||{}; b.malayalam=b.malayalam||{}; return b; }
+    function pscVSaveBank(b){ try{ localStorage.setItem('psc_vocab_bank_anoop',JSON.stringify(b)); }catch(e){ alert('സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല'); } }
+    function pscVProg(){ const p=pscVLoad('psc_vocab_prog_anoop',null)||{}; p.days=p.days||{}; p.seen=p.seen||{}; p.hard=p.hard||{}; p.deck=p.deck||{}; p.src=p.src||'both'; return p; }
+    function pscVSaveProg(p){ try{ localStorage.setItem('psc_vocab_prog_anoop',JSON.stringify(p)); }catch(e){} }
+    function pscVIsVocabQ(lang,q){ const n=String(q.testName||''); return lang==='english' ? n.indexOf('Vocabulary'+PSC_MOD_SEP)===0 : PSV.MLV.indexOf(n)>=0; }
+    function pscVPool(lang,sub,src){
+      const b=pscVBank()[lang], out=[], words=[], pyq=[];
+      if(sub!=='PYQ') Object.keys(b).forEach(s=>{ if(sub==='*'||sub===s) b[s].forEach(w=>words.push({k:lang+'|'+s+'|'+w.w,t:'w',w:w.w,m:w.m,s:s})); });
+      if(sub==='*'||sub==='PYQ'){ const seen={};
+        (sampleQuestions||[]).forEach(q=>{ if(q&&q.topic==='pyq_topicwise'&&q.subtopic===PSV.SUBQ[lang]&&pscVIsVocabQ(lang,q)&&q.options&&q.options.length){
+          const nk=pscTn(q.question); if(seen[nk]) return; seen[nk]=1; pyq.push({k:'q|'+q.id,t:'q',q:q}); } }); }
+      const W=(src==='pyq')?[]:words, Q=(src==='words')?[]:pyq;
+      for(let i=0;i<Math.max(W.length,Q.length);i++){ if(W[i]) out.push(W[i]); if(Q[i]) out.push(Q[i]); }
+      return out;
+    }
+    function pscVDeck(lang,sub){
+      const P=pscVProg(), today=todoToday(), id=lang+'|'+sub, d=P.deck[id];
+      if(d&&d.date===today&&d.keys.length) return d.keys;
+      const pool=pscVPool(lang,sub,sub==='*'?P.src:'both'); if(!pool.length) return [];
+      let hard=pool.filter(x=>P.hard[x.k]&&P.hard[x.k]<=today).slice(0,3);
+      let fresh=pool.filter(x=>!P.seen[x.k]&&hard.indexOf(x)<0);
+      if(fresh.length<PSV.N-hard.length){ pool.forEach(x=>{ delete P.seen[x.k]; }); fresh=pool.filter(x=>hard.indexOf(x)<0); }
+      const keys=hard.concat(fresh).slice(0,PSV.N).map(x=>x.k);
+      P.deck[id]={date:today,keys:keys,i:0}; pscVSaveProg(P); return keys;
+    }
+    function pscVDone(lang){ const P=pscVProg(); return ((P.days[todoToday()]||{})[lang])||0; }
+    function pscVStreak(){ const P=pscVProg(); let s=0, d=new Date();
+      const f=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+      const has=x=>{ const e=P.days[f(x)]; return e&&((e.english||0)+(e.malayalam||0))>0; };
+      if(!has(d)) d.setDate(d.getDate()-1); while(has(d)){ s++; d.setDate(d.getDate()-1); } return s; }
+    function pscVEnsureTodo(){
+      try{ const today=todoToday(); const has=pscVPool('english','*','both').length||pscVPool('malayalam','*','both').length; if(!has) return;
+        const todos=getTodos(); if(todos.some(x=>x.date===today&&x.sub===PSV.TASK)) return;
+        todos.push({id:'t'+Date.now().toString(36)+'vc',main:'Vocabulary',sub:PSV.TASK,date:today,done:false,doneAt:null,trk:null}); persistTodos();
+      }catch(e){}
+    }
+    function pscVCheckTodo(){
+      try{ const langs=['english','malayalam'].filter(l=>pscVPool(l,'*','both').length); if(!langs.length) return;
+        if(!langs.every(l=>pscVDone(l)>0)) return; pscVEnsureTodo();
+        const t=getTodos().find(x=>x.date===todoToday()&&x.sub===PSV.TASK); if(t&&!t.done){ t.done=true; t.doneAt=Date.now(); persistTodos(); try{renderTodoUI();}catch(e){} }
+      }catch(e){}
+    }
+    function pscVHomeCard(){
+      const el=document.getElementById('vocab-home-card'); if(!el) return;
+      const tot=l=>Math.min(PSV.N,pscVPool(l,'*','both').length);
+      if(!tot('english')&&!tot('malayalam')){ el.innerHTML=''; return; }
+      const row=l=>{ const n=tot(l); return n?`${PSV.LANG[l]} ${Math.min(pscVDone(l),n)>0?'✅':'0'}/${n}`:''; };
+      const all=['english','malayalam'].filter(l=>tot(l)).every(l=>pscVDone(l)>0);
+      el.innerHTML=`<button onclick="pscVOpen()" class="w-full text-left mb-4 p-4 rounded-2xl border border-emerald-500/60 bg-gradient-to-br from-emerald-700/40 to-slate-800 shadow-md"><div class="font-extrabold text-emerald-300 text-base">📖 ഇന്നത്തെ Vocabulary ${all?'— ✅ കഴിഞ്ഞു':''}</div><div class="text-xs text-slate-300 mt-1">${['english','malayalam'].map(row).filter(Boolean).join(' · ')} · 🔥 ${pscVStreak()} ദിവസം</div></button>`;
+    }
+    function pscVOpen(){
+      switchTab('dashboard'); document.getElementById('section-dashboard').classList.add('hidden'); document.body.classList.remove('on-home');
+      document.getElementById('section-vocab').classList.remove('hidden'); pscVS.view='menu'; pscVEnsureTodo(); pscVRender();
+    }
+    function pscVSetLang(l){ pscVS.lang=l; pscVS.view='menu'; pscVRender(); }
+    function pscVSetSrc(s){ const P=pscVProg(); P.src=s; P.deck={}; pscVSaveProg(P); pscVRender(); }
+    function pscVStart(sub){ pscVS.sub=sub; pscVS.keys=pscVDeck(pscVS.lang,sub); const P=pscVProg(); pscVS.i=(P.deck[pscVS.lang+'|'+sub]||{}).i||0; pscVS.rev=false; pscVS.picked=null; pscVS.view='session'; pscVRender(); }
+    function pscVItem(k){ const pool=pscVPool(pscVS.lang,pscVS.sub,'both'); return pool.find(x=>x.k===k); }
+    function pscVRender(){
+      const b=document.getElementById('vocab-body'); if(!b) return; const S=pscVS, L=S.lang, P=pscVProg();
+      const tabs=['english','malayalam'].map(l=>`<button onclick="pscVSetLang('${l}')" class="px-4 py-2 rounded-xl text-sm font-bold ${l===L?'bg-emerald-600 text-white':'bg-slate-800 text-slate-300 border border-slate-700'}">${PSV.LANG[l]}</button>`).join('');
+      const back=`<button onclick="${S.view==='menu'?"switchTab('dashboard')":"pscVS.view='menu';pscVRender()"}" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-medium">← തിരികെ</button>`;
+      let h=`<div class="flex items-center gap-2 mb-3">${back}<div class="flex gap-2">${tabs}</div></div>`;
+      if(S.view==='menu'){
+        const bank=pscVBank()[L], pyq=pscVPool(L,'PYQ','pyq').length, n=pscVPool(L,'*',P.src).length;
+        const srcB=[['both','രണ്ടും'],['pyq','PYQ മാത്രം'],['words','എന്റെ വാക്കുകൾ']].map(s=>`<button onclick="pscVSetSrc('${s[0]}')" class="px-3 py-1.5 rounded-lg text-xs ${P.src===s[0]?'bg-indigo-600 text-white':'bg-slate-900 text-slate-300 border border-slate-700'}">${s[1]}</button>`).join(' ');
+        h+=`<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3"><div class="text-xs text-slate-400">ഉറവിടം: ${srcB}</div>
+          <button ${n?'':'disabled'} onclick="pscVStart('*')" class="w-full py-3 rounded-xl font-bold ${n?'bg-emerald-600 text-white':'bg-slate-700 text-slate-500'}">📖 ഇന്നത്തെ ${PSV.N} (${PSV.LANG[L]}) ${pscVDone(L)?'✅':''}</button>
+          ${(()=>{ const sc=pscVPool(L,'*','both').filter(x=>P.seen[x.k]).length; return `<button ${sc?'':'disabled'} onclick="pscVQuizStart()" class="w-full py-3 rounded-xl font-bold ${sc?'bg-indigo-600 text-white':'bg-slate-700 text-slate-500'}">🧠 പഠിച്ചതെല്ലാം ക്വിസ് (${sc}, shuffle)</button>`; })()}
+          ${n?'':'<p class="text-xs text-amber-400">വാക്കുകളോ PYQ ചോദ്യങ്ങളോ ഇല്ല. Admin Panel → Vocabulary ചേർക്കുക, അല്ലെങ്കിൽ PYQ ടോപ്പിക്ക്-വൈസ് ആക്കുക.</p>'}</div>
+          <div class="space-y-2 mt-3">${pyq?`<button onclick="pscVStart('PYQ')" class="w-full text-left p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200">📜 PYQ ചോദ്യങ്ങൾ <span class="text-slate-400">(${pyq})</span></button>`:''}
+          ${Object.keys(bank).map((s,i)=>`<div class="flex gap-2"><button onclick="pscVStart(PSVsubs[${i}])" class="flex-1 text-left p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200">${pscVEsc(s)} <span class="text-slate-400">(${bank[s].length})</span></button><button onclick="pscVList(${i})" class="px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs">✏️</button></div>`).join('')}</div>`;
+        window.PSVsubs=Object.keys(bank);
+      } else if(S.view==='list'){
+        const s=S.sub, arr=pscVBank()[L][s]||[];
+        h+=`<div class="font-bold text-emerald-300 mb-2">${pscVEsc(s)}</div><div class="space-y-1">${arr.map((w,i)=>`<div class="flex items-center gap-2 p-2 rounded-lg bg-slate-800 border border-slate-700 text-sm"><div class="flex-1" onclick="pscVEditW(${i})"><b>${pscVEsc(w.w)}</b> = ${pscVEsc(w.m)}</div><button onclick="pscVDelW(${i})" class="text-red-400 px-2">✕</button></div>`).join('')||'<p class="text-xs text-slate-400">വാക്കുകളില്ല</p>'}</div><p class="text-xs text-slate-500 mt-2">എഡിറ്റ് ചെയ്യാൻ വരിയിൽ ടാപ്പ് ചെയ്യുക.</p>`;
+      } else if(S.view==='quiz'){ h+=pscVQuizHtml();
+      } else {
+        if(S.i>=S.keys.length){
+          h+=`<div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl text-center space-y-3"><div class="text-3xl">🎉</div><div class="font-bold text-emerald-300">ഇന്നത്തെ ${S.keys.length} എണ്ണം പൂർത്തിയായി</div><div class="text-sm text-slate-300">ശരി/അറിയാം: ${S.ok}/${S.keys.length} · 🔥 ${pscVStreak()} ദിവസം</div><button onclick="pscVS.view='menu';pscVRender()" class="w-full bg-emerald-600 text-white py-2.5 rounded-xl font-bold">ശരി</button></div>`;
+        } else {
+          const it=pscVItem(S.keys[S.i]); h+=`<div class="text-xs text-slate-400 mb-1">${S.i+1}/${S.keys.length}</div>`;
+          if(!it){ S.i++; pscVRender(); return; }
+          if(it.t==='w'){
+            h+=`<div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl text-center space-y-4"><div class="text-xs text-slate-400">${pscVEsc(it.s)}</div><div class="text-2xl font-extrabold text-white">${pscVEsc(it.w)}</div>
+              ${S.rev?`<div class="text-lg text-emerald-300">${pscVEsc(it.m)}</div><div class="grid grid-cols-2 gap-2"><button onclick="pscVAns(false)" class="py-2.5 rounded-xl bg-red-600/80 text-white font-bold">അറിയില്ല</button><button onclick="pscVAns(true)" class="py-2.5 rounded-xl bg-emerald-600 text-white font-bold">അറിയാം</button></div>`:`<button onclick="pscVS.rev=true;pscVRender()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold">അർത്ഥം കാണിക്കുക</button>`}</div>`;
+          } else {
+            const q=it.q; h+=`<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3"><div class="text-xs text-slate-400">📜 PYQ</div><div class="text-sm text-white">${q.question}</div>
+              ${q.options.map((o,i)=>{ const pk=S.picked!==null; const c=!pk?'border-slate-600 bg-slate-900':(i===q.answer?'border-emerald-500 bg-emerald-600/25':(i===S.picked?'border-red-500 bg-red-600/25':'border-slate-700 bg-slate-900')); return `<button ${pk?'disabled':''} onclick="pscVPick(${i})" class="w-full text-left p-2.5 rounded-xl border text-sm text-slate-100 ${c}">${o}</button>`; }).join('')}
+              ${S.picked!==null?`${q.explanation?`<div class="text-xs text-slate-300">${q.explanation}</div>`:''}<button onclick="pscVAns(${S.picked===q.answer},true)" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold">അടുത്തത് →</button>`:''}</div>`;
+          }
+        }
+      }
+      b.innerHTML=h;
+    }
+    function pscVList(i){ pscVS.sub=Object.keys(pscVBank()[pscVS.lang])[i]; pscVS.view='list'; pscVRender(); }
+    function pscVEditW(i){ const B=pscVBank(), a=B[pscVS.lang][pscVS.sub], w=a[i]; const v=prompt('വാക്ക് = അർത്ഥം', w.w+' = '+w.m); if(v===null) return; const j=v.indexOf('='); if(j<1) return; a[i]={w:v.slice(0,j).trim(),m:v.slice(j+1).trim()}; pscVSaveBank(B); pscVRender(); }
+    function pscVDelW(i){ if(!confirm('ഈ വാക്ക് ഡിലീറ്റ് ചെയ്യണോ?')) return; const B=pscVBank(); B[pscVS.lang][pscVS.sub].splice(i,1); if(!B[pscVS.lang][pscVS.sub].length) delete B[pscVS.lang][pscVS.sub]; pscVSaveBank(B); if(!B[pscVS.lang][pscVS.sub]) pscVS.view='menu'; pscVRender(); }
+    function pscVPick(i){ pscVS.picked=i; pscVRender(); }
+    function pscVAns(ok){
+      const S=pscVS, P=pscVProg(), k=S.keys[S.i], today=todoToday();
+      P.seen[k]=1; if(ok){ S.ok++; delete P.hard[k]; } else { const d=new Date(); d.setDate(d.getDate()+3); P.hard[k]=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+      S.i++; S.rev=false; S.picked=null; const dk=P.deck[S.lang+'|'+S.sub]; if(dk) dk.i=S.i;
+      if(S.i>=S.keys.length){ P.days[today]=P.days[today]||{}; P.days[today][S.lang]=Math.max(P.days[today][S.lang]||0,S.keys.length); }
+      pscVSaveProg(P); if(S.i>=S.keys.length){ S.i=S.keys.length; pscVCheckTodo(); } pscVRender();
+    }
+
+    function pscVShuf(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
+    function pscVQuizStart(){
+      const L=pscVS.lang, P=pscVProg(), pool=pscVPool(L,'*','both').filter(x=>P.seen[x.k]);
+      const meanings=[]; const B=pscVBank()[L]; Object.keys(B).forEach(s=>B[s].forEach(w=>meanings.push(w.m)));
+      const qs=[];
+      pscVShuf(pool).forEach(x=>{
+        if(x.t==='q'){ qs.push({k:x.k,html:x.q.question,opts:x.q.options.slice(),ans:x.q.answer,exp:x.q.explanation||'',raw:true}); return; }
+        const others=pscVShuf(meanings.filter(m=>m!==x.m)).filter((m,i,a)=>a.indexOf(m)===i).slice(0,3); if(!others.length) return;
+        const opts=pscVShuf(others.concat([x.m])); qs.push({k:x.k,html:'<b>'+pscVEsc(x.w)+'</b> — ശരിയായ അർത്ഥം ഏത്?',opts:opts,ans:opts.indexOf(x.m),exp:'',raw:false});
+      });
+      if(!qs.length){ alert('ക്വിസിന് വേണ്ടത്ര വാക്കുകൾ ഇല്ല (കുറഞ്ഞത് 2 വാക്കുകൾ വേണം).'); return; }
+      pscVS.qs=qs; pscVS.qi=0; pscVS.qok=0; pscVS.picked=null; pscVS.view='quiz'; pscVRender();
+    }
+    function pscVQuizHtml(){
+      const S=pscVS, n=S.qs.length;
+      if(S.qi>=n) return `<div class="bg-slate-800 border border-slate-700 p-6 rounded-2xl text-center space-y-3"><div class="text-3xl">🏁</div><div class="font-bold text-emerald-300">ക്വിസ് കഴിഞ്ഞു</div><div class="text-sm text-slate-300">സ്കോർ: ${S.qok}/${n}</div><button onclick="pscVQuizStart()" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-bold">🔀 വീണ്ടും shuffle ചെയ്ത് ചെയ്യുക</button><button onclick="pscVS.view='menu';pscVRender()" class="w-full bg-slate-700 text-white py-2.5 rounded-xl font-bold">തിരികെ</button></div>`;
+      const q=S.qs[S.qi], pk=S.picked!==null;
+      return `<div class="text-xs text-slate-400 mb-1">🧠 ${S.qi+1}/${n} · ശരി ${S.qok}</div><div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3"><div class="text-sm text-white">${q.html}</div>`+
+        q.opts.map((o,i)=>{ const c=!pk?'border-slate-600 bg-slate-900':(i===q.ans?'border-emerald-500 bg-emerald-600/25':(i===S.picked?'border-red-500 bg-red-600/25':'border-slate-700 bg-slate-900')); return `<button ${pk?'disabled':''} onclick="pscVQPick(${i})" class="w-full text-left p-2.5 rounded-xl border text-sm text-slate-100 ${c}">${q.raw?o:pscVEsc(o)}</button>`; }).join('')+
+        (pk?`${q.exp?`<div class="text-xs text-slate-300">${q.exp}</div>`:''}<button onclick="pscVS.qi++;pscVS.picked=null;pscVRender()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold">അടുത്തത് →</button>`:'')+`</div>`;
+    }
+    function pscVQPick(i){
+      const S=pscVS, q=S.qs[S.qi]; if(S.picked!==null) return; S.picked=i; const P=pscVProg();
+      if(i===q.ans){ S.qok++; delete P.hard[q.k]; } else { const d=new Date(); d.setDate(d.getDate()+3); P.hard[q.k]=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+      pscVSaveProg(P); pscVRender();
+    }
+    function pscVAdminInit(){
+      const l=document.getElementById('vadm-lang').value, dl=document.getElementById('vadm-sub-list'); if(!dl) return;
+      const ex=Object.keys(pscVBank()[l]); dl.innerHTML=ex.concat(PSV.SUGG[l].filter(x=>ex.indexOf(x)<0)).map(x=>`<option value="${pscVEsc(x)}">`).join('');
+    }
+    function pscVParse(txt){
+      const out=[]; String(txt).split('\n').forEach(r=>{ r=r.trim(); if(!r||/^\|?[\s\-:|]+\|?$/.test(r)) return;
+        let w,m; if(r[0]==='|'){ const c=r.replace(/^\||\|$/g,'').split('|').map(x=>x.trim()); w=c[0]; m=c.slice(1).join(', '); } else { const j=r.indexOf('='); if(j<1) return; w=r.slice(0,j).trim(); m=r.slice(j+1).trim(); }
+        w=(w||'').replace(/^[-*•\d.)\s]+(?=\S)/,'').replace(/\*\*/g,'').trim(); m=(m||'').replace(/\*\*/g,'').trim(); if(w&&m&&!/^(വാക്ക്|word)$/i.test(w)) out.push({w:w,m:m}); });
+      return out;
+    }
+    function pscVSave(){
+      const l=document.getElementById('vadm-lang').value, sub=document.getElementById('vadm-sub').value.replace(/\s+/g,' ').trim(), st=document.getElementById('vadm-status');
+      const arr=pscVParse(document.getElementById('vadm-text').value), mode=(document.querySelector('input[name="vadm-mode"]:checked')||{}).value;
+      if(!sub){ st.innerText='⚠️ സബ് ടോപ്പിക് നൽകുക'; return; } if(!arr.length){ st.innerText='⚠️ "വാക്ക് = അർത്ഥം" രൂപത്തിൽ വരികൾ നൽകുക'; return; }
+      const B=pscVBank(); let cur=(mode==='replace')?[]:(B[l][sub]||[]), add=0;
+      arr.forEach(x=>{ const i=cur.findIndex(y=>y.w.toLowerCase()===x.w.toLowerCase()); if(i>=0) cur[i]=x; else { cur.push(x); add++; } });
+      B[l][sub]=cur; pscVSaveBank(B); document.getElementById('vadm-text').value=''; pscVAdminInit();
+      st.innerText='✅ '+arr.length+' വാക്കുകൾ സേവ് ചെയ്തു ('+add+' പുതിയത്). ആകെ: '+cur.length; pscVEnsureTodo();
+    }
+    (function(){ const o=renderDashboardCategories; renderDashboardCategories=function(){ o.apply(this,arguments); try{ pscVEnsureTodo(); pscVHomeCard(); }catch(e){} }; })();
+    // =================== END DAILY VOCABULARY ===================
+
         function nextQid() {
             let v = Date.now();
             if(v <= _qidCursor) v = _qidCursor + 1;
