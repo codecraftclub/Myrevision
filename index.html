@@ -6081,7 +6081,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
         const srcB=[['both','രണ്ടും'],['pyq','PYQ മാത്രം'],['words','എന്റെ വാക്കുകൾ']].map(s=>`<button onclick="pscVSetSrc('${s[0]}')" class="px-3 py-1.5 rounded-lg text-xs ${P.src===s[0]?'bg-indigo-600 text-white':'bg-slate-900 text-slate-300 border border-slate-700'}">${s[1]}</button>`).join(' ');
         h+=`<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3"><div class="text-xs text-slate-400">ഉറവിടം: ${srcB}</div>
           <button ${n?'':'disabled'} onclick="pscVStart('*')" class="w-full py-3 rounded-xl font-bold ${n?'bg-emerald-600 text-white':'bg-slate-700 text-slate-500'}">📖 ഇന്നത്തെ ${PSV.N} (${PSV.LANG[L]}) ${pscVDone(L)?'✅':''}</button>
-          ${(()=>{ const sc=pscVPool(L,'*','both').filter(x=>P.seen[x.k]).length; return `<button ${sc?'':'disabled'} onclick="pscVQuizStart()" class="w-full py-3 rounded-xl font-bold ${sc?'bg-indigo-600 text-white':'bg-slate-700 text-slate-500'}">📝 മോക്ക് ടെസ്റ്റ്: പഠിച്ചതെല്ലാം (${sc}, shuffle)</button>`; })()}
+          ${(()=>{ const sc=pscVTodayKeys(L).length; return `<button ${sc?'':'disabled'} onclick="pscVQuizStart()" class="w-full py-3 rounded-xl font-bold ${sc?'bg-indigo-600 text-white':'bg-slate-700 text-slate-500'}">📝 ഇന്നത്തെ 10 ന്റെ ടെസ്റ്റ് (${sc})</button>`; })()}
           ${pscVMenuExtra(L)}${n?'':'<p class="text-xs text-amber-400">വാക്കുകളോ PYQ ചോദ്യങ്ങളോ ഇല്ല. Admin Panel → Vocabulary ചേർക്കുക, അല്ലെങ്കിൽ PYQ ടോപ്പിക്ക്-വൈസ് ആക്കുക.</p>'}</div>
           <div class="space-y-2 mt-3">${pyq?`<button onclick="pscVStart('PYQ')" class="w-full text-left p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200">📜 PYQ ചോദ്യങ്ങൾ <span class="text-slate-400">(${pyq})</span></button>`:''}
           ${Object.keys(bank).map((s,i)=>`<div class="flex gap-2"><button onclick="pscVStart(PSVsubs[${i}])" class="flex-1 text-left p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200">${pscVEsc(s)} <span class="text-slate-400">(${bank[s].length})</span></button><button onclick="pscVList(${i})" class="px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs text-emerald-300">📄 നോട്ട്</button><button onclick="pscVQuizStart(PSVsubs[${i}])" class="px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs text-indigo-300">📝 ടെസ്റ്റ്</button></div>`).join('')}</div>`;
@@ -6144,13 +6144,14 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
       });
       return qs;
     }
+    function pscVTodayKeys(L){ const P=pscVProg(), d=P.deck[L+'|*']; if(!d||d.date!==todoToday()) return []; const s={}; return (d.keys||[]).filter(k=>P.seen[k]&&(P.seenAt||{})[k]===todoToday()&&!s[k]&&(s[k]=1)); }
     function pscVQuizStart(sub){
       if(typeof sub!=='string') sub='*';
-      const L=pscVS.lang, P=pscVProg(), pool=pscVPool(L,sub,'both').filter(x=>P.seen[x.k]);
+      const L=pscVS.lang, P=pscVProg(), pool=(sub==='*')?(ks=>pscVPool(L,'*','both').filter(x=>ks.indexOf(x.k)>=0))(pscVTodayKeys(L)):pscVPool(L,sub,'both').filter(x=>P.seen[x.k]&&(P.seenAt||{})[x.k]===todoToday());
       let qs=pscVBuildQs(pool,L);
-      if(!qs.length){ alert('മോക്ക് ടെസ്റ്റിന് പഠിച്ച വാക്കുകൾ/ചോദ്യങ്ങൾ വേണം (വാക്കുകൾക്ക് കുറഞ്ഞത് 2 എണ്ണം).'); return; }
+      if(!qs.length){ alert('ഇന്ന് പഠിച്ച വാക്കുകൾ ഇല്ല. ആദ്യം "ഇന്നത്തെ 10" പഠിക്കുക (വാക്കുകൾക്ക് കുറഞ്ഞത് 2 എണ്ണം വേണം).'); return; }
       const wrongBank=pscVMist(L).qs.filter(q=>sub==='*'||(q.vk?q.vk.split('|')[1]===sub:sub==='PYQ'));
-      qs=wbInject(qs,wrongBank,0.3);
+      qs=wbAdd(qs,wrongBank,0.3);
       window._vrevId=null;
       currentTestTitle='📖 Vocabulary Mock Test ('+PSV.LANG[L]+(sub!=='*'?' · '+sub:'')+')'; activeTestKeyForTracking='Vocabulary Mock Test';
       prepareFinalTestQuestions(pscVShuf(qs)); setTestOrigin('vocab'); launchMockTest();
@@ -6186,6 +6187,14 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
       const out=list.slice(), cand=shuffleArray(out.map((q,i)=>i).filter(i=>!wbIsWrong(out[i]))).slice(0,need).sort((a,b)=>b-a);
       cand.forEach(i=>out.splice(i,1));
       extra.slice(0,cand.length).forEach(q=>{ out.splice(Math.floor(Math.random()*(out.length+1)),0,Object.assign({},q)); });
+      return out;
+    }
+    // ഉള്ള ചോദ്യങ്ങളൊന്നും മാറ്റാതെ, തെറ്റ് ബാങ്കിൽ നിന്ന് എക്സ്ട്രാ ആയി ചേർക്കും (ആകെ ഏകദേശം 70:30)
+    function wbAdd(list,bank,ratio){
+      const ids=new Set(list.map(wbKey)), extra=shuffleArray(bank.filter(q=>!ids.has(wbKey(q))));
+      const have=list.filter(wbIsWrong).length, base=list.length-have;
+      const need=Math.min(Math.max(0,Math.round(base*ratio/(1-ratio))-have),extra.length); if(!need) return list;
+      const out=list.slice(); extra.slice(0,need).forEach(q=>{ out.splice(Math.floor(Math.random()*(out.length+1)),0,Object.assign({},q)); });
       return out;
     }
     function wbMixList(list){
@@ -6228,7 +6237,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
     }
     function pscVRevPool(L){
       const P=pscVProg(), today=todoToday(); P.seenAt=P.seenAt||{}; let ch=false;
-      Object.keys(P.seen).forEach(k=>{ if(!P.seenAt[k]){ P.seenAt[k]=today; ch=true; } }); if(ch) pscVSaveProg(P);
+      const yd=new Date(); yd.setDate(yd.getDate()-1); const ys=yd.getFullYear()+'-'+String(yd.getMonth()+1).padStart(2,'0')+'-'+String(yd.getDate()).padStart(2,'0'); Object.keys(P.seen).forEach(k=>{ if(!P.seenAt[k]){ P.seenAt[k]=ys; ch=true; } }); if(ch) pscVSaveProg(P);
       const d=new Date(); d.setDate(d.getDate()-6); const lim=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       return pscVPool(L,'*','both').filter(x=>P.seen[x.k]&&P.seenAt[x.k]>=lim);
     }
