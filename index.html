@@ -2778,8 +2778,9 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             const card = (title, inner) => `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3"><h3 class="text-sm font-bold text-indigo-400">${title}</h3>${inner}</div>`;
             const row = (l, r, col) => `<div class="flex justify-between text-xs gap-2"><span class="text-slate-200">${E(l)}</span><span class="font-bold shrink-0" style="color:${col}">${r}</span></div>`;
             const none = t => `<p class="text-xs text-slate-500">${t}</p>`;
-            let h = card('🆕 ഇതുവരെ ചെയ്തിട്ടില്ലാത്ത വിഷയങ്ങൾ (' + G.never.length + ')', G.never.slice(0, 10).map(r => row(r.k, r.n + ' ചോദ്യം', '#38bdf8')).join('') || none('എല്ലാ വിഷയങ്ങളും തുടങ്ങിക്കഴിഞ്ഞു 👏'));
-            h += card('📉 മാർക്ക് കുറവുള്ള വിഷയങ്ങൾ (60% ൽ താഴെ)', G.low.slice(0, 8).map(r => row(r.k, Math.round(r.a * 100) + '% · ' + r.n + 'Q', '#ef4444')).join('') || none('ഇപ്പോൾ ഇല്ല (ഒരു വിഷയത്തിൽ 4+ ചോദ്യം വേണം).'));
+            const goRow = (line, k, label, bg) => `<div class="space-y-2">${line}<button type="button" data-k="${E(k)}" onclick="pscInsPractice(this.dataset.k)" class="w-full ${bg} text-white py-2 rounded-xl text-xs font-bold">${label}</button></div>`;
+            let h = card('🆕 ഇതുവരെ ചെയ്തിട്ടില്ലാത്ത വിഷയങ്ങൾ (' + G.never.length + ')', G.never.slice(0, 10).map(r => goRow(row(r.k, r.n + ' ചോദ്യം', '#38bdf8'), r.k, '▶ ഇപ്പോൾ തന്നെ ചെയ്യൂ', 'bg-indigo-600')).join('') || none('എല്ലാ വിഷയങ്ങളും തുടങ്ങിക്കഴിഞ്ഞു 👏'));
+            h += card('📉 മാർക്ക് കുറവുള്ള വിഷയങ്ങൾ (60% ൽ താഴെ)', G.low.slice(0, 8).map(r => goRow(row(r.k, Math.round(r.a * 100) + '% · ' + r.n + 'Q', '#ef4444'), r.k, '🔁 വീണ്ടും ചെയ്യൂ', 'bg-rose-600')).join('') || none('ഇപ്പോൾ ഇല്ല (ഒരു വിഷയത്തിൽ 4+ ചോദ്യം വേണം).'));
             h += card('🔁 സ്ഥിരമായി തെറ്റിക്കുന്ന വിഷയങ്ങൾ', G.rep.slice(0, 8).map(r => row(r.k, r.n + ' ചോദ്യം 2+ തവണ തെറ്റി', '#f59e0b')).join('') || none('ഇപ്പോൾ ഇല്ല.'));
             const key = localStorage.getItem('psc_gemini_key') || '', model = localStorage.getItem('psc_gemini_model') || 'gemini-2.5-flash', adv = localStorage.getItem('psc_gemini_last') || '';
             const inp = 'w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white';
@@ -2788,6 +2789,13 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 : `<p class="text-xs text-slate-400 leading-relaxed">സ്വന്തം Gemini API key നൽകിയാൽ മുകളിലെ കണക്കുകൾ വച്ച് മലയാളത്തിൽ ഉപദേശവും പഠന പ്ലാനും കിട്ടും. Key സൗജന്യമായി aistudio.google.com/apikey ൽ ഉണ്ടാക്കാം.</p><input id="psc-gem-key" type="password" autocomplete="off" placeholder="Gemini API key" class="${inp}"><input id="psc-gem-model" value="${E(model)}" class="${inp}"><button onclick="pscGemSaveKey()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">സേവ്</button>`)
                 + `<p class="text-[10px] text-slate-500">Key ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കും, ക്ലൗഡിലേക്ക് പോകില്ല. കണക്കുകളുടെ ചുരുക്കം മാത്രമേ Gemini ക്ക് അയക്കൂ.</p>`);
             return h;
+        }
+        function pscInsPractice(k) {
+            const tl = t => (categoriesData[t] && categoriesData[t].title) || t || 'Other';
+            const list = sampleQuestions.filter(q => q && !isMyRevisionQ(q) && tl(q.topic) + ' › ' + (q.subtopic || '-') === k);
+            if(!list.length) { alert('ഈ വിഷയത്തിൽ ചോദ്യങ്ങൾ ലഭ്യമല്ല.'); return; }
+            switchTab('practice');
+            beginPracticeSession(list, { mode: 'sub', label: '🎯 ' + k });
         }
         function pscGemSaveKey() { const k = (document.getElementById('psc-gem-key').value || '').trim(), m = (document.getElementById('psc-gem-model').value || '').trim() || 'gemini-2.5-flash'; if(k) localStorage.setItem('psc_gemini_key', k); localStorage.setItem('psc_gemini_model', m); pscRenderAI(); }
         function pscGemClear() { if(!confirm('Key നീക്കം ചെയ്യണോ?')) return; localStorage.removeItem('psc_gemini_key'); localStorage.removeItem('psc_gemini_last'); pscRenderAI(); }
