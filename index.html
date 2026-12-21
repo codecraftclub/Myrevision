@@ -6856,6 +6856,15 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             pscOpenMods[i] = open;
             if(c) c.style.transform = open ? 'rotate(180deg)' : '';
         }
+        // മോക്ക് ടെസ്റ്റ് എത്ര തവണ ചെയ്തു എന്ന ഇൻഡിക്കേറ്റർ
+        function pscDoneHtml(catKey, subName, testName) {
+            const ct = (userProgressData && userProgressData.completedTests) || {};
+            const rec = ct[[catKey, subName, testName].join('|')];
+            const n = rec ? (rec.attempts || 1) : 0;
+            const cls = n ? 'bg-emerald-950 text-emerald-400 border-emerald-800' : 'bg-slate-800 text-slate-400 border-slate-700';
+            return `<span class="block mt-1"><span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}">${n ? '✓ ' + n + ' തവണ ചെയ്തു' : 'ചെയ്തിട്ടില്ല'}</span></span>`;
+        }
+
         function renderCoursePage(catKey, sub) {
             const container = document.getElementById('subtopics-container');
             const _cm = pscQCounts();
@@ -6866,7 +6875,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             const rowHtml = it => `
                 <div class="flex items-center gap-2 bg-slate-900 border border-slate-700 rounded-2xl px-3 py-3 shadow-sm">
                     <div class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-base">📄</div>
-                    <span class="flex-1 min-w-0 text-slate-200 text-sm font-medium break-words">${it.test}${pscCntHtml(pscQN(_cm, catKey, sub.name, it.full))}</span>
+                    <span class="flex-1 min-w-0 text-slate-200 text-sm font-medium break-words">${it.test}${pscCntHtml(pscQN(_cm, catKey, sub.name, it.full))}${pscDoneHtml(catKey, sub.name, it.full)}</span>
                     <button onclick="startSpecificPractice('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs px-3.5 py-1.5 font-semibold shadow transition">Practice</button>
                     <button onclick="startSpecificTest('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3.5 py-1.5 font-semibold shadow transition">Mock Test</button>
                 </div>`;
@@ -6936,7 +6945,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 // ലളിതമായ കോംപാക്ട് ഡിസൈൻ: കോളം തൊട്ടാൽ തുറക്കും; ടെസ്റ്റ് വരികൾ ചെറുത്
                 const rowHtml = it => `
                     <div class="flex items-center gap-2 py-2 border-b border-slate-700/60 last:border-b-0">
-                        <span class="flex-1 min-w-0 text-slate-200 text-[13px] font-medium break-words">${it.test}${pscCntHtml(pscQN(_sm, catKey, sub.name, it.full))}</span>
+                        <span class="flex-1 min-w-0 text-slate-200 text-[13px] font-medium break-words">${it.test}${pscCntHtml(pscQN(_sm, catKey, sub.name, it.full))}${pscDoneHtml(catKey, sub.name, it.full)}</span>
                         <button onclick="startSpecificPractice('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] px-3 py-1 font-semibold transition">Practice</button>
                         <button onclick="startSpecificTest('${pscJs(catKey)}', '${pscJs(sub.name)}', '${pscJs(it.full)}')" class="shrink-0 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] px-3 py-1 font-semibold transition">Mock Test</button>
                     </div>`;
@@ -7518,7 +7527,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             savedMistakeSets.forEach((setInfo) => {
                 container.innerHTML += `
                     <div class="flex items-center justify-between bg-slate-900 border border-slate-700 p-3 rounded-xl">
-                        <span class="text-xs font-medium text-slate-200">📌 ${setInfo.testName} <span class="text-slate-500">(${sampleQuestions.filter(q => q.topic === setInfo.categoryKey && q.subtopic === setInfo.subtopicName && q.testName === setInfo.testName).length})</span></span>
+                        <span class="text-xs font-medium text-slate-200">📌 ${setInfo.testName} <span class="text-slate-500">(${sampleQuestions.filter(q => q.topic === setInfo.categoryKey && q.subtopic === setInfo.subtopicName && q.testName === setInfo.testName).length})</span>${pscDoneHtml(setInfo.categoryKey, setInfo.subtopicName, setInfo.testName)}</span>
                         <div class="flex space-x-2">
                             <button onclick="startSpecificTest('${setInfo.categoryKey}', '${setInfo.subtopicName}', '${setInfo.testName}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-2.5 py-1 rounded-lg font-medium transition">ചെയ്തു നോക്കൂ</button>
                             <button onclick="deleteMistakeSet('${setInfo.testName}')" class="bg-red-950/80 border border-red-800 text-red-400 hover:bg-red-900 text-xs px-2.5 py-1 rounded-lg font-medium transition">ഡിലീറ്റ്</button>
