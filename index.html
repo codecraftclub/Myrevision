@@ -2694,7 +2694,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             pscRenderAutoRev();
         }
         // ---- AI Insights (ഫോണിൽ തന്നെ കണക്കാക്കുന്ന സ്മാർട്ട് പെർഫോമൻസ് അനാലിസിസ്) ----
-        function pscRenderAI() {
+        function pscRenderAIBase() {
             const panel = document.getElementById('trk-panel-ai'); if(!panel) return;
             const ud = pscUD(), D = 864e5, now = Date.now();
             const log = (ud.qLog || []).filter(e => e[2] >= 0);
@@ -2757,6 +2757,56 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 + card('💡 സ്മാർട്ട് നിർദ്ദേശങ്ങൾ', tips.map(t => `<p class="text-xs text-slate-300 leading-relaxed">${t}</p>`).join(''))
                 + card('🗓️ ഇന്നത്തെ പഠന പ്ലാൻ', plan.map(t => `<p class="text-xs text-slate-300">${t}</p>`).join('') + `<div class="flex space-x-2 pt-1"><button onclick="openSpecialExam()" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white py-2 rounded-xl text-xs font-bold">🎯 Special Exam</button><button onclick="openAutoRevision()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl text-xs font-bold">🔁 Revision Test</button></div>`);
         }
+        // ---- വിഷയ വിശകലനം (ചെയ്യാത്തവ / മാർക്ക് കുറവ് / സ്ഥിരമായി തെറ്റുന്നവ) + Gemini ഉപദേശം ----
+        function pscInsGroups() {
+            const ud = pscUD(), log = (ud.qLog || []).filter(e => e[2] >= 0);
+            const tl = t => (categoriesData[t] && categoriesData[t].title) || t || 'Other';
+            const tot = {}, g = {}, wq = {};
+            sampleQuestions.forEach(q => { try { if(!q || isMyRevisionQ(q) || /^ca_/.test(q.topic || '')) return; const k = tl(q.topic) + ' › ' + (q.subtopic || '-'); tot[k] = (tot[k] || 0) + 1; } catch(e) {} });
+            log.forEach(e => {
+                if(/^ca_/.test(e[3] || '')) return;
+                const k = tl(e[3]) + ' › ' + (e[4] || '-'), o = (g[k] = g[k] || { n: 0, c: 0 }); o.n++; if(e[2] === 1) o.c++;
+                if(e[2] === 0) { const w = (wq[k] = wq[k] || {}); w[e[0]] = (w[e[0]] || 0) + 1; }
+            });
+            const never = Object.keys(tot).filter(k => !g[k]).map(k => ({ k, n: tot[k] })).sort((a, b) => b.n - a.n);
+            const low = Object.keys(g).filter(k => g[k].n >= 4).map(k => ({ k, n: g[k].n, a: g[k].c / g[k].n })).filter(r => r.a < 0.6).sort((a, b) => a.a - b.a);
+            const rep = Object.keys(wq).map(k => ({ k, n: Object.values(wq[k]).filter(v => v >= 2).length })).filter(r => r.n > 0).sort((a, b) => b.n - a.n);
+            return { never, low, rep };
+        }
+        function pscInsCards() {
+            const G = pscInsGroups(), E = pscVEsc;
+            const card = (title, inner) => `<div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-3"><h3 class="text-sm font-bold text-indigo-400">${title}</h3>${inner}</div>`;
+            const row = (l, r, col) => `<div class="flex justify-between text-xs gap-2"><span class="text-slate-200">${E(l)}</span><span class="font-bold shrink-0" style="color:${col}">${r}</span></div>`;
+            const none = t => `<p class="text-xs text-slate-500">${t}</p>`;
+            let h = card('🆕 ഇതുവരെ ചെയ്തിട്ടില്ലാത്ത വിഷയങ്ങൾ (' + G.never.length + ')', G.never.slice(0, 10).map(r => row(r.k, r.n + ' ചോദ്യം', '#38bdf8')).join('') || none('എല്ലാ വിഷയങ്ങളും തുടങ്ങിക്കഴിഞ്ഞു 👏'));
+            h += card('📉 മാർക്ക് കുറവുള്ള വിഷയങ്ങൾ (60% ൽ താഴെ)', G.low.slice(0, 8).map(r => row(r.k, Math.round(r.a * 100) + '% · ' + r.n + 'Q', '#ef4444')).join('') || none('ഇപ്പോൾ ഇല്ല (ഒരു വിഷയത്തിൽ 4+ ചോദ്യം വേണം).'));
+            h += card('🔁 സ്ഥിരമായി തെറ്റിക്കുന്ന വിഷയങ്ങൾ', G.rep.slice(0, 8).map(r => row(r.k, r.n + ' ചോദ്യം 2+ തവണ തെറ്റി', '#f59e0b')).join('') || none('ഇപ്പോൾ ഇല്ല.'));
+            const key = localStorage.getItem('psc_gemini_key') || '', model = localStorage.getItem('psc_gemini_model') || 'gemini-2.5-flash', adv = localStorage.getItem('psc_gemini_last') || '';
+            const inp = 'w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white';
+            h += card('✨ Gemini AI ഉപദേശം', (key
+                ? `<button onclick="pscGemAsk()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">✨ എന്റെ കണക്കുകൾ വച്ച് ഉപദേശം തരൂ</button><div id="psc-gem-out" class="text-xs text-slate-200 leading-relaxed">${adv}</div><details class="text-[11px] text-slate-400"><summary>⚙️ Key / Model മാറ്റുക</summary><div class="space-y-2 mt-2"><input id="psc-gem-key" type="password" autocomplete="off" placeholder="API key" class="${inp}"><input id="psc-gem-model" value="${E(model)}" class="${inp}"><div class="flex gap-2"><button onclick="pscGemSaveKey()" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white font-bold">സേവ്</button><button onclick="pscGemClear()" class="px-3 py-2 rounded-lg bg-red-900/60 text-red-300">Key നീക്കുക</button></div></div></details>`
+                : `<p class="text-xs text-slate-400 leading-relaxed">സ്വന്തം Gemini API key നൽകിയാൽ മുകളിലെ കണക്കുകൾ വച്ച് മലയാളത്തിൽ ഉപദേശവും പഠന പ്ലാനും കിട്ടും. Key സൗജന്യമായി aistudio.google.com/apikey ൽ ഉണ്ടാക്കാം.</p><input id="psc-gem-key" type="password" autocomplete="off" placeholder="Gemini API key" class="${inp}"><input id="psc-gem-model" value="${E(model)}" class="${inp}"><button onclick="pscGemSaveKey()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold">സേവ്</button>`)
+                + `<p class="text-[10px] text-slate-500">Key ഈ ഫോണിൽ മാത്രം സൂക്ഷിക്കും, ക്ലൗഡിലേക്ക് പോകില്ല. കണക്കുകളുടെ ചുരുക്കം മാത്രമേ Gemini ക്ക് അയക്കൂ.</p>`);
+            return h;
+        }
+        function pscGemSaveKey() { const k = (document.getElementById('psc-gem-key').value || '').trim(), m = (document.getElementById('psc-gem-model').value || '').trim() || 'gemini-2.5-flash'; if(k) localStorage.setItem('psc_gemini_key', k); localStorage.setItem('psc_gemini_model', m); pscRenderAI(); }
+        function pscGemClear() { if(!confirm('Key നീക്കം ചെയ്യണോ?')) return; localStorage.removeItem('psc_gemini_key'); localStorage.removeItem('psc_gemini_last'); pscRenderAI(); }
+        async function pscGemAsk() {
+            const out = document.getElementById('psc-gem-out'), key = localStorage.getItem('psc_gemini_key'), model = localStorage.getItem('psc_gemini_model') || 'gemini-2.5-flash';
+            if(!key) return; out.innerHTML = '⏳ ഉപദേശം തയ്യാറാക്കുന്നു...';
+            const G = pscInsGroups(), ud = pscUD(), hist = (Array.isArray(ud.testHistory) ? ud.testHistory : []).slice(-8).map(h => h.total ? Math.round(Math.max(0, Number(h.score) || 0) / h.total * 100) : 0);
+            const data = { never_practised: G.never.slice(0, 8).map(r => r.k + ' (' + r.n + ' questions)'), low_score: G.low.slice(0, 6).map(r => r.k + ' ' + Math.round(r.a * 100) + '% of ' + r.n), repeatedly_wrong: G.rep.slice(0, 6).map(r => r.k + ' (' + r.n + ' questions)'), recent_mock_test_percent: hist };
+            const prompt = 'You are a Kerala PSC (LDC) exam coach. Using only this study data, reply in Malayalam, under 250 words: 1) top 3 priority topics and why, 2) a simple plan for today, 3) one tip for the repeatedly wrong topics. Data: ' + JSON.stringify(data);
+            try {
+                const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+                const j = await r.json();
+                if(!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
+                const txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('').trim() || 'ഉത്തരം ലഭിച്ചില്ല.';
+                const html = pscVEsc(txt).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+                localStorage.setItem('psc_gemini_last', html); out.innerHTML = html;
+            } catch(e) { out.innerHTML = '<span class="text-red-400">Gemini പിശക്: ' + pscVEsc(e.message || e) + '<br>Key / Model പേര് ശരിയാണോ എന്ന് നോക്കുക.</span>'; }
+        }
+        function pscRenderAI() { pscRenderAIBase(); try { const p = document.getElementById('trk-panel-ai'); if(p) p.insertAdjacentHTML('beforeend', pscInsCards()); } catch(e) { console.error(e); } }
         // =================== END PSC ADDITIONS ===================
 
         // =================== MOTIVATION BANNER + DAILY REMINDER ===================
@@ -6027,15 +6077,23 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
       for(let i=0;i<Math.max(W.length,Q.length);i++){ if(W[i]) out.push(W[i]); if(Q[i]) out.push(Q[i]); }
       return out;
     }
+    // ഒരു ദിവസം ഒരേ ടൈപ്പ് മാത്രം: സെക്ഷനുകൾ (Synonyms, Antonyms, ഒറ്റപ്പദം...) ദിവസവും മാറിമാറി വരും
+    function pscVTypes(lang,P){ const b=pscVBank()[lang], r=[]; if(P.src!=='pyq') Object.keys(b).forEach(s=>{ if((b[s]||[]).length) r.push(s); }); if(P.src!=='words'&&pscVPool(lang,'PYQ','both').length) r.push('PYQ'); return r; }
+    function pscVPickType(lang,P,commit){
+      const d=P.deck[lang+'|*']; if(d&&d.date===todoToday()) return d.type||null;
+      const ty=pscVTypes(lang,P); if(!ty.length) return null;
+      P.rot=P.rot||{}; const r=P.rot[lang]; let idx=0; if(r&&r.type){ const j=ty.indexOf(r.type); idx=(j>=0?j+1:0)%ty.length; }
+      const pick=ty[idx]; if(commit) P.rot[lang]={type:pick,date:todoToday()}; return pick;
+    }
     function pscVDeck(lang,sub){
       const P=pscVProg(), today=todoToday(), id=lang+'|'+sub, d=P.deck[id];
       if(d&&d.date===today&&d.keys.length) return d.keys;
-      const pool=pscVPool(lang,sub,sub==='*'?P.src:'both'); if(!pool.length) return [];
+      let dtype=null, pool; if(sub==='*'){ dtype=pscVPickType(lang,P,true); pool=dtype?pscVPool(lang,dtype,'both'):pscVPool(lang,sub,P.src); } else pool=pscVPool(lang,sub,'both'); if(!pool.length) return [];
       P.miss=P.miss||{}; let hard=pool.filter(x=>P.hard[x.k]&&P.hard[x.k]<=today).sort((a,b)=>(P.miss[b.k]||0)-(P.miss[a.k]||0)).slice(0,Math.round(PSV.N*0.3));
       let fresh=pool.filter(x=>!P.seen[x.k]&&hard.indexOf(x)<0);
       if(fresh.length<PSV.N-hard.length){ pool.forEach(x=>{ delete P.seen[x.k]; }); fresh=pool.filter(x=>hard.indexOf(x)<0); }
       const keys=hard.concat(fresh).slice(0,PSV.N).map(x=>x.k);
-      P.deck[id]={date:today,keys:keys,i:0,total:keys.length,done:0}; pscVSaveProg(P); return keys;
+      P.deck[id]={date:today,keys:keys,i:0,total:keys.length,done:0,type:dtype}; pscVSaveProg(P); return keys;
     }
     function pscVDone(lang){ const P=pscVProg(); return ((P.days[todoToday()]||{})[lang])||0; }
     function pscVStreak(){ const P=pscVProg(); let s=0, d=new Date();
@@ -6080,7 +6138,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
         const bank=pscVBank()[L], pyq=pscVPool(L,'PYQ','pyq').length, n=pscVPool(L,'*',P.src).length;
         const srcB=[['both','രണ്ടും'],['pyq','PYQ മാത്രം'],['words','എന്റെ വാക്കുകൾ']].map(s=>`<button onclick="pscVSetSrc('${s[0]}')" class="px-3 py-1.5 rounded-lg text-xs ${P.src===s[0]?'bg-indigo-600 text-white':'bg-slate-900 text-slate-300 border border-slate-700'}">${s[1]}</button>`).join(' ');
         h+=`<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3"><div class="text-xs text-slate-400">ഉറവിടം: ${srcB}</div>
-          <button ${n?'':'disabled'} onclick="pscVStart('*')" class="w-full py-3 rounded-xl font-bold ${n?'bg-emerald-600 text-white':'bg-slate-700 text-slate-500'}">📖 ഇന്നത്തെ ${PSV.N} (${PSV.LANG[L]}) ${pscVDone(L)?'✅':''}</button>
+          <button ${n?'':'disabled'} onclick="pscVStart('*')" class="w-full py-3 rounded-xl font-bold ${n?'bg-emerald-600 text-white':'bg-slate-700 text-slate-500'}">📖 ഇന്നത്തെ ${PSV.N} (${PSV.LANG[L]}${(tp=>tp?' · '+pscVEsc(tp):'')(pscVPickType(L,pscVProg()))}) ${pscVDone(L)?'✅':''}</button>
           ${(()=>{ const sc=pscVTodayKeys(L).length; return `<button ${sc?'':'disabled'} onclick="pscVQuizStart()" class="w-full py-3 rounded-xl font-bold ${sc?'bg-indigo-600 text-white':'bg-slate-700 text-slate-500'}">📝 ഇന്നത്തെ 10 ന്റെ ടെസ്റ്റ് (${sc})</button>`; })()}
           ${pscVMenuExtra(L)}${n?'':'<p class="text-xs text-amber-400">വാക്കുകളോ PYQ ചോദ്യങ്ങളോ ഇല്ല. Admin Panel → Vocabulary ചേർക്കുക, അല്ലെങ്കിൽ PYQ ടോപ്പിക്ക്-വൈസ് ആക്കുക.</p>'}</div>
           <div class="space-y-2 mt-3">${pyq?`<button onclick="pscVStart('PYQ')" class="w-full text-left p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200">📜 PYQ ചോദ്യങ്ങൾ <span class="text-slate-400">(${pyq})</span></button>`:''}
