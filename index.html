@@ -7457,6 +7457,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 have.add(k);
                 sampleQuestions.push({
                     ...JSON.parse(JSON.stringify(wq)),
+                    lang: pscLangOf(wq),
                     id: nextQid(),
                     topic: REVISION_CAT,
                     subtopic: REVISION_SUB,
@@ -7476,6 +7477,32 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             if(added === 0) alert(`ഈ ചോദ്യങ്ങൾ "${REVISION_TEST}"-ൽ നേരത്തെ തന്നെ ഉണ്ട്. (ആകെ ${total})`);
             else alert(`🎉 ${added} ചോദ്യങ്ങൾ "${REVISION_TEST}"-ലേക്ക് ചേർത്തു! (ആകെ ${total})`);
             renderSavedMistakeSets();
+        }
+
+        // ഭാഷ: 'ml' / 'en' / '' (പഴയ സേവ് ചെയ്ത ചോദ്യങ്ങൾക്ക് ഒറിജിനൽ ചോദ്യം നോക്കി കണ്ടെത്തും)
+        function pscLangOf(q) {
+            if(q.lang) return q.lang;
+            let t = q.topic || '';
+            if(t === REVISION_CAT) {
+                const text = x => String(x.q || x.question || '').trim().toLowerCase();
+                const o = sampleQuestions.find(x => /malayalam|english/i.test(x.topic || '') && text(x) === text(q));
+                t = o ? o.topic : '';
+            }
+            return /malayalam/i.test(t) ? 'ml' : /english/i.test(t) ? 'en' : '';
+        }
+        const PSC_LANG_SETS = { ml: 'മലയാളം റിവിഷൻ', en: 'English Revision' };
+        function pscLangList(l) { return sampleQuestions.filter(q => isMyRevisionQ(q) && pscLangOf(q) === l); }
+        function startLangRevision(l) {
+            const list = pscLangList(l);
+            if(!list.length) { alert('ചോദ്യങ്ങൾ ലഭ്യമല്ല!'); return; }
+            activeCategoryKey = REVISION_CAT;
+            activeSubtopicName = REVISION_SUB;
+            activeOriginalTestName = PSC_LANG_SETS[l];
+            currentTestTitle = PSC_LANG_SETS[l];
+            activeTestKeyForTracking = `${REVISION_SUB} : ${PSC_LANG_SETS[l]}`;
+            prepareFinalTestQuestions(wbMixList(shuffleArray(list)));
+            setTestOrigin('category');
+            launchMockTest();
         }
 
         function renderSavedMistakeSets() {
@@ -7498,6 +7525,11 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                         </div>
                     </div>
                 `;
+            });
+            Object.keys(PSC_LANG_SETS).forEach(l => {
+                const n = pscLangList(l).length;
+                if(!n) return;
+                container.innerHTML += `<div class="flex items-center justify-between bg-slate-900 border border-slate-700 p-3 rounded-xl"><span class="text-xs font-medium text-slate-200">📝 ${PSC_LANG_SETS[l]} <span class="text-slate-500">(${n})</span></span><button onclick="startLangRevision('${l}')" class="bg-indigo-600 text-white text-xs px-2.5 py-1 rounded-lg font-medium">ചെയ്തു നോക്കൂ</button></div>`;
             });
         }
 
