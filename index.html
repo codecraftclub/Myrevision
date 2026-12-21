@@ -1492,6 +1492,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             </div>
             <div class="mk-foot">
                 <button type="button" onclick="finishMockTestEarly()" class="mk-finish">Finish</button>
+                <button type="button" onclick="pscToggleAutoNext()" id="mk-auto-btn" class="mk-finish"></button>
                 <button type="button" onclick="openReportModalForCurrentMock()" class="mk-report">&#9873; Report</button>
             </div>
             <div class="mk-bar">
@@ -4238,6 +4239,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                                 <div>
                                     <div class="text-xs text-indigo-400 font-semibold">${cat.title} > ${sub.name}</div>
                                     <div class="text-sm font-medium text-white">${testName}</div>
+                                    ${pscDoneHtml(catKey, sub.name, testName)}
                                 </div>
                                 <div class="flex space-x-2 w-full md:w-auto justify-end">
                                     <button onclick="startStudyPractice('${catKey}', '${sub.name}', '${testName}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3 py-1.5 rounded-lg font-medium transition">Practice & Study</button>
@@ -4264,6 +4266,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             if(filtered.length === 0) { alert("ചോദ്യങ്ങൾ ഒന്നും ലഭ്യമല്ല!"); return; }
 
             studyPracticeQueue = shuffleArray([...filtered]);
+            studyPracticeRun = { key: [topicKey, subName, testName].join('|'), total: new Set(filtered.map(q => q.id)).size, done: new Set() };
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById('section-study-practice').classList.remove('hidden');
             loadStudyPracticeQuestion();
@@ -4320,7 +4323,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             }
 
             const correctIdx = studyShuffledCorrectIdx;
-            pscLogQ(currentStudyPracticeQuestion, selectedIdx === correctIdx); recordDailyActivity(0, 1, selectedIdx === correctIdx ? 1 : 0, false);
+            pscCountPractice(studyPracticeRun, currentStudyPracticeQuestion.id); pscLogQ(currentStudyPracticeQuestion, selectedIdx === correctIdx); recordDailyActivity(0, 1, selectedIdx === correctIdx ? 1 : 0, false);
             const correctOptText = studyShuffledOpts[correctIdx].optText;
             
             let cleanExplanation = currentStudyPracticeQuestion.explanation || "";
@@ -5045,6 +5048,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 sampleQuestions.forEach(q => { if(q.topic === catKey && q.subtopic === pr.os && q.testName === pr.ot) { q.subtopic = pr.ns; q.testName = pr.nt; movedIds.add(q.id); } });
                 const ok = [catKey, pr.os, pr.ot].join('|'), nk = [catKey, pr.ns, pr.nt].join('|');
                 [studyNotesMap, studyHighlightsMap].forEach(map => { if(Object.prototype.hasOwnProperty.call(map, ok)) { map[nk] = map[ok]; delete map[ok]; } });
+                try { const pc = userProgressData && userProgressData.practiceCounts; if(pc && pc[ok]) { pc[nk] = pc[ok]; delete pc[ok]; } } catch(e) {}
                 try { const ct = userProgressData && userProgressData.completedTests; if(ct && ct[ok]) { const v = ct[ok]; v.sub = pr.ns; v.test = pr.nt; ct[nk] = v; delete ct[ok]; } } catch(e) {}
             });
             try {
@@ -5136,6 +5140,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 sampleQuestions.forEach(q => { if(q.topic === catKey && q.subtopic === pr.os && q.testName === pr.ot) { q.subtopic = pr.ns; q.testName = pr.nt; movedIds.add(q.id); } });
                 const ok = [catKey, pr.os, pr.ot].join('|'), nk = [catKey, pr.ns, pr.nt].join('|');
                 [studyNotesMap, studyHighlightsMap].forEach(map => { if(Object.prototype.hasOwnProperty.call(map, ok)) { map[nk] = map[ok]; delete map[ok]; } });
+                try { const pc = userProgressData && userProgressData.practiceCounts; if(pc && pc[ok]) { pc[nk] = pc[ok]; delete pc[ok]; } } catch(e) {}
                 try {
                     const ct = userProgressData && userProgressData.completedTests;
                     if(ct && ct[ok]) { const v = ct[ok]; v.sub = pr.ns; v.test = pr.nt; ct[nk] = v; delete ct[ok]; }
@@ -6405,7 +6410,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
 
         let reportTargetQuestion = null;
 
-        function openReportModalForCurrentMock() {
+        function openReportModalForCurrentMock() { pscCancelAutoNext();
             reportTargetQuestion = currentTestQuestions[currentIndex];
             document.getElementById('report-comment-input').value = '';
             document.getElementById('report-modal').classList.remove('hidden');
@@ -6858,12 +6863,27 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
         }
         // മോക്ക് ടെസ്റ്റ് എത്ര തവണ ചെയ്തു എന്ന ഇൻഡിക്കേറ്റർ
         function pscDoneHtml(catKey, subName, testName) {
-            const ct = (userProgressData && userProgressData.completedTests) || {};
-            const rec = ct[[catKey, subName, testName].join('|')];
-            const n = rec ? (rec.attempts || 1) : 0;
-            const cls = n ? 'bg-emerald-950 text-emerald-400 border-emerald-800' : 'bg-slate-800 text-slate-400 border-slate-700';
-            return `<span class="block mt-1"><span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${cls}">${n ? '✓ ' + n + ' തവണ ചെയ്തു' : 'ചെയ്തിട്ടില്ല'}</span></span>`;
+            const key = [catKey, subName, testName].join('|');
+            const ud = userProgressData || {};
+            const rec = (ud.completedTests || {})[key];
+            const mock = rec ? (rec.attempts || 1) : 0;
+            const prac = (ud.practiceCounts || {})[key] || 0;
+            const chip = (label, n) => `<span class="inline-block px-2 py-0.5 rounded-full border text-[10px] font-bold ${n ? 'bg-emerald-950 text-emerald-400 border-emerald-800' : 'bg-slate-800 text-slate-400 border-slate-700'}">${label}: ${n} തവണ</span>`;
+            return `<span class="flex flex-wrap gap-1 mt-1">${chip('Mock', mock)}${chip('Practice', prac)}</span>`;
         }
+
+        // ടെസ്റ്റിലെ എല്ലാ ചോദ്യങ്ങളും ഒരു തവണ ചെയ്താൽ പ്രാക്ടീസ് ഒന്ന് എണ്ണുന്നു
+        function pscCountPractice(run, qid) {
+            if(!run || run.counted) return;
+            run.done.add(qid);
+            if(run.done.size < run.total) return;
+            run.counted = true;
+            const ud = pscUD();
+            if(!ud.practiceCounts) ud.practiceCounts = {};
+            ud.practiceCounts[run.key] = (ud.practiceCounts[run.key] || 0) + 1;
+            pscSaveUD(true);
+        }
+        let studyPracticeRun = null;
 
         function renderCoursePage(catKey, sub) {
             const container = document.getElementById('subtopics-container');
@@ -6983,7 +7003,8 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             practiceQueue = shuffleArray([...filtered]);
             practiceAttemptedMaster.clear();
             practiceLearnedMaster.clear();
-            practiceMeta = { persist: false, origin: 'other', mode: 'sub-test', label: '', total: filtered.length };
+            practiceMeta = { persist: false, origin: 'other', mode: 'sub-test', label: '', total: filtered.length,
+                run: { key: [topicKey, subName, testName].join('|'), total: new Set(filtered.map(q => q.id)).size, done: new Set() } };
 
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById('section-subtopics').classList.add('hidden');
@@ -7110,7 +7131,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             }
         }
 
-        function launchMockTest() {
+        function launchMockTest() { pscCancelAutoNext();
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
             document.getElementById('section-subtopics').classList.add('hidden');
             document.getElementById('section-admin_panel').classList.add('hidden');
@@ -7327,6 +7348,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             const mk = _$('mk-mark-btn');
             if(mk) { mk.className = 'mk-nav mk-mid' + (_on ? ' on' : ''); mk.innerHTML = (_on ? '&#9733; Marked' : '&#9734; Mark for review'); }
 
+            pscShowAutoNext();
             const optsBox = _$('options-box');
             optsBox.innerHTML = '';
             q.options.forEach((opt, idx) => {
@@ -7335,28 +7357,52 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             });
         }
 
+        // ഓപ്ഷൻ തിരഞ്ഞെടുത്ത് അര സെക്കൻഡ് കഴിഞ്ഞാൽ അടുത്ത ചോദ്യത്തിലേക്ക്
+        let autoNextTimer = null;
+        let autoNextOn = true;
+        try { autoNextOn = localStorage.getItem('mk_auto_next') !== 'off'; } catch(e) {}
+        function pscCancelAutoNext() { clearTimeout(autoNextTimer); }
+        function pscShowAutoNext() {
+            const b = document.getElementById('mk-auto-btn');
+            if(b) b.innerText = 'Auto Next: ' + (autoNextOn ? 'ON' : 'OFF');
+        }
+        function pscToggleAutoNext() {
+            pscCancelAutoNext();
+            autoNextOn = !autoNextOn;
+            try { localStorage.setItem('mk_auto_next', autoNextOn ? 'on' : 'off'); } catch(e) {}
+            pscShowAutoNext();
+        }
+
         function selectOption(idx) {
+            pscCancelAutoNext();
             // തിരഞ്ഞെടുത്ത ഓപ്ഷൻ വീണ്ടും അമർത്തിയാൽ deselect ആകും
             if(userAnswers[currentIndex] === idx) { clearSelectedOption(); return; }
             userAnswers[currentIndex] = idx;
             loadQuestion();
+            // അവസാന ചോദ്യത്തിൽ തനിയെ Finish ആകില്ല
+            if(!autoNextOn || currentIndex >= currentTestQuestions.length - 1) return;
+            const at = currentIndex;
+            autoNextTimer = setTimeout(() => {
+                const mi = document.getElementById('mock-interface');
+                if(mi && !mi.classList.contains('hidden') && currentIndex === at && userAnswers[at] === idx) nextQuestion();
+            }, 500);
         }
         function clearSelectedOption() {
             delete userAnswers[currentIndex];
             loadQuestion();
         }
         
-        function nextQuestion() { 
+        function nextQuestion() { pscCancelAutoNext(); 
             if(currentIndex < currentTestQuestions.length - 1) { currentIndex++; loadQuestion(); } 
             else { checkUnattemptedAndFinish(); } 
         }
 
-        function prevQuestion() { 
+        function prevQuestion() { pscCancelAutoNext(); 
             if(currentIndex > 0) { currentIndex--; loadQuestion(); } 
         }
 
         // മോക്ക് ടെസ്റ്റിൽ ബുക്ക്മാർക്ക് ടോഗിൾ ചെയ്യുന്ന ഫങ്ഷൻ
-        function toggleBookmark() {
+        function toggleBookmark() { pscCancelAutoNext();
             if(bookmarked.has(currentIndex)) {
                 bookmarked.delete(currentIndex);
             } else {
@@ -7365,7 +7411,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             loadQuestion(); // സ്റ്റൈൽ അപ്ഡേറ്റ് ചെയ്യാൻ
         }
 
-        function finishMockTestEarly() { checkUnattemptedAndFinish(); }
+        function finishMockTestEarly() { pscCancelAutoNext(); checkUnattemptedAndFinish(); }
 
         function checkUnattemptedAndFinish() {
             let unattemptedCount = 0;
@@ -7614,7 +7660,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
         function resetToHome() { switchTab('dashboard'); }
         
         // ക്വസ്റ്റ്യൻ പാലറ്റ് തുറക്കുന്നതും വിവിധ കളറുകൾ നൽകി റെൻഡർ ചെയ്യുന്നതുമായ ഫങ്ഷൻ
-        function openPaletteModal() { 
+        function openPaletteModal() { pscCancelAutoNext(); 
             const grid = document.getElementById('palette-grid');
             if(grid) {
                 grid.innerHTML = '';
@@ -8112,6 +8158,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 Array.from(parentBox.children).forEach(child => child.disabled = true);
             }
             practiceAttemptedMaster.add(currentPracticeQuestion.id);
+            pscCountPractice(practiceMeta.run, currentPracticeQuestion.id);
             savePracticeProgress();
 
             const correctIdx = practiceShuffledCorrectIdx;
