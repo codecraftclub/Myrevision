@@ -4414,7 +4414,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             qs.forEach((q, i) => {
                 let line = `${i + 1}. ${flat(q.q || q.question)}`;
                 if(Array.isArray(q.statements) && q.statements.length) {
-                    line += '<br>' + q.statements.map((st, k) => `${roman[k] || (k + 1) + '.'} ${flat(stripItemLabel(st, 'roman'))}`).join('<br>');
+                    line += '<br>' + pscStmtParts(q).map(p => `${p.label} ${flat(p.text)}`).join('<br>');
                 }
                 const ans = autoQaAnswerHtml(q);
                 if(ans) line += `<br><strong class="text-emerald-700">✅ ഉത്തരം:</strong> ${ans}`;
@@ -7293,16 +7293,25 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             return n;
         }
 
+        // പ്രസ്താവനകളുടെ നമ്പർ: ഡാറ്റയിൽ ഉണ്ടെങ്കിൽ അത് തന്നെ; ഇല്ലെങ്കിൽ ഓപ്ഷനുകളിലെ രീതി (1,2,3 / i,ii,iii)
+        function pscStmtParts(q) {
+            const list = (q.statements || []).map(x => String(x == null ? '' : x));
+            const re = /^\s*(\((?:[ivx]{1,4}|\d{1,2})\)|(?:[ivx]{1,4}|\d{1,2})[\.\)])\s+/i;
+            if(list.length && list.every(x => re.test(x))) return list.map(x => ({ label: x.match(re)[1], text: x.replace(re, '') }));
+            const ops = (q.options || []).join(' | ');
+            const digits = !/\b(?:ii|iii|iv)\b|\(i\)/i.test(ops) && /\([1-6]\)|\b[1-6]\s*(?:,|&|ഉം|and\b|മാത്രം|only\b)/i.test(ops);
+            const roman = ['i.', 'ii.', 'iii.', 'iv.', 'v.', 'vi.'];
+            return list.map((x, k) => ({ label: digits ? (k + 1) + '.' : (roman[k] || (k + 1) + '.'), text: stripItemLabel(x, 'roman') }));
+        }
+
         function questionExtrasHtml(q) {
             let html = "";
             if (q.statements && Array.isArray(q.statements) && q.statements.length > 0) {
                 html += `<div class="p-4 rounded-xl space-y-3 my-3 border border-slate-700/50 bg-slate-800/40">`;
-                q.statements.forEach((stmt, sIdx) => {
-                    let romanNums = ['i.', 'ii.', 'iii.', 'iv.', 'v.', 'vi.'];
-                    let label = romanNums[sIdx] || `${sIdx + 1}.`;
+                pscStmtParts(q).forEach(({ label, text }) => {
                     html += `<div class="flex items-start space-x-3 text-sm leading-relaxed">
                         <span class="font-bold select-none">${label}</span>
-                        <span class="flex-1">${stripItemLabel(stmt, 'roman')}</span>
+                        <span class="flex-1">${text}</span>
                     </div>`;
                 });
                 html += `</div>`;
