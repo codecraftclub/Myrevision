@@ -2266,6 +2266,14 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             return m[k] || 0;
         }
         function pscCntHtml(n) { return n > 0 ? ` <span class="text-amber-300 font-semibold whitespace-nowrap">(${n})</span>` : ''; }
+        function pscDidAny(cats, sub, names) {
+            const ud = userProgressData || {};
+            return Object.keys(Object.assign({}, ud.completedTests, ud.practiceCounts)).some(key => {
+                const p = key.split('|');
+                return cats.includes(p[0]) && (sub === undefined || p[1] === sub) && (!names || names.includes(p.slice(2).join('|')));
+            });
+        }
+        function pscMockCnt(n, done) { return n > 0 ? ` <span class="font-semibold whitespace-nowrap" style="color:${done ? '#4ade80' : '#f87171'}">(${n})</span>` : ''; }
         function pscCntTxt(n) { return n > 0 ? ` (${n})` : ''; }
         // PYQ ഗ്രൂപ്പിൽ ടോപ്പിക്ക്-വൈസ് / Repeated കോപ്പികൾ ഇരട്ടിച്ച് കൂട്ടാതിരിക്കാൻ ഒറിജിനൽ പേപ്പറുകൾ മാത്രം കൂട്ടുന്നു
         function pscKeysQSum(m, keys) { return keys.reduce((t, k) => t + (/^pyq_topic/.test(k) ? 0 : (m[k] || 0)), 0); }
@@ -4938,7 +4946,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 let colors = palette[key] || (isWeekly ? palette.weekly : fallback[fbIndex++ % fallback.length]);
                 let clickAction = key === 'notes' ? `openNotesCategory()` : (key === 'gemini_notes' ? `openGeminiNotesCategory()` : `openSubTopics('${key}')`);
                 let sub = (key === 'notes' || key === 'gemini_notes') ? 'സ്റ്റഡി നോട്ട്സ്' : 'കാറ്റഗറി ടെസ്റ്റുകൾ';
-                return cardHtml(clickAction, icon, cat.title + ((key === 'notes' || key === 'gemini_notes') ? '' : pscCntHtml(_qm[key] || 0)), sub, colors);
+                return cardHtml(clickAction, icon, cat.title + ((key === 'notes' || key === 'gemini_notes') ? '' : pscMockCnt(_qm[key] || 0, pscDidAny([key]))), sub, colors);
             }
 
             const specialCard = cardHtml('openSpecialExam()', '🎯', 'Special Exam', 'based on your wrong questions', palette.special);
@@ -4972,7 +4980,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 let keys = g.keys.filter(k => categoriesData[k] && !used.has(k));
                 keys.forEach(k => used.add(k));
                 if(gi === 0) html += pscRevBannerHtml();
-                if(keys.length > 0 || gi === 0 || gi === 2) html += row(g.title + (g.cnt ? pscCntHtml(pscKeysQSum(_qm, keys)) : ''), (gi === 2 ? cardHtml('pscVOpenNotes()', '📖', 'Vocabulary Notes', 'വായിക്കാൻ · English &amp; മലയാളം', ['#0f3d3a', '#1e293b', '#2dd4bf', '#14b8a6']) : '') + keys.map(catCard).join('') + (gi === 0 ? pscRevCardHtml(cardHtml) : ''));
+                if(keys.length > 0 || gi === 0 || gi === 2) html += row(g.title + (g.cnt ? pscMockCnt(pscKeysQSum(_qm, keys), pscDidAny(keys)) : ''), (gi === 2 ? cardHtml('pscVOpenNotes()', '📖', 'Vocabulary Notes', 'വായിക്കാൻ · English &amp; മലയാളം', ['#0f3d3a', '#1e293b', '#2dd4bf', '#14b8a6']) : '') + keys.map(catCard).join('') + (gi === 0 ? pscRevCardHtml(cardHtml) : ''));
             });
 
             // ബാക്കിയുള്ള കാറ്റഗറികൾ + Special Exam
@@ -6152,7 +6160,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
         const srcB=[['both','രണ്ടും'],['pyq','PYQ മാത്രം'],['words','എന്റെ വാക്കുകൾ']].map(s=>`<button onclick="pscVSetSrc('${s[0]}')" class="px-3 py-1.5 rounded-lg text-xs ${P.src===s[0]?'bg-indigo-600 text-white':'bg-slate-900 text-slate-300 border border-slate-700'}">${s[1]}</button>`).join(' ');
         h+=`<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3"><div class="text-xs text-slate-400">ഉറവിടം: ${srcB}</div>
           <button ${n?'':'disabled'} onclick="pscVStart('*')" class="w-full py-3 rounded-xl font-bold ${n?'bg-emerald-600 text-white':'bg-slate-700 text-slate-500'}">📖 ഇന്നത്തെ ${PSV.N} (${PSV.LANG[L]}${(tp=>tp?' · '+pscVEsc(tp):'')(pscVPickType(L,pscVProg()))}) ${pscVDone(L)?'✅':''}</button>
-          ${(()=>{ const sc=pscVTodayKeys(L).length; return `<button ${sc?'':'disabled'} onclick="pscVQuizStart()" class="w-full py-3 rounded-xl font-bold ${sc?'bg-indigo-600 text-white':'bg-slate-700 text-slate-500'}">📝 ഇന്നത്തെ 10 ന്റെ ടെസ്റ്റ് (${sc})</button>`; })()}
+          ${(()=>{ const sc=pscVMix(L).length; return `<button ${sc?'':'disabled'} onclick="pscVQuizStart()" class="w-full py-3 rounded-xl font-bold ${sc?'bg-indigo-600 text-white':'bg-slate-700 text-slate-500'}">📝 ഇന്നത്തെ റിവിഷൻ ടെസ്റ്റ് (${sc})</button>`; })()}
           ${pscVMenuExtra(L)}${n?'':'<p class="text-xs text-amber-400">വാക്കുകളോ PYQ ചോദ്യങ്ങളോ ഇല്ല. Admin Panel → Vocabulary ചേർക്കുക, അല്ലെങ്കിൽ PYQ ടോപ്പിക്ക്-വൈസ് ആക്കുക.</p>'}</div>
           <div class="space-y-2 mt-3">${pyq?`<button onclick="pscVStart('PYQ')" class="w-full text-left p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200">📜 PYQ ചോദ്യങ്ങൾ <span class="text-slate-400">(${pyq})</span></button>`:''}
           ${Object.keys(bank).map((s,i)=>`<div class="flex gap-2"><button onclick="pscVStart(PSVsubs[${i}])" class="flex-1 text-left p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200">${pscVEsc(s)} <span class="text-slate-400">(${bank[s].length})</span></button><button onclick="pscVList(${i})" class="px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs text-emerald-300">📄 നോട്ട്</button><button onclick="pscVQuizStart(PSVsubs[${i}])" class="px-3 rounded-xl bg-slate-800 border border-slate-700 text-xs text-indigo-300">📝 ടെസ്റ്റ്</button></div>`).join('')}</div>`;
@@ -6216,13 +6224,25 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
       return qs;
     }
     function pscVTodayKeys(L){ const P=pscVProg(), d=P.deck[L+'|*']; if(!d||d.date!==todoToday()) return []; const s={}; return (d.keys||[]).filter(k=>P.seen[k]&&(P.seenAt||{})[k]===todoToday()&&!s[k]&&(s[k]=1)); }
+    function pscVMix(L){
+      const P=pscVProg(), map={}; pscVPool(L,'*','both').forEach(x=>map[x.k]=x);
+      const used={}, out=[];
+      const take=(keys,n)=>{ let c=0; pscVShuf(keys.slice()).forEach(k=>{ if(c<n&&map[k]&&!used[k]){ used[k]=1; out.push(map[k]); c++; } }); return c; };
+      const today=pscVTodayKeys(L); if(!take(today,10)) return [];
+      today.forEach(k=>used[k]=1);
+      const wrong=Object.keys(P.hard).filter(k=>P.hard[k]).concat(pscVMist(L).qs.map(q=>q.vk||('q|'+q.id)));
+      const w=take(wrong,5);
+      const old=Object.keys(P.seen).filter(k=>P.seen[k]&&(P.seenAt||{})[k]!==todoToday()&&wrong.indexOf(k)<0);
+      take(old,10-w);
+      return out;
+    }
     function pscVQuizStart(sub){
       if(typeof sub!=='string') sub='*';
-      const L=pscVS.lang, P=pscVProg(), pool=(sub==='*')?(ks=>pscVPool(L,'*','both').filter(x=>ks.indexOf(x.k)>=0))(pscVTodayKeys(L)):pscVPool(L,sub,'both').filter(x=>P.seen[x.k]&&(P.seenAt||{})[x.k]===todoToday());
+      const L=pscVS.lang, P=pscVProg(), pool=(sub==='*')?pscVMix(L):pscVPool(L,sub,'both').filter(x=>P.seen[x.k]&&(P.seenAt||{})[x.k]===todoToday());
       let qs=pscVBuildQs(pool,L);
       if(!qs.length){ alert('ഇന്ന് പഠിച്ച വാക്കുകൾ ഇല്ല. ആദ്യം "ഇന്നത്തെ 10" പഠിക്കുക (വാക്കുകൾക്ക് കുറഞ്ഞത് 2 എണ്ണം വേണം).'); return; }
       const wrongBank=pscVMist(L).qs.filter(q=>sub==='*'||(q.vk?q.vk.split('|')[1]===sub:sub==='PYQ'));
-      qs=wbAdd(qs,wrongBank,0.3);
+      if(sub!=='*') qs=wbAdd(qs,wrongBank,0.3);
       window._vrevId=null;
       currentTestTitle='📖 Vocabulary Mock Test ('+PSV.LANG[L]+(sub!=='*'?' · '+sub:'')+')'; activeTestKeyForTracking='Vocabulary Mock Test';
       prepareFinalTestQuestions(pscVShuf(qs)); setTestOrigin('vocab'); launchMockTest();
@@ -6897,7 +6917,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                     <div class="flex items-start gap-3">
                         <div class="w-9 h-9 shrink-0 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-base">📄</div>
                         <div class="flex-1 min-w-0">
-                            <div class="text-slate-200 text-sm font-medium break-words">${it.test}${pscCntHtml(pscQN(_cm, catKey, sub.name, it.full))}</div>
+                            <div class="text-slate-200 text-sm font-medium break-words">${it.test}${pscMockCnt(pscQN(_cm, catKey, sub.name, it.full), pscDidAny([catKey], sub.name, [it.full]))}</div>
                             ${pscDoneHtml(catKey, sub.name, it.full)}
                         </div>
                     </div>
@@ -6910,7 +6930,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 <div class="rounded-3xl p-5 flex items-center gap-4 border border-indigo-500/50 shadow-lg" style="background:linear-gradient(135deg,#1e1b4b,#4338ca);">
                     <div class="w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center text-4xl" style="background:rgba(129,140,248,0.25);">📐</div>
                     <div class="min-w-0">
-                        <h2 class="text-2xl font-extrabold text-white break-words">${sub.name}${pscCntHtml(pscQN(_cm, catKey, sub.name))}</h2>
+                        <h2 class="text-2xl font-extrabold text-white break-words">${sub.name}${pscMockCnt(pscQN(_cm, catKey, sub.name), pscDidAny([catKey], sub.name))}</h2>
                         <p class="text-sm text-indigo-200 mt-1">${mods.length} Modules · ${totalTests} Tests</p>
                     </div>
                 </div>`;
@@ -6921,7 +6941,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 <div class="rounded-3xl border border-indigo-700/60 bg-slate-800 overflow-hidden shadow-md">
                     <button type="button" onclick="pscToggleMod(${i})" class="w-full flex items-center gap-3 px-4 py-4 text-left">
                         <div class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-xl text-white shadow" style="background:linear-gradient(135deg,#7c3aed,#6366f1);">📚</div>
-                        <span class="flex-1 min-w-0 font-bold text-white text-base break-words">${g.module}${pscCntHtml(g.items.reduce((t, x) => t + pscQN(_cm, catKey, sub.name, x.full), 0))}</span>
+                        <span class="flex-1 min-w-0 font-bold text-white text-base break-words">${g.module}${pscMockCnt(g.items.reduce((t, x) => t + pscQN(_cm, catKey, sub.name, x.full), 0), pscDidAny([catKey], sub.name, g.items.map(x => x.full)))}</span>
                         <svg id="pscc-${i}" style="transition:transform .2s;${open ? 'transform:rotate(180deg);' : ''}" class="w-6 h-6 shrink-0 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     </button>
                     <div id="pscm-${i}" class="${open ? '' : 'hidden '}px-3 pb-3 pt-3 space-y-2 border-t border-slate-700">${g.items.map(rowHtml).join('')}</div>
@@ -6962,7 +6982,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                         <div onclick="openCoursePage('${pscJs(catKey)}', '${pscJs(sub.name)}')" class="flex items-center gap-3 rounded-3xl border border-indigo-600/50 bg-slate-800 p-4 cursor-pointer active:scale-[0.98] hover:brightness-110 transition shadow-md">
                             <div class="w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center text-2xl text-white shadow" style="background:linear-gradient(135deg,#7c3aed,#6366f1);">🎓</div>
                             <div class="flex-1 min-w-0">
-                                <h3 class="font-bold text-white text-base break-words">${sub.name}${pscCntHtml(pscQN(_sm, catKey, sub.name))}</h3>
+                                <h3 class="font-bold text-white text-base break-words">${sub.name}${pscMockCnt(pscQN(_sm, catKey, sub.name), pscDidAny([catKey], sub.name))}</h3>
                                 <p class="text-xs text-indigo-300 mt-0.5">${modCount} Modules · ${sub.tests.length} Tests</p>
                             </div>
                             <span class="text-slate-400 text-xl">›</span>
@@ -6973,7 +6993,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 const rowHtml = it => `
                     <div class="py-3 space-y-2 border-b border-slate-700/60 last:border-b-0">
                         <div>
-                            <div class="text-slate-200 text-[13px] font-medium break-words">${it.test}${pscCntHtml(pscQN(_sm, catKey, sub.name, it.full))}</div>
+                            <div class="text-slate-200 text-[13px] font-medium break-words">${it.test}${pscMockCnt(pscQN(_sm, catKey, sub.name, it.full), pscDidAny([catKey], sub.name, [it.full]))}</div>
                             ${pscDoneHtml(catKey, sub.name, it.full)}
                         </div>
                         <div class="grid grid-cols-2 gap-2">
@@ -6982,7 +7002,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                         </div>
                     </div>`;
                 let testsHtml = pscGroupTests(sub.tests).map(g => g.module
-                    ? `<div class="pt-1"><div class="text-[11px] font-bold text-amber-400 pt-1">📂 ${g.module}${pscCntHtml(g.items.reduce((t, x) => t + pscQN(_sm, catKey, sub.name, x.full), 0))}</div><div class="pl-2 border-l-2 border-amber-700/50">${g.items.map(rowHtml).join('')}</div></div>`
+                    ? `<div class="pt-1"><div class="text-[11px] font-bold text-amber-400 pt-1">📂 ${g.module}${pscMockCnt(g.items.reduce((t, x) => t + pscQN(_sm, catKey, sub.name, x.full), 0), pscDidAny([catKey], sub.name, g.items.map(x => x.full)))}</div><div class="pl-2 border-l-2 border-amber-700/50">${g.items.map(rowHtml).join('')}</div></div>`
                     : g.items.map(rowHtml).join('')
                 ).join('');
                 const sKey = catKey + '|' + sub.name;
@@ -6991,7 +7011,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 container.innerHTML += `
                     <div class="bg-slate-800 border border-slate-700 rounded-2xl overflow-hidden">
                         <button type="button" onclick="pscToggleSub('${sid}', '${pscJs(sKey)}')" class="w-full flex items-center gap-2 px-4 py-3 text-left">
-                            <span class="flex-1 min-w-0 font-bold text-white text-sm break-words">📌 ${sub.name}${pscCntHtml(pscQN(_sm, catKey, sub.name))}</span>
+                            <span class="flex-1 min-w-0 font-bold text-white text-sm break-words">📌 ${sub.name}${pscMockCnt(pscQN(_sm, catKey, sub.name), pscDidAny([catKey], sub.name))}</span>
                             <span class="text-[11px] text-slate-400 shrink-0">${sub.tests.length} ടെസ്റ്റ്</span>
                             <svg id="${sid}-c" style="transition:transform .2s;${sOpen ? 'transform:rotate(180deg);' : ''}" class="w-5 h-5 shrink-0 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                         </button>
