@@ -5304,6 +5304,18 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             const op = Array.isArray(q.options) ? q.options.map(o => String(o).toLowerCase().replace(/\s+/g, ' ').trim()).sort().join('|') : '';
             return questionDupKey(q) + '##' + op;
         }
+        // ആവർത്തിച്ച PYQ അടയാളം: എത്ര PYQ പേപ്പറുകളിലെ എൻട്രികളിൽ ഈ ചോദ്യം ഉണ്ട്
+        let _repCache = null;
+        function pscRepBadge(q) {
+            if(!q) return '';
+            if(!_repCache) {
+                _repCache = Object.create(null);
+                sampleQuestions.forEach(x => { if(x && pscIsPyqPaper(x.topic)) { const d = dedupeKey(x); _repCache[d] = (_repCache[d] || 0) + 1; } });
+                setTimeout(() => { _repCache = null; }, 0);
+            }
+            const n = _repCache[dedupeKey({ ...q, q: q.q != null ? q.q : q.question })] || 0;
+            return n > 1 ? `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full bg-amber-500 text-black text-[10px] font-bold">🔁 ${n} തവണ വന്നത്</span><br>` : '';
+        }
         function dedupeIncoming(newList, existing) {
             const seen = new Set((existing || []).map(dedupeKey));
             const unique = [];
@@ -5448,11 +5460,12 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 let sub = cat.subtopics.find(x => x.name === c.sub);
                 if(!sub) { sub = { name: c.sub, tests: [] }; cat.subtopics.push(sub); }
                 if(!sub.tests.includes(c.test)) sub.tests.push(c.test);
-                const existing = sampleQuestions.filter(x => x.topic === PSC_PYQ_TW_KEY && x.subtopic === c.sub);   // ഇതേ Course-ലെ എല്ലാ ടോപ്പിക്കിലും നോക്കും (മാറ്റിയ ചോദ്യം വീണ്ടും Others-ൽ വരാതിരിക്കാൻ)
+                // പേപ്പറുകളിൽ ഒരു ചോദ്യം എത്ര തവണയുണ്ടോ അത്രയും കോപ്പി വരും; ബട്ടൺ വീണ്ടും അമർത്തിയാൽ ഇരട്ടിക്കില്ല
+                const count = arr => arr.reduce((m, x) => { const d = dedupeKey(x); m[d] = (m[d] || 0) + 1; return m; }, Object.create(null));
+                const need = count(sampleQuestions.filter(x => x && pscIsPyqPaper(x.topic)));
+                const have = count(sampleQuestions.filter(x => x && x.topic === PSC_PYQ_TW_KEY));
                 const copies = list.map(q => ({ ...q, id: nextQid(), topic: PSC_PYQ_TW_KEY, subtopic: c.sub, testName: c.test, srcPaper: srcSub + ' ▸ ' + srcTest }));
-                const dd = dedupeIncoming(copies, existing);
-                dd.unique.forEach(x => sampleQuestions.push(x));
-                added += dd.unique.length;
+                copies.forEach(x => { const d = dedupeKey(x); if((have[d] || 0) >= (need[d] || 0)) return; have[d] = (have[d] || 0) + 1; sampleQuestions.push(x); added++; });
             });
             return added;
         }
@@ -5543,7 +5556,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 const ex = it.explanation ? `<div class="text-[11px] text-slate-500 italic break-words">💡 ${esc(String(it.explanation).slice(0, expLimit))}${String(it.explanation).length > expLimit ? '…' : ''}</div>` : '';
                 const mv = (opts.move && it.ref) ? `<button type="button" onclick="pscOpenMove('${it.ref}')" class="shrink-0 text-[11px] font-bold text-amber-300 bg-slate-900 border border-amber-600 rounded-lg px-2 py-1">📂 മാറ്റുക</button>` : '';
                 return `<div class="bg-slate-800 border ${bad ? 'border-red-500' : 'border-slate-700'} rounded-xl p-2.5 text-xs space-y-1">
-                    <div class="flex items-start justify-between gap-2"><div class="font-semibold text-white break-words min-w-0">${i + 1}. ${esc(it.q || '(ചോദ്യം ഇല്ല)')}</div>${mv}</div>${sts}${ops}
+                    <div class="flex items-start justify-between gap-2"><div class="font-semibold text-white break-words min-w-0">${pscRepBadge(it)}${i + 1}. ${esc(it.q || '(ചോദ്യം ഇല്ല)')}</div>${mv}</div>${sts}${ops}
                     ${bad ? '<div class="text-red-400 font-bold">⚠️ ഉത്തരം / ഓപ്ഷൻ പരിശോധിക്കുക (answer 0 മുതൽ ' + Math.max(opts2.length - 1, 0) + ' വരെ ആയിരിക്കണം)</div>' : ''}
                     ${tag}${ex}</div>`;
             }).join('');
@@ -5646,14 +5659,12 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             return sampleQuestions[parseInt(v)];
         }
         function pscMoveTargets(q) {
-            const sub = q.subtopic; let lang = null;
-            if(sub === PSC_PYQ_SUBJECTS.english.sub) lang = 'english'; else if(sub === PSC_PYQ_SUBJECTS.malayalam.sub) lang = 'malayalam';
-            const set = [], add = t => { if(t && t !== q.testName && !set.includes(t)) set.push(t); };
-            if(lang) PSC_PYQ_TOPICS[lang].forEach(x => add(pscPyqTarget(lang, x.n).test));
-            const cat = categoriesData[PSC_PYQ_TW_KEY], so = cat && (cat.subtopics || []).find(x => x.name === sub);
-            if(so) (so.tests || []).forEach(add);
-            if(lang) { const o = PSC_PYQ_SUBJECTS[lang].others; const ix = set.indexOf(o); if(ix >= 0) { set.splice(ix, 1); set.push(o); } }
-            return set;
+            const list = [], seen = new Set([q.subtopic + '||' + q.testName]);
+            const add = (sub, test) => { const k = sub + '||' + test; if(test && !seen.has(k)) { seen.add(k); list.push({ sub, test }); } };
+            const cat = categoriesData[PSC_PYQ_TW_KEY];
+            ((cat && cat.subtopics) || []).forEach(x => (x.tests || []).forEach(t => add(x.name, t)));
+            ['english', 'malayalam'].forEach(l => PSC_PYQ_TOPICS[l].forEach(x => { const c = pscPyqTarget(l, x.n); add(c.sub, c.test); }));
+            return list.sort((x, y) => (y.sub === q.subtopic) - (x.sub === q.subtopic));
         }
         function pscCloseMove() { const m = document.getElementById('psc-move-modal'); if(m) m.remove(); }
         function pscOpenMove(ref) {
@@ -5666,7 +5677,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                     <div class="text-sm font-bold text-amber-400">📂 ചോദ്യം മറ്റൊരു ടോപ്പിക്കിലേക്ക് മാറ്റുക</div>
                     <div class="text-xs text-slate-300 break-words max-h-28 overflow-y-auto">${esc(q.q || q.question || '')}</div>
                     <div class="text-[11px] text-slate-400">ഇപ്പോൾ: <span class="text-white">${esc(q.testName)}</span></div>
-                    <select id="psc-move-target" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">${targets.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select>
+                    <select id="psc-move-target" class="w-full p-2.5 bg-slate-900 border border-slate-700 text-white rounded-xl text-sm">${targets.map((t, i) => `<option value="${i}">${esc(t.sub + ' ▸ ' + t.test)}</option>`).join('')}</select>
                     <div class="flex gap-2">
                         <button type="button" onclick="pscConfirmMove('${ref}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl text-sm font-bold">✅ മാറ്റുക</button>
                         <button type="button" onclick="pscCloseMove()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-sm font-medium">റദ്ദാക്കുക</button>
@@ -5674,22 +5685,19 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             document.body.appendChild(m);
         }
         function pscConfirmMove(ref) {
-            const sel = document.getElementById('psc-move-target'), newTest = sel && sel.value, q = pscFindQ(ref);
-            if(!q || !newTest) { pscCloseMove(); return; }
+            const sel = document.getElementById('psc-move-target'), q = pscFindQ(ref);
+            const to = q && sel && pscMoveTargets(q)[sel.value];
+            if(!to) { pscCloseMove(); return; }
             const KEY = PSC_PYQ_TW_KEY, sub = q.subtopic, oldTest = q.testName;
             const cat = categoriesData[KEY], so = cat && (cat.subtopics || []).find(x => x.name === sub);
             if(!so) { pscCloseMove(); return; }
-            if(!so.tests.includes(newTest)) so.tests.push(newTest);
-            const existing = sampleQuestions.filter(x => x && x !== q && x.topic === KEY && x.subtopic === sub && x.testName === newTest);
-            let msg;
-            if(dedupeIncoming([q], existing).skipped > 0) {
-                sampleQuestions.splice(sampleQuestions.indexOf(q), 1);
-                msg = '♻️ ഈ ചോദ്യം "' + newTest + '"-ൽ ഇതിനകം ഉണ്ടായിരുന്നു; ആവർത്തനം ഒഴിവാക്കി';
-            } else {
-                q.testName = newTest;
-                msg = '✅ "' + newTest + '" എന്ന ടോപ്പിക്കിലേക്ക് മാറ്റി';
-            }
+            let dest = cat.subtopics.find(x => x.name === to.sub);
+            if(!dest) { dest = { name: to.sub, tests: [] }; cat.subtopics.push(dest); }
+            if(!dest.tests.includes(to.test)) dest.tests.push(to.test);
+            q.subtopic = to.sub; q.testName = to.test;
+            const msg = '✅ "' + to.sub + ' ▸ ' + to.test + '" എന്ന ടോപ്പിക്കിലേക്ക് മാറ്റി';
             if(!sampleQuestions.some(x => x && x.topic === KEY && x.subtopic === sub && x.testName === oldTest)) so.tests = so.tests.filter(t => t !== oldTest);
+            if(!so.tests.length) cat.subtopics = cat.subtopics.filter(x => x !== so);
             try {
                 localStorage.setItem('psc_categories_data_anoop', JSON.stringify(categoriesData));
                 localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
@@ -7368,7 +7376,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
         function renderQuestionContent(q, containerId) {
             const container = document.getElementById(containerId);
             if(!container) return;
-            let html = `<div class="font-medium text-base mb-3 leading-relaxed">${q.q || q.question || ""}</div>`;
+            let html = `<div class="font-medium text-base mb-3 leading-relaxed">${pscRepBadge(q)}${q.q || q.question || ""}</div>`;
 
             html += questionExtrasHtml(q);
 
@@ -7712,7 +7720,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 listContainer.innerHTML += `
                     <div class="bg-slate-900 border border-slate-700 p-3.5 rounded-xl space-y-2 text-xs">
                         <div class="flex justify-between items-center"><span class="font-bold text-slate-300">ചോദ്യം ${idx + 1}</span>${statusBadge}</div>
-                        <div class="font-medium text-white">${q.q || q.question || ''}</div>
+                        <div class="font-medium text-white">${pscRepBadge(q)}${q.q || q.question || ''}</div>
                         ${questionExtrasHtml(q)}
                         <div class="text-slate-400">നിങ്ങളുടെ ഉത്തരം: <span class="${status === 'correct' ? 'text-emerald-400' : 'text-red-400'} font-bold">${userAnsText}</span></div>
                         <div class="text-emerald-400 font-bold">ശരിയായ ഉത്തരം: ${correctAnsText}</div>
