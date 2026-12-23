@@ -5310,11 +5310,12 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             if(!q) return '';
             if(!_repCache) {
                 _repCache = Object.create(null);
-                sampleQuestions.forEach(x => { if(x && pscIsPyqPaper(x.topic)) { const d = dedupeKey(x); _repCache[d] = (_repCache[d] || 0) + 1; } });
+                sampleQuestions.forEach(x => { if(x && pscIsPyqPaper(x.topic)) { const d = dedupeKey(x); (_repCache[d] = _repCache[d] || []).push([x.subtopic, x.testName].filter(Boolean).join(' ▸ ')); } });
                 setTimeout(() => { _repCache = null; }, 0);
             }
-            const n = _repCache[dedupeKey({ ...q, q: q.q != null ? q.q : q.question })] || 0;
-            return n > 1 ? `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-full bg-amber-500 text-black text-[10px] font-bold">🔁 ${n} തവണ വന്നത്</span><br>` : '';
+            const at = _repCache[dedupeKey({ ...q, q: q.q != null ? q.q : q.question })] || [];
+            const n = at.length, names = pscEscHtml([...new Set(at)].join(', '));
+            return n > 1 ? `<span class="inline-block mr-1 mb-1 px-2 py-0.5 rounded-lg break-words bg-amber-500 text-black text-[10px] font-bold">🔁 ${n} തവണ വന്നത് (${names})</span><br>` : '';
         }
         function dedupeIncoming(newList, existing) {
             const seen = new Set((existing || []).map(dedupeKey));
