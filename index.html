@@ -6289,7 +6289,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
       return out;
     }
     function wbMixList(list){
-      try{ if(!Array.isArray(list)||list.length<10) return list;
+      try{ if(!Array.isArray(list)||list.length<10||list.some(q=>isMyRevisionQ(q)||q.subtopic===REVISION_SUB||savedMistakeSets.some(x=>x.categoryKey===q.topic&&x.subtopicName===q.subtopic&&x.testName===q.testName))) return list;
         const cnt={}; list.forEach(q=>{ cnt[q.topic]=(cnt[q.topic]||0)+1; }); const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
         return wbInject(list,wbQuestions(q=>!q.vk&&q.topic===top&&!isMyRevisionQ(q)),0.3);
       }catch(e){ return list; }
@@ -7596,7 +7596,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             activeOriginalTestName = PSC_LANG_SETS[l];
             currentTestTitle = PSC_LANG_SETS[l];
             activeTestKeyForTracking = `${REVISION_SUB} : ${PSC_LANG_SETS[l]}`;
-            prepareFinalTestQuestions(wbMixList(shuffleArray(list)));
+            prepareFinalTestQuestions(shuffleArray(list));
             setTestOrigin('category');
             launchMockTest();
         }
