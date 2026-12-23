@@ -5300,12 +5300,16 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             return text + '##' + st + '##' + mp;
         }
         // newList-ൽ നിന്ന് existing-ലുള്ളതും ലിസ്റ്റിനുള്ളിൽ ആവർത്തിക്കുന്നതും ഒഴിവാക്കി (unique, skippedCount) നൽകുന്നു
+        function dedupeKey(q) {
+            const op = Array.isArray(q.options) ? q.options.map(o => String(o).toLowerCase().replace(/\s+/g, ' ').trim()).sort().join('|') : '';
+            return questionDupKey(q) + '##' + op;
+        }
         function dedupeIncoming(newList, existing) {
-            const seen = new Set((existing || []).map(questionDupKey));
+            const seen = new Set((existing || []).map(dedupeKey));
             const unique = [];
             newList.forEach(gq => {
                 if(!gq || !(gq.question || gq.q)) { unique.push(gq); return; }
-                const k = questionDupKey(gq);
+                const k = dedupeKey(gq);
                 if(seen.has(k)) return;
                 seen.add(k);
                 unique.push(gq);
@@ -5411,15 +5415,19 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 return pscPyqTarget(lang, name);
             }
             // pyq_main (എല്ലാ വിഷയങ്ങളും ഉള്ള പേപ്പർ): Gemini-യുടെ subject / topic വ്യക്തമായി ഉണ്ടെങ്കിൽ മാത്രം
-            if(!raw) return null;
             const subj = String(q.psubject || '').trim();
             const sl = pscTn(subj);
             if(sl === 'english' || sl === 'ഇംഗ്ലീഷ്') { const n = pscPyqMatchName(raw, 'english'); if(n) return pscPyqTarget('english', n); }
             if(sl === 'malayalam' || sl === 'മലയാളം') { const n = pscPyqMatchName(raw, 'malayalam'); if(n) return pscPyqTarget('malayalam', n); }
+            if(!raw) {
+                if(sl === 'english' || sl === 'ഇംഗ്ലീഷ്') return pscPyqTarget('english', PSC_PYQ_SUBJECTS.english.others);
+                if(sl === 'malayalam' || sl === 'മലയാളം') return pscPyqTarget('malayalam', PSC_PYQ_SUBJECTS.malayalam.others);
+                return { sub: subj || 'Others', test: 'Others' };
+            }
             if(!sl) {
                 const lang = /[\u0D00-\u0D7F]/.test(raw) ? 'malayalam' : 'english';
                 const n = pscPyqMatchName(raw, lang);
-                return n ? pscPyqTarget(lang, n) : null;
+                return n ? pscPyqTarget(lang, n) : { sub: 'Others', test: String(raw).trim() };
             }
             return { sub: subj, test: String(raw).trim() };   // ഭാവിയിലെ വിഷയങ്ങൾ (ഉദാ: Kerala Geography ▸ Rivers)
         }
