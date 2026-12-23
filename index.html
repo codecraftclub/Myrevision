@@ -4331,7 +4331,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             }
 
             const correctIdx = studyShuffledCorrectIdx;
-            pscCountPractice(studyPracticeRun, currentStudyPracticeQuestion.id); pscLogQ(currentStudyPracticeQuestion, selectedIdx === correctIdx); recordDailyActivity(0, 1, selectedIdx === correctIdx ? 1 : 0, false);
+            pscCountPractice(studyPracticeRun, currentStudyPracticeQuestion.id); pscLogQ(currentStudyPracticeQuestion, selectedIdx === correctIdx); if(selectedIdx !== correctIdx) pscAddToLangRevision(currentStudyPracticeQuestion); recordDailyActivity(0, 1, selectedIdx === correctIdx ? 1 : 0, false);
             const correctOptText = studyShuffledOpts[correctIdx].optText;
             
             let cleanExplanation = currentStudyPracticeQuestion.explanation || "";
@@ -7532,6 +7532,27 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
         const REVISION_SUB = 'Revision Set';
         const REVISION_TEST = 'മൈ റിവിഷൻ ടെസ്റ്റ്';
 
+        // പ്രാക്ടീസിൽ തെറ്റിയ ഇംഗ്ലീഷ്/മലയാളം ചോദ്യം റിവിഷൻ സെറ്റിലേക്ക്
+        let pscLangSaveTimer = null;
+        function pscAddToLangRevision(q) {
+            try {
+                if(!q || !q.options || isMyRevisionQ(q)) return;
+                const lang = pscLangOf(q); if(!lang) return;
+                const key = x => [String(x.q || x.question || '').trim().toLowerCase(), JSON.stringify(x.statements || ''), x.options.map(String).sort().join('|')].join('~');
+                const k = key(q);
+                if(sampleQuestions.some(x => isMyRevisionQ(x) && x.options && key(x) === k)) return;
+                sampleQuestions.push({ ...JSON.parse(JSON.stringify(q)), lang, id: nextQid(), topic: REVISION_CAT, subtopic: REVISION_SUB, testName: REVISION_TEST });
+                if(!savedMistakeSets.some(x => x.testName === REVISION_TEST)) {
+                    savedMistakeSets.push({ categoryKey: REVISION_CAT, subtopicName: REVISION_SUB, testName: REVISION_TEST });
+                    localStorage.setItem('psc_saved_mistake_sets_anoop', JSON.stringify(savedMistakeSets));
+                }
+                localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions));
+                clearTimeout(pscLangSaveTimer);
+                pscLangSaveTimer = setTimeout(() => { if(db) cloudSaveAll().catch(e => console.log(e)); }, 4000);
+                renderSavedMistakeSets();
+            } catch(e) { console.log('Lang revision add error:', e); }
+        }
+
         function saveMistakesAsNewMockTest() {
             let wrongQuestions = [];
             currentTestQuestions.forEach((q, idx) => {
@@ -8204,7 +8225,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
 
             const correctIdx = practiceShuffledCorrectIdx;
             const correctOptText = practiceShuffledOpts[correctIdx].optText;
-            pscLogQ(currentPracticeQuestion, selectedIdx === correctIdx);
+            pscLogQ(currentPracticeQuestion, selectedIdx === correctIdx); if(selectedIdx !== correctIdx) pscAddToLangRevision(currentPracticeQuestion);
             recordDailyActivity(0, 1, selectedIdx === correctIdx ? 1 : 0, false);
             
             let cleanExplanation = currentPracticeQuestion.explanation || "";
