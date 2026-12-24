@@ -6821,55 +6821,59 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             }
         }
 
+        // ---------- മൾട്ടി-സെലക്ട് റിവിഷൻ: അടുത്ത set ----------
+        let pscMulti = null;
+        const pscQKey = q => String(q.q || q.question || q.id).trim();
+
         function startAccordionCustomTest() {
             const checkboxes = document.querySelectorAll('input[name="revision_test_checkbox"]:checked');
             if(checkboxes.length === 0) {
                 alert("ദയവായി റിവിഷനായി കുറഞ്ഞത് ഒരു മോക്ക് ടെസ്റ്റെങ്കിലും ടിക്ക് ചെയ്ത് സെലക്ട് ചെയ്യുക!");
                 return;
             }
-
-            let topicPools = {};
-            checkboxes.forEach(cb => {
-                let parts = cb.value.split('|');
-                let catKey = parts[0];
-                let subName = parts[1];
-                let testName = parts[2];
-                let key = `${catKey}|${subName}|${testName}`;
-                
-                let matched = sampleQuestions.filter(q => q.topic === catKey && q.subtopic === subName && q.testName === testName);
-                if(matched.length > 0) {
-                    topicPools[key] = shuffleArray(matched);
-                }
+            pscStartMultiSet({
+                tests: Array.from(checkboxes, cb => cb.value),
+                count: parseInt(document.getElementById('rev-count').value),
+                used: new Set(), wrong: [], set: [], main: true
             });
+        }
 
-            let activeKeys = Object.keys(topicPools);
-            if(activeKeys.length === 0) { alert("ചോദ്യങ്ങൾ ഒന്നും ലഭ്യമല്ല!"); return; }
+        function pscMultiPools(st) {
+            const seen = new Set(st.used);
+            return st.tests.map(v => {
+                const [cat, sub, test] = v.split('|');
+                return shuffleArray(sampleQuestions.filter(q => q.topic === cat && q.subtopic === sub && q.testName === test))
+                    .filter(q => !seen.has(pscQKey(q)) && seen.add(pscQKey(q)));
+            }).filter(p => p.length);
+        }
 
-            const requestedCount = parseInt(document.getElementById('rev-count').value);
-            let perTopicCount = Math.ceil(requestedCount / activeKeys.length);
-
-            let finalQuestions = [];
-            activeKeys.forEach(key => {
-                let pool = topicPools[key];
-                let selectedFromTopic = pool.slice(0, perTopicCount);
-                finalQuestions = finalQuestions.concat(selectedFromTopic);
-            });
-
-            let uniqueMap = new Map();
-            finalQuestions.forEach(qObj => {
-                let qText = (qObj.q || "").trim();
-                if(!uniqueMap.has(qText)) {
-                    uniqueMap.set(qText, qObj);
-                }
-            });
-            let uniqueFiltered = Array.from(uniqueMap.values());
-            let finalSelected = shuffleArray(uniqueFiltered).slice(0, requestedCount);
+        function pscStartMultiSet(st) {
+            // ഓരോ ടെസ്റ്റിൽ നിന്നും മാറിമാറി എടുക്കുന്നു
+            const pools = shuffleArray(pscMultiPools(st)), fresh = [];
+            while(fresh.length < st.count && pools.some(p => p.length)) {
+                pools.forEach(p => { if(p.length && fresh.length < st.count) fresh.push(p.pop()); });
+            }
+            if(fresh.length === 0) { alert("ചോദ്യങ്ങൾ ഒന്നും ലഭ്യമല്ല!"); return; }
+            // 10 പുതിയതിന് 2 എന്ന കണക്കിൽ കഴിഞ്ഞ set-ൽ തെറ്റിയവ
+            const freshKeys = new Set(fresh.map(pscQKey));
+            const old = shuffleArray(st.wrong.filter(q => !freshKeys.has(pscQKey(q)))).slice(0, Math.round(fresh.length * 2 / 10));
+            st.set = shuffleArray(fresh.concat(old));
+            st.set.forEach(q => st.used.add(pscQKey(q)));
+            st.main = true;
 
             currentTestTitle = "മൾട്ടി-സെലക്ട് റിവിഷൻ ടെസ്റ്റ്";
             activeTestKeyForTracking = "Custom Revision Test";
-            prepareFinalTestQuestions(finalSelected);
+            prepareFinalTestQuestions(st.set);
             setTestOrigin('revision');
+            pscMulti = st;
+            document.getElementById('result-interface').classList.add('hidden');
             launchMockTest();
+        }
+
+        function pscNextMultiSet() {
+            if(!pscMulti) return;
+            if(pscMultiPools(pscMulti).length === 0) pscMulti.used.clear();
+            pscStartMultiSet(pscMulti);
         }
 
         // ---------- Course പേജ്: ബാനർ + തുറന്നടയുന്ന Module കാർഡുകൾ ----------
@@ -7150,6 +7154,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
 
         function setTestOrigin(origin) {
             testOrigin = origin;
+            pscMulti = null;
             const btn = document.getElementById('result-back-btn');
             if(btn) {
                 btn.innerText = origin === 'special' ? '← Special Exam-ലേക്ക് മടങ്ങുക'
@@ -7534,12 +7539,23 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             if(missedCount > 0) {
                 html += `<button onclick="retryCurrentTest('missed')" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl text-xs font-bold shadow transition">🎯 തെറ്റിയവയും വിട്ടുപോയവയും (${missedCount}) വീണ്ടും ചെയ്തു നോക്കുക</button>`;
             }
+            if(pscMulti) {
+                // main set-ലെ തെറ്റുകൾ മാത്രം ഓർത്തുവയ്ക്കുന്നു (retry ഫലം മാറ്റില്ല)
+                if(pscMulti.main) {
+                    const missed = new Set(currentTestQuestions.filter((q, i) => userAnswers[i] !== undefined && userAnswers[i] !== q.answer).map(pscQKey));
+                    pscMulti.wrong = pscMulti.set.filter(q => missed.has(pscQKey(q)));
+                }
+                const left = pscMultiPools(pscMulti).reduce((n, p) => n + p.length, 0);
+                const label = left ? `▶ അടുത്ത ${Math.min(left, pscMulti.count)} ചോദ്യങ്ങൾ തുടരണോ? (ബാക്കി ${left})` : '🔄 എല്ലാം ചെയ്തു കഴിഞ്ഞു. ആദ്യം മുതൽ തുടങ്ങണോ?';
+                html = `<button onclick="pscNextMultiSet()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl text-sm font-bold shadow transition">${label}</button>` + html;
+            }
             box.innerHTML = html;
         }
 
         function retryCurrentTest(mode) {
             let src = currentTestQuestions.filter((q, idx) => mode === 'all' ? true : (userAnswers[idx] === undefined || userAnswers[idx] !== q.answer));
             if(src.length === 0) { alert('വീണ്ടും ചെയ്യാൻ ചോദ്യങ്ങൾ ഇല്ല!'); return; }
+            if(pscMulti) pscMulti.main = false;
             prepareFinalTestQuestions(shuffleArray(src.map(q => ({ ...q }))));
             document.getElementById('result-interface').classList.add('hidden');
             launchMockTest();
