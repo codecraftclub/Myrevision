@@ -4308,13 +4308,13 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 optText: opt,
                 isCorrect: idx === currentStudyPracticeQuestion.answer
             }));
-            studyShuffledOpts = shuffleArray(originalOpts);
+            studyShuffledOpts = pscKeepOptOrder(currentStudyPracticeQuestion) ? originalOpts : shuffleArray(originalOpts);
             studyShuffledCorrectIdx = studyShuffledOpts.findIndex(item => item.isCorrect);
 
             studyShuffledOpts.forEach((item, idx) => {
                 optsBox.innerHTML += `
                     <button onclick="checkStudyPracticeAnswer(${idx})" class="w-full text-left p-3.5 border border-slate-700 bg-slate-900/50 text-slate-300 rounded-xl hover:bg-slate-700 transition">
-                        ${item.optText}
+                        ${pscOptBadge(currentStudyPracticeQuestion, idx)}${item.optText}
                     </button>
                 `;
             });
@@ -7142,12 +7142,18 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
             launchMockTest();
         }
 
+        // PYQ ചോദ്യങ്ങളുടെ ഓപ്ഷനുകൾ പേപ്പറിലെ ക്രമത്തിൽ തന്നെ (ഷഫിൾ ഇല്ല)
+        function pscKeepOptOrder(q) { return !!q && /^pyq_/.test(String(q.topic || '')); }
+        function pscOptBadge(q, idx) {
+            return pscKeepOptOrder(q) ? `<span class="inline-flex items-center justify-center w-7 h-7 mr-2 shrink-0 rounded-full border border-slate-500 text-xs font-bold align-middle">${'ABCDEFGH'[idx] || (idx + 1)}</span>` : '';
+        }
+
         function prepareFinalTestQuestions(sourceArray) {
             currentTestQuestions = sourceArray.map(q => {
                 let options = [...q.options];
                 let correctOptText = options[q.answer];
-                let shuffledOpts = shuffleArray(options);
-                let newAnswerIndex = shuffledOpts.indexOf(correctOptText);
+                let shuffledOpts = pscKeepOptOrder(q) ? options : shuffleArray(options);
+                let newAnswerIndex = pscKeepOptOrder(q) ? q.answer : shuffledOpts.indexOf(correctOptText);
                 return { ...q, options: shuffledOpts, answer: newAnswerIndex };
             });
         }
@@ -8231,13 +8237,13 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
                 optText: opt,
                 isCorrect: idx === currentPracticeQuestion.answer
             }));
-            practiceShuffledOpts = shuffleArray(originalOpts);
+            practiceShuffledOpts = pscKeepOptOrder(currentPracticeQuestion) ? originalOpts : shuffleArray(originalOpts);
             practiceShuffledCorrectIdx = practiceShuffledOpts.findIndex(item => item.isCorrect);
 
             practiceShuffledOpts.forEach((item, idx) => {
                 optsBox.innerHTML += `
                     <button onclick="checkPracticeAnswer(${idx})" class="w-full text-left p-3.5 border border-slate-700 bg-slate-900/50 text-slate-300 rounded-xl hover:bg-slate-700 transition">
-                        ${item.optText}
+                        ${pscOptBadge(currentPracticeQuestion, idx)}${item.optText}
                     </button>
                 `;
             });
