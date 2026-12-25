@@ -6171,6 +6171,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
       const tabs=['english','malayalam'].map(l=>`<button onclick="pscVSetLang('${l}')" class="px-4 py-2 rounded-xl text-sm font-bold ${l===L?'bg-emerald-600 text-white':'bg-slate-800 text-slate-300 border border-slate-700'}">${PSV.LANG[l]}</button>`).join('');
       const back=`<button onclick="${(S.view==='menu'||S.view==='nmenu')?"switchTab('dashboard')":(S.view==='nlist'?"pscVS.view='nmenu';pscVRender()":(S.view==='list'&&S.from==='notes'?"pscVS.view='nlist';pscVRender()":"pscVS.view='menu';pscVRender()"))}" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-medium">← തിരികെ</button>`;
       let h=`<div class="flex items-center gap-2 mb-3">${back}<div class="flex gap-2">${tabs}</div></div>`;
+      if(S.view==='pyqprint'){ b.innerHTML=h+pscVPPHtml(); return; }
       if(['imp','mist','revmenu'].indexOf(S.view)>=0){ b.innerHTML=h+pscVExtraHtml(S.view); return; }
       if(S.view==='menu'){
         const bank=pscVBank()[L], pyq=pscVPool(L,'PYQ','pyq').length, n=pscVPool(L,'*',P.src).length;
@@ -6339,9 +6340,63 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
       m.qs.forEach(q=>{ const raw=q.q||q.question||'', e=wb[wbKey(q)]; out.push({t:q.vk?pscVEsc(raw):raw,a:(q.options||[])[q.answer],ex:q.vk?'':(q.explanation||''),s:q.subtopic||'Vocabulary',n:e?e.n:1}); });
       return out;
     }
+    // =================== PYQ Vocabulary Print ===================
+    function pscVPPItems(lang){
+      const out=[], seen={};
+      (sampleQuestions||[]).forEach(q=>{ try{
+        if(!q||!/^pyq_/.test(q.topic||'')||!q.options||!q.options.length) return;
+        let test='';
+        if(/^pyq_topic/.test(q.topic)){ if(q.subtopic===PSV.SUBQ[lang]) test=String(q.testName||''); }
+        else { const c=pscPyqClassify(q,q.topic); if(c&&c.sub===PSV.SUBQ[lang]) test=String(c.test); }
+        if(!test||!pscVIsVocabQ(lang,{testName:test})) return;
+        const k=dedupeKey({...q,q:q.q!=null?q.q:q.question}); if(seen[k]) return; seen[k]=1;
+        out.push({lang:lang,type:lang==='english'?test.split(PSC_MOD_SEP).pop():test,q:q});
+      }catch(e){} });
+      return out;
+    }
+    function pscVPPAll(){
+      const l=pscVS.ppLang||pscVS.lang;
+      return (l==='both'?['english','malayalam']:[l]).reduce((a,x)=>a.concat(pscVPPItems(x)),[]);
+    }
+    function pscVPPSet(k,v){ pscVS[k]=v; if(k==='ppLang') pscVS.ppType='*'; pscVRender(); }
+    function pscVPPHtml(){
+      const S=pscVS, l=S.ppLang||S.lang, all=pscVPPAll(), types=[...new Set(all.map(x=>x.type))];
+      if(S.ppType!=='*'&&types.indexOf(S.ppType)<0) S.ppType='*';
+      const n=all.filter(x=>S.ppType==='*'||x.type===S.ppType).length;
+      const sel=(label,key,cur,opts)=>`<label class="block text-xs text-slate-400">${label}<select onchange="pscVPPSet('${key}',this.value)" class="mt-1 w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-100">${opts.map(o=>`<option value="${pscVEsc(o[0])}" ${o[0]===cur?'selected':''}>${pscVEsc(o[1])}</option>`).join('')}</select></label>`;
+      return `<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3"><div class="font-bold text-emerald-300">🖨️ PYQ Vocabulary Print</div>`+
+        sel('ഭാഷ','ppLang',l,[['english','English'],['malayalam','മലയാളം'],['both','രണ്ടും']])+
+        sel('ഇനം','ppType',S.ppType||'*',[['*','എല്ലാം ഒരുമിച്ച്']].concat(types.map(t=>[t,t+' ('+all.filter(x=>x.type===t).length+')'])))+
+        sel('രീതി','ppMode',S.ppMode||'word',[['word','വാക്ക് – ഉത്തരം'],['full','ചോദ്യം, ഓപ്ഷനുകൾ, ഉത്തരം']])+
+        `<div class="text-sm text-slate-300">ആകെ ${n} ചോദ്യങ്ങൾ</div><button ${n?'':'disabled'} onclick="pscVPPPrint()" class="w-full py-3 rounded-xl font-bold ${n?'bg-emerald-600 text-white':'bg-slate-700 text-slate-500'}">Print / PDF</button></div>`;
+    }
+    // Synonym / Antonym തരം ചോദ്യങ്ങളിൽ ഉദ്ധരണിയിലുള്ള ഒരൊറ്റ വാക്ക് ഉണ്ടെങ്കിൽ അത് മാത്രം
+    function pscVPPWord(x){
+      const text=String(x.q.q||x.q.question||'');
+      if(!/Synonyms|Antonyms|പര്യായം|വിപരീത|സമാനപദം/.test(x.type)) return text;
+      const m=[...text.matchAll(/(^|[\s(:])["'“‘]([^"'“”‘’]{2,40})["'”’](?=$|[\s).,?:;])/g)];
+      return m.length===1?m[0][2]:text;
+    }
+    function pscVPPPrint(){
+      const S=pscVS, mode=S.ppMode||'word', list=pscVPPAll().filter(x=>!S.ppType||S.ppType==='*'||x.type===S.ppType);
+      if(!list.length){ alert('പ്രിന്റ് ചെയ്യാൻ ഒന്നുമില്ല'); return; }
+      const groups={};
+      list.forEach(x=>{ const g=PSV.LANG[x.lang]+' — '+x.type; (groups[g]=groups[g]||[]).push(x); });
+      const body=Object.keys(groups).map(g=>'<h2>'+pscVEsc(g)+' ('+groups[g].length+')</h2>'+groups[g].map((x,i)=>{
+        const q=x.q, ans=q.options[q.answer]==null?'':q.options[q.answer], stmts=(q.statements&&q.statements.length)||(q.matchingPairs&&q.matchingPairs.length);
+        if(mode==='word') return '<div class="i">'+(i+1)+'. <b>'+pscVPPWord(x)+'</b>'+(stmts?questionExtrasHtml(q):'')+' – <span class="a">'+ans+'</span></div>';
+        return '<div class="i"><div>'+(i+1)+'. '+(q.q||q.question||'')+'</div>'+questionExtrasHtml(q)+q.options.map((o,j)=>'<div class="o">'+('ABCDEFGH'[j]||j+1)+') '+o+'</div>').join('')+'<div class="a">✔ '+('ABCDEFGH'[q.answer]||'')+') '+ans+'</div></div>';
+      }).join('')).join('');
+      const title='PYQ Vocabulary';
+      const html='<!doctype html><html><head><meta charset="utf-8"><title>'+title+'</title><style>body{font-family:"Noto Sans Malayalam","Manjari",sans-serif;padding:16px;color:#111}h1{font-size:18px}h2{font-size:14px;margin:14px 0 4px;color:#065f46;break-after:avoid}.i{border-bottom:1px solid #ccc;padding:6px 0;font-size:13px;break-inside:avoid}.o{padding-left:18px}.a{color:#067647;font-weight:700}.flex{display:flex;gap:8px}</style></head><body><h1>'+title+'</h1>'+body+'</body></html>';
+      const w=window.open('','_blank'); if(!w){ alert('പുതിയ വിൻഡോ തുറക്കാൻ കഴിഞ്ഞില്ല. ബ്രൗസറിൽ പോപ്പ്-അപ്പ് അനുവദിക്കുക.'); return; }
+      w.document.open(); w.document.write(html); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },700);
+    }
+    // =================== END PYQ Vocabulary Print ===================
+
     function pscVMenuExtra(L){
       const x=pscVVx(), rc=x.rev.filter(r=>r.lang===L).length;
-      return `<button onclick="pscVS.view='revmenu';pscVRender()" class="w-full py-3 rounded-xl font-bold bg-fuchsia-700 text-white">🔁 7 ദിവസ Revision Mocktest${rc?' ('+rc+' സേവ് ചെയ്തത്)':''}</button><button onclick="pscVS.view='imp';pscVRender()" class="w-full py-3 rounded-xl font-bold bg-amber-600/30 border border-amber-500/50 text-amber-200">⭐ Important വാക്കുകൾ (${pscVImpCount(L)})</button><button onclick="pscVS.view='mist';pscVRender()" class="w-full py-3 rounded-xl font-bold bg-red-700/30 border border-red-500/50 text-red-200">❌ എന്റെ തെറ്റുകൾ (${pscVMistCount(L)})</button>`;
+      return `<button onclick="pscVS.view='pyqprint';pscVS.ppLang=pscVS.lang;pscVS.ppType='*';pscVRender()" class="w-full py-3 rounded-xl font-bold bg-sky-700 text-white">🖨️ PYQ Vocabulary Print</button><button onclick="pscVS.view='revmenu';pscVRender()" class="w-full py-3 rounded-xl font-bold bg-fuchsia-700 text-white">🔁 7 ദിവസ Revision Mocktest${rc?' ('+rc+' സേവ് ചെയ്തത്)':''}</button><button onclick="pscVS.view='imp';pscVRender()" class="w-full py-3 rounded-xl font-bold bg-amber-600/30 border border-amber-500/50 text-amber-200">⭐ Important വാക്കുകൾ (${pscVImpCount(L)})</button><button onclick="pscVS.view='mist';pscVRender()" class="w-full py-3 rounded-xl font-bold bg-red-700/30 border border-red-500/50 text-red-200">❌ എന്റെ തെറ്റുകൾ (${pscVMistCount(L)})</button>`;
     }
     function pscVRevPool(L){
       const P=pscVProg(), today=todoToday(); P.seenAt=P.seenAt||{}; let ch=false;
