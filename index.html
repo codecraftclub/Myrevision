@@ -1186,6 +1186,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                     <!-- Resume box (പാതിവഴിയിൽ നിർത്തിയ പ്രാക്ടീസ്) -->
                     <div id="practice-resume-box" class="hidden bg-slate-900 border border-amber-500 rounded-2xl p-4 space-y-3"></div>
                     <div id="practice-resume-box-other" class="hidden bg-slate-900 border border-sky-500 rounded-2xl p-4 space-y-3"></div>
+<div id="practice-star-box" class="bg-slate-900 border border-amber-500 rounded-2xl p-4 space-y-3"></div>
 
                     <div class="space-y-3">
                         <button onclick="openPracticeSelection()" class="w-full text-left bg-slate-900 border border-slate-700 hover:border-emerald-500 rounded-2xl p-4 transition shadow-md">
@@ -4293,6 +4294,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             }
             currentStudyPracticeQuestion = studyPracticeQueue.shift();
             renderQuestionContent(currentStudyPracticeQuestion, 'sp-q-container');
+            pscStarAttach(currentStudyPracticeQuestion, 'sp-q-container');
             
             const banner = document.getElementById('sp-feedback-banner');
             if(banner) {
@@ -7526,6 +7528,7 @@ function openAdminEditModal(reportId) {
             const q = currentTestQuestions[currentIndex];
             document.getElementById('mock-title').innerText = `${currentTestTitle} (${currentIndex + 1}/${currentTestQuestions.length})`;
             renderQuestionContent(q, 'q-container');
+            pscStarAttach(q, 'q-container');
 
             const _tot = currentTestQuestions.length, _$ = id => document.getElementById(id);
             if(_$('mk-cur')) _$('mk-cur').innerText = currentIndex + 1;
@@ -7875,7 +7878,8 @@ function openAdminEditModal(reportId) {
                         <div class="text-slate-400">നിങ്ങളുടെ ഉത്തരം: <span class="${status === 'correct' ? 'text-emerald-400' : 'text-red-400'} font-bold">${userAnsText}</span></div>
                         <div class="text-emerald-400 font-bold">ശരിയായ ഉത്തരം: ${correctAnsText}</div>
                         ${cleanExplanation ? `<div class="text-indigo-300 bg-indigo-950/40 p-2 rounded">💡 വിശദീകരണം: ${cleanExplanation}</div>` : ''}
-                        <div class="flex justify-end pt-1">
+                        <div class="flex justify-end items-center gap-3 pt-1">
+<button type="button" aria-label="Star" class="text-2xl leading-none text-amber-400" onclick="this.textContent = pscStarToggle(currentTestQuestions[${idx}]) ? '★' : '☆'">${pscStarList().some(x => x.k === pscStarKey(q)) ? '★' : '☆'}</button>
                             ${reported
                                 ? '<span class="text-[11px] font-bold text-rose-300 bg-rose-950/60 border border-rose-800 px-2.5 py-1 rounded-lg">✓ റിപ്പോർട്ട് ചെയ്തു</span>'
                                 : `<button onclick="reportFromResult(${idx})" class="text-[11px] font-bold text-rose-300 bg-rose-950/60 hover:bg-rose-900 border border-rose-800 px-2.5 py-1 rounded-lg transition">🚩 Report</button>`}
@@ -8073,7 +8077,58 @@ function openAdminEditModal(reportId) {
                 </div>`;
         }
 
-        function renderPracticeLanding() {
+        // ===== ★ സ്റ്റാർ ചോദ്യങ്ങൾ =====
+function pscStarList() {
+    if(!userProgressData || typeof userProgressData !== 'object' || Array.isArray(userProgressData)) userProgressData = {};
+    if(!Array.isArray(userProgressData.starred)) userProgressData.starred = [];
+    return userProgressData.starred;
+}
+function pscStarKey(q) { return qHash(qObjKey(q)); }
+function pscStarToggle(q) {
+    const list = pscStarList(), k = pscStarKey(q), i = list.findIndex(x => x.k === k);
+    if(i >= 0) list.splice(i, 1); else list.push({ k: k, q: JSON.parse(JSON.stringify(q)) });
+    persistPracticeWrong();
+    return i < 0;
+}
+function pscStarAttach(q, boxId) {
+    const box = document.getElementById(boxId); if(!box || !q) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-label', 'Star');
+    b.className = 'block ml-auto text-3xl leading-none text-amber-400 p-1';
+    b.textContent = pscStarList().some(x => x.k === pscStarKey(q)) ? '★' : '☆';
+    b.onclick = () => { b.textContent = pscStarToggle(q) ? '★' : '☆'; };
+    box.appendChild(b);
+}
+// ഒറിജിനൽ ചോദ്യം ഇപ്പോഴും ഉണ്ടെങ്കിൽ അതിന്റെ പുതിയ രൂപം എടുക്കുന്നു
+function pscStarQuestions() {
+    const now = new Map(sampleQuestions.map(q => [pscStarKey(q), q]));
+    return pscStarList().map(x => now.get(x.k) || x.q);
+}
+function pscStarCat(q) { return (categoriesData[q.topic] && categoriesData[q.topic].title) || q.topic || 'General'; }
+function pscStarRender() {
+    const box = document.getElementById('practice-star-box'); if(!box) return;
+    const list = pscStarQuestions(), groups = {};
+    list.forEach((q, i) => (groups[pscStarCat(q)] = groups[pscStarCat(q)] || []).push(i));
+    box.innerHTML = `<div class="font-bold text-amber-300 text-base">★ സ്റ്റാർ ചോദ്യങ്ങൾ (${list.length})</div>` + (list.length ? `<div class="flex gap-2"><button type="button" onclick="pscStarPractice()" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">പ്രാക്ടീസ്</button><button type="button" onclick="pscStarPrint()" class="flex-1 py-2 rounded-lg bg-sky-700 text-white text-xs font-bold">പ്രിന്റ്</button></div>` : '')
+    + Object.keys(groups).map(c => `<details><summary class="text-xs text-slate-300 cursor-pointer">${pscVEsc(c)} (${groups[c].length})</summary>${groups[c].map(i => `<div class="flex items-start gap-2 mt-2 text-xs text-slate-200"><button type="button" onclick="pscStarRemove(${i})" class="text-amber-400 text-xl leading-none" aria-label="Unstar">★</button><div>${pscVEsc(list[i].q || list[i].question || '')}</div></div>`).join('')}</details>`).join('');
+}
+function pscStarRemove(i) { pscStarList().splice(i, 1); persistPracticeWrong(); pscStarRender(); }
+function pscStarPractice() {
+    const list = pscStarQuestions(); if(!list.length) return;
+    beginPracticeSession(list, { mode: 'starred', label: '★ സ്റ്റാർ ചോദ്യങ്ങൾ' });
+}
+function pscStarPrint() {
+    const w = window.open('', '_blank');
+    if(!w) { alert('പുതിയ വിൻഡോ തുറക്കാൻ കഴിഞ്ഞില്ല. Pop-up അനുവദിക്കുക.'); return; }
+    const body = pscStarQuestions().map((q, n) => `<div style="margin:0 0 14px;break-inside:avoid"><b>${n + 1}. ${pscVEsc(q.q || q.question || '')}</b>${questionExtrasHtml(q)}${(q.options || []).map((o, i) => `<div>${'ABCD'[i] || i + 1}) ${pscVEsc(o)}</div>`).join('')}<div><b>ഉത്തരം: ${pscVEsc((q.options || [])[q.answer] || '')}</b></div></div>`).join('');
+    w.document.open();
+    w.document.write(`<!doctype html><meta charset="utf-8"><title>Star Questions</title><body style="font-family:sans-serif"><h2>★ സ്റ്റാർ ചോദ്യങ്ങൾ</h2>${body}</body>`);
+    w.document.close();
+    setTimeout(() => { w.focus(); w.print(); }, 400);
+}
+
+function renderPracticeLanding() {
+            pscStarRender();
             const cnt = document.getElementById('practice-all-count');
             if(cnt) cnt.innerText = `(${sampleQuestions.length} ചോദ്യങ്ങൾ)`;
             const mc = document.getElementById('practice-matching-count');
@@ -8349,6 +8404,7 @@ function openAdminEditModal(reportId) {
             const progInd = document.getElementById('practice-progress-indicator');
             if(progInd) progInd.innerText = `ബാക്കി ചോദ്യങ്ങൾ: ${practiceQueue.length + 1}`;
             renderQuestionContent(currentPracticeQuestion, 'p-q-container');
+            pscStarAttach(currentPracticeQuestion, 'p-q-container');
             
             const banner = document.getElementById('practice-feedback-banner');
             if(banner) {
