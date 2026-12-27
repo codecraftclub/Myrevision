@@ -706,11 +706,10 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             <div id="vocab-home-card"></div>
             <div>
                 <h2 class="text-md font-bold text-slate-200 mb-3">Exam Packs & Categories</h2>
-                <button type="button" onclick="pscStarOpen()" class="w-full py-3 mb-4 rounded-2xl bg-slate-900 border border-amber-500 text-amber-300 font-bold text-base">★ പ്രധാന ചോദ്യങ്ങൾ</button>
-<div id="practice-star-box" class="hidden bg-slate-900 border border-amber-500 rounded-2xl p-4 space-y-3 mb-4"></div>
-<div id="dashboard-categories-grid" class="space-y-5">
+                <div id="dashboard-categories-grid" class="space-y-5">
                     <!-- Dynamic Dashboard Categories Rendered Here -->
                 </div>
+<div id="practice-star-box" class="hidden bg-slate-900 border border-amber-500 rounded-2xl p-4 space-y-3 mt-4"></div>
             </div>
         </section>
 
@@ -4900,6 +4899,8 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
         }
 
         function renderDashboardCategories() {
+            // പഴയ "Important Questions" → "Extra Questions" (★ പ്രധാന ചോദ്യങ്ങളുമായി മാറിപ്പോകാതിരിക്കാൻ)
+            Object.values(categoriesData).forEach(c => { if(c && /^\s*important questions\s*$/i.test(c.title || '')) c.title = 'Extra Questions'; });
             const grid = document.getElementById('dashboard-categories-grid');
             if(!grid) return;
             const _qm = pscQCounts();
@@ -4994,7 +4995,8 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
 
             // ബാക്കിയുള്ള കാറ്റഗറികൾ + Special Exam
             let rest = allKeys.filter(k => !used.has(k));
-            html += row('🎯 More', rest.map(catCard).join('') + specialCard);
+            const starCard = cardHtml('pscStarOpen()', '⭐', '★ പ്രധാന ചോദ്യങ്ങൾ', 'GK · English · മലയാളം', palette.special);
+            html += row('🎯 More', starCard + rest.map(catCard).join('') + specialCard);
 
             grid.innerHTML = html;
         }
@@ -8129,6 +8131,7 @@ function pscStarOf(g) { return pscStarQuestions().filter(q => pscStarGroup(q) ==
 function pscStarOpen() {
     const box = document.getElementById('practice-star-box'); if(!box) return;
     box.classList.toggle('hidden'); pscStarSel = ''; pscStarRender();
+    if(!box.classList.contains('hidden')) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function pscStarPick(g) { pscStarSel = g; pscStarRender(); }
 function pscStarRender() {
