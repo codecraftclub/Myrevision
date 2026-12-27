@@ -7297,7 +7297,8 @@ function openAdminEditModal(reportId) {
             const btn = document.getElementById('result-back-btn');
             if(btn) {
                 btn.innerText = origin === 'special' ? '← Special Exam-ലേക്ക് മടങ്ങുക'
-                              : origin === 'vocab' ? '← Vocabulary-ലേക്ക് മടങ്ങുക'
+                              : origin === 'star' ? '← പ്രധാന ചോദ്യങ്ങളിലേക്ക് മടങ്ങുക'
+                    : origin === 'vocab' ? '← Vocabulary-ലേക്ക് മടങ്ങുക'
                               : origin === 'revision' ? '← Custom Revision-ലേക്ക് മടങ്ങുക'
                               : origin === 'autorev' ? '← Revision Test-ലേക്ക് മടങ്ങുക'
                               : '← ടെസ്റ്റ് ലിസ്റ്റിലേക്ക് മടങ്ങുക';
@@ -7308,7 +7309,10 @@ function openAdminEditModal(reportId) {
         function backToTestList() {
             document.getElementById('result-interface').classList.add('hidden');
             document.getElementById('mock-interface').classList.add('hidden');
-            if(testOrigin === 'vocab') {
+            if(testOrigin === 'star') {
+                switchTab('dashboard');
+                pscStarOpen();
+            } else if(testOrigin === 'vocab') {
                 pscVOpen();
             } else if(testOrigin === 'special') {
                 openSpecialExam();
@@ -8110,6 +8114,7 @@ function pscStarQuestions() {
 }
 const PSC_STAR_GROUPS = [['gk','🌍 GK'],['en','🔤 English'],['ml','📝 മലയാളം'],['env','📘 English Vocabulary'],['mlv','📗 മലയാളം Vocabulary']];
 let pscStarSel = '';
+let pscStarCount = 20;
 function pscStarGroup(q) {
     let c = null;
     try { if(/^pyq_(main|english|malayalam)$/.test(q.topic || '')) c = pscPyqClassify(q, q.topic); } catch(e) {}
@@ -8136,11 +8141,13 @@ function pscStarOpen() {
 function pscStarPick(g) { pscStarSel = g; pscStarRender(); }
 function pscStarRender() {
     const box = document.getElementById('practice-star-box'); if(!box) return;
-    let h = '<div class="grid grid-cols-2 gap-2">' + PSC_STAR_GROUPS.map(([g, name]) => `<button type="button" onclick="pscStarPick('${g}')" class="p-3 rounded-xl border text-xs font-bold ${g === pscStarSel ? 'bg-amber-600/30 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-200'}">${name}<div class="text-lg text-amber-300">${pscStarOf(g).length + pscStarWords(g).length}</div></button>`).join('') + '</div>';
+    const count = `<label class="block text-xs text-slate-300">ടെസ്റ്റ് ചോദ്യങ്ങളുടെ എണ്ണം <select onchange="pscStarCount=Number(this.value)" class="ml-2 p-2 rounded-lg bg-slate-800 border border-slate-700 text-white">${[10,20,50,0].map(n => `<option value="${n}" ${n === pscStarCount ? 'selected' : ''}>${n || 'എല്ലാം'}</option>`).join('')}</select></label>`;
+    const big = 'py-3 rounded-xl text-white text-xs font-bold';
+    let h = count + `<div class="grid grid-cols-2 gap-2"><button type="button" onclick="pscStarTest('all')" class="${big} bg-indigo-600">📝 എല്ലാം ടെസ്റ്റ്</button><button type="button" onclick="pscStarPractice('all')" class="${big} bg-emerald-600">📖 എല്ലാം പ്രാക്ടീസ്</button></div>` + '<div class="grid grid-cols-2 gap-2">' + PSC_STAR_GROUPS.map(([g, name]) => `<button type="button" onclick="pscStarPick('${g}')" class="p-3 rounded-xl border text-xs font-bold ${g === pscStarSel ? 'bg-amber-600/30 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-200'}">${name}<div class="text-lg text-amber-300">${pscStarOf(g).length + pscStarWords(g).length}</div></button>`).join('') + '</div>';
     if(pscStarSel) {
         const qs = pscStarOf(pscStarSel), words = pscStarWords(pscStarSel);
         if(!qs.length && !words.length) h += '<p class="text-xs text-slate-400">ഇവിടെ ഒന്നുമില്ല.</p>';
-        else h += `<div class="flex gap-2">${qs.length ? '<button type="button" onclick="pscStarPractice()" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">പ്രാക്ടീസ്</button>' : ''}<button type="button" onclick="pscStarPrint()" class="flex-1 py-2 rounded-lg bg-sky-700 text-white text-xs font-bold">പ്രിന്റ്</button></div>`;
+        else h += `<div class="flex gap-2">${qs.length ? '<button type="button" onclick="pscStarTest(pscStarSel)" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">ടെസ്റ്റ്</button><button type="button" onclick="pscStarPractice()" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">പ്രാക്ടീസ്</button>' : ''}<button type="button" onclick="pscStarPrint()" class="flex-1 py-2 rounded-lg bg-sky-700 text-white text-xs font-bold">പ്രിന്റ്</button></div>`;
         const row = (fn, text) => `<div class="flex items-start gap-2 text-xs text-slate-200"><button type="button" onclick="${fn}" class="text-amber-400 text-xl leading-none" aria-label="Unstar">★</button><div>${text}</div></div>`;
         h += qs.map((q, i) => row(`pscStarRemove(${i})`, pscVEsc(q.q || q.question || ''))).join('');
         h += words.map((w, i) => row(`pscStarRemoveWord(${i})`, `<b>${pscVEsc(w.w)}</b> – ${pscVEsc(w.m)}`)).join('');
@@ -8157,10 +8164,20 @@ function pscStarRemoveWord(i) {
     const w = pscStarWords(pscStarSel)[i]; if(!w) return;
     delete pscVVx().imp[w.k]; pscVSaveVx(); pscStarRender();
 }
-function pscStarPractice() {
-    const list = pscStarOf(pscStarSel); if(!list.length) return;
+function pscStarPractice(g) {
+    const list = g === 'all' ? pscStarQuestions() : pscStarOf(pscStarSel);
+    if(!list.length) { alert('സ്റ്റാർ ചെയ്ത ചോദ്യങ്ങൾ ഇല്ല.'); return; }
     switchTab('practice');
     beginPracticeSession(list, { mode: 'starred', label: '★ പ്രധാന ചോദ്യങ്ങൾ' });
+}
+function pscStarTest(g) {
+    const list = g === 'all' ? pscStarQuestions() : pscStarOf(g);
+    if(!list.length) { alert('സ്റ്റാർ ചെയ്ത ചോദ്യങ്ങൾ ഇല്ല.'); return; }
+    let src = shuffleArray(list);
+    if(pscStarCount) src = src.slice(0, pscStarCount);
+    setTestOrigin('star');
+    prepareFinalTestQuestions(src);
+    launchMockTest();
 }
 function pscStarPrint() {
     const w = window.open('', '_blank');
