@@ -7472,19 +7472,8 @@ function openAdminEditModal(reportId) {
             return null;
         }
         function pscMatchLabels(q, A, B) {
-            const lab = pscMatchLabelsRaw(q, A, B);
-            // ജോഡികളുടെ ക്രമത്തിലുള്ള ഉത്തരം ഒരു ഓപ്ഷനിലും ഇല്ലെങ്കിൽ, സേവ് ചെയ്ത ശരിയുത്തരത്തിനനുസരിച്ച് പട്ടിക B ലേബൽ ചെയ്യുന്നു
-            if (A.length !== B.length) return lab;
-            const maps = (q.options || []).map(o => parseMatchAnswerText(o));
-            const fits = m => m && lab.a.every((x, i) => m[x] === lab.b[i]);
-            const saved = maps[q.answer];
-            if (!saved || maps.some(fits)) return lab;
-            const b = lab.a.map(x => saved[x]);
-            return b.every(x => lab.b.includes(x)) && new Set(b).size === b.length ? { a: lab.a, b } : lab;
-        }
-        function pscMatchLabelsRaw(q, A, B) {
             const rom = pscRomanLabels(q, A, B);
-            if (rom) return rom;
+            if (rom) return { a: extractMatchLabels(A) || rom.a, b: extractMatchLabels(B) || rom.b };
             // ചോദ്യത്തിൽ കൊടുത്ത ക്രമം തന്നെയാണ് നമ്പറിംഗിന് അടിസ്ഥാനം. ഡാറ്റയിൽ ലേബൽ ഉണ്ടെങ്കിൽ അത്; ഇല്ലെങ്കിൽ A,B,C.. / 1,2,3.. ക്രമത്തിൽ.
             // സേവ് ചെയ്ത ഉത്തരം ("A-3, B-1..") ഈ ലേബലുകളെയാണ് സൂചിപ്പിക്കുന്നത്; അതിനാൽ ഇവിടെ അത് ഉപയോഗിച്ച് നമ്പർ മാറ്റില്ല.
             const scheme = detectMatchScheme(q, A, B);
