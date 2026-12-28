@@ -8490,7 +8490,12 @@ function renderPracticeLanding() {
         // ---- pause / finish ----
         function pausePracticeZone() {
             clearTimeout(practiceNextTimer);
-            if(!practiceMeta.persist) { switchTab('practice'); return; }
+            if(!practiceMeta.persist) {
+                // തുടങ്ങിയ ലിസ്റ്റിലേക്ക് തന്നെ മടങ്ങുന്നു
+                if(practiceMeta.mode === 'special') { switchTab('dashboard'); openSpecialExam(); return; }
+                if(practiceMeta.mode === 'sub-test' && activeCategoryKey) { switchTab('dashboard'); openSubTopics(activeCategoryKey); pscRestoreListScroll(activeCategoryKey); return; }
+                switchTab('practice'); return;
+            }
             const st = currentPracticeState();
             if(st.queueIds.length === 0) { clearPracticeProgress(); }
             else { writePracticeProgress(st, true); }
