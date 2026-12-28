@@ -7440,7 +7440,40 @@ function openAdminEditModal(reportId) {
         }
         // ലേബൽ (A/B/C.. / 1/2/3..) ഡാറ്റയിൽ ഇല്ലെങ്കിൽ ക്രമം അനുസരിച്ച് ഇടുന്നതിനു പകരം, സേവ് ചെയ്ത ശരിയുത്തരം ("A-3, B-1, ...") അനുസരിച്ച് ഇടുന്നു;
         // അങ്ങനെ കാണിക്കുന്ന നമ്പറുകളും ശരിയുത്തരവും എപ്പോഴും യോജിക്കും. ഉത്തരം വായിക്കാൻ പറ്റിയില്ലെങ്കിൽ പഴയ രീതി.
+        function pscRomanLabels(q, A, B) {
+            const RM = ['i','ii','iii','iv','v','vi','vii','viii','ix','x'];
+            const ML = ['എ','ബി','സി','ഡി','ഇ','എഫ്','ജി','എച്ച്'];
+            const tok = '(\\()?\\s*(viii|vii|vi|iv|ix|iii|ii|i|v|x|VIII|VII|VI|IV|IX|III|II|I|V|X|എഫ്|എച്ച്|എ|ബി|സി|ഡി|ഇ|ജി|\\d{1,2}|[A-Ha-hP-Wp-w])(?![A-Za-z0-9])\\s*(\\))?';
+            const re = new RegExp('(?<![A-Za-z0-9])' + tok + '\\s*(?:->|[-–—−:=→])\\s*' + tok, 'g');
+            const side = (list, n) => {
+                const t = list.map(x => x[0]);
+                const all = f => t.every(f);
+                let at;
+                if (all(v => /^\d+$/.test(v))) at = i => String(i + 1);
+                else if (all(v => RM.includes(v))) at = i => RM[i];
+                else if (all(v => RM.includes(v.toLowerCase()) && v === v.toUpperCase())) at = i => RM[i].toUpperCase();
+                else if (all(v => ML.includes(v))) at = i => ML[i];
+                else if (all(v => /^[A-Za-z]$/.test(v))) {
+                    const c = t[0];
+                    const base = /[p-w]/i.test(c) ? (c === c.toUpperCase() ? 'P' : 'p') : (c === c.toUpperCase() ? 'A' : 'a');
+                    at = i => String.fromCharCode(base.charCodeAt(0) + i);
+                } else return null;
+                const br = list[0][1];
+                return Array.from({ length: n }, (_, i) => br === 2 ? '(' + at(i) + ')' : br === 1 ? at(i) + ')' : at(i));
+            };
+            for (const o of (q.options || [])) {
+                const m = [...String(o).matchAll(re)];
+                if (m.length < 2) continue;
+                const br = (open, close) => open && close ? 2 : close ? 1 : 0;
+                const a = side(m.map(p => [p[2], br(p[1], p[3])]), A.length);
+                const b = side(m.map(p => [p[5], br(p[4], p[6])]), B.length);
+                if (a && b) return { a, b };
+            }
+            return null;
+        }
         function pscMatchLabels(q, A, B) {
+            const rom = pscRomanLabels(q, A, B);
+            if (rom) return rom;
             // ചോദ്യത്തിൽ കൊടുത്ത ക്രമം തന്നെയാണ് നമ്പറിംഗിന് അടിസ്ഥാനം. ഡാറ്റയിൽ ലേബൽ ഉണ്ടെങ്കിൽ അത്; ഇല്ലെങ്കിൽ A,B,C.. / 1,2,3.. ക്രമത്തിൽ.
             // സേവ് ചെയ്ത ഉത്തരം ("A-3, B-1..") ഈ ലേബലുകളെയാണ് സൂചിപ്പിക്കുന്നത്; അതിനാൽ ഇവിടെ അത് ഉപയോഗിച്ച് നമ്പർ മാറ്റില്ല.
             const scheme = detectMatchScheme(q, A, B);
