@@ -7292,7 +7292,7 @@ function openAdminEditModal(reportId) {
             let filtered = sampleQuestions.filter(q => q.topic === topicKey && q.subtopic === subName && q.testName === testName);
             if(filtered.length === 0) { alert("ഈ ടെസ്റ്റിൽ ചോദ്യങ്ങൾ ഒന്നും ലഭ്യമല്ല!"); return; }
             
-            prepareFinalTestQuestions(wbMixList(shuffleArray(filtered)));
+            prepareFinalTestQuestions(shuffleArray(filtered));
             setTestOrigin('category');
             launchMockTest();
         }
