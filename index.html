@@ -6458,13 +6458,13 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
       const w=window.open('','_blank'); if(!w){ alert('പുതിയ വിൻഡോ തുറക്കാൻ കഴിഞ്ഞില്ല. ബ്രൗസറിൽ പോപ്പ്-അപ്പ് അനുവദിക്കുക.'); return; }
       w.document.open(); w.document.write(html); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },700);
     }
-    // ---- ഫുൾ റിവിഷൻ: പ്രാക്ടീസ് / മോക്ക് ടെസ്റ്റ് ----
-    function pscVLearned(L){ return pscVPool(L,'*','both'); }
+    // ---- പഠിച്ച വാക്കുകൾ: പ്രാക്ടീസ് / മോക്ക് ടെസ്റ്റ് ----
+    function pscVLearned(L){ const P=pscVProg(), at=P.seenAt||{}; return pscVPool(L,'*','both').filter(x=>P.seen[x.k]||at[x.k]); }
     function pscVLearnHtml(L){
       const total=pscVLearned(L).length, sel=pscVS.count||10;
       const chips=[10,25,50,100,0].map(c=>`<button onclick="pscVS.count=${c};pscVRender()" class="flex-1 py-2 rounded-lg text-xs font-bold ${sel===(c||'all')||sel===c?'bg-emerald-600 text-white':'bg-slate-800 text-slate-300 border border-slate-700'}">${c||'എല്ലാം'}</button>`).join('');
       const use=sel==='all'||sel===0?total:Math.min(sel,total);
-      return `<div class="bg-slate-900 border border-emerald-500/50 p-3 rounded-xl space-y-2"><div class="font-bold text-sm text-emerald-300">🎯 ഫുൾ റിവിഷൻ (ആകെ ${total})</div><div class="text-xs text-slate-400">ചോദ്യങ്ങളുടെ എണ്ണം</div><div class="flex gap-1.5">${chips}</div>${total?`<div class="grid grid-cols-2 gap-2"><button onclick="pscVLearnStart('practice')" class="py-3 rounded-xl font-bold bg-emerald-600 text-white">✍️ പ്രാക്ടീസ് (${use})</button><button onclick="pscVLearnStart('mock')" class="py-3 rounded-xl font-bold bg-indigo-600 text-white">📝 മോക്ക് ടെസ്റ്റ് (${use})</button></div>`:'<p class="text-xs text-amber-400">വാക്കുകൾ ചേർത്തിട്ടില്ല.</p>'}</div>`;
+      return `<div class="bg-slate-900 border border-emerald-500/50 p-3 rounded-xl space-y-2"><div class="font-bold text-sm text-emerald-300">🎯 ഇതുവരെ പഠിച്ചവ (${total})</div><div class="text-xs text-slate-400">ചോദ്യങ്ങളുടെ എണ്ണം</div><div class="flex gap-1.5">${chips}</div>${total?`<div class="grid grid-cols-2 gap-2"><button onclick="pscVLearnStart('practice')" class="py-3 rounded-xl font-bold bg-emerald-600 text-white">✍️ പ്രാക്ടീസ് (${use})</button><button onclick="pscVLearnStart('mock')" class="py-3 rounded-xl font-bold bg-indigo-600 text-white">📝 മോക്ക് ടെസ്റ്റ് (${use})</button></div>`:'<p class="text-xs text-amber-400">ആദ്യം "ഇന്നത്തെ വാക്കുകൾ" പഠിക്കുക.</p>'}</div>`;
     }
     function pscVLearnStart(mode){
       const L=pscVS.lang, sel=pscVS.count===undefined?10:pscVS.count;
@@ -6476,7 +6476,7 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
         pscVS.qi=0; pscVS.qok=0; pscVS.picked=null; pscVS.view='quiz'; pscVRender(); return;
       }
       window._vrevId=null;
-      currentTestTitle='📖 Vocabulary Mock Test ('+PSV.LANG[L]+' · ഫുൾ റിവിഷൻ)'; activeTestKeyForTracking='Vocabulary Mock Test';
+      currentTestTitle='📖 Vocabulary Mock Test ('+PSV.LANG[L]+' · പഠിച്ചവ)'; activeTestKeyForTracking='Vocabulary Mock Test';
       prepareFinalTestQuestions(qs); setTestOrigin('vocab'); launchMockTest();
     }
 
