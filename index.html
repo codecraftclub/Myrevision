@@ -1948,6 +1948,30 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             } catch(e) { console.log("Cloud save error:", e); }
         }
 
+        // അക്കൗണ്ട് മാറുമ്പോൾ ഓരോരുത്തരുടെയും പ്രോഗ്രസ് വേറെ വേറെ സൂക്ഷിക്കുന്നു
+        function pscSwitchAccount(user) {
+            const prev = localStorage.getItem('psc_data_uid');
+            if(prev === user.uid) return false;
+            if(!prev && isAdminUser()) { localStorage.setItem('psc_data_uid', user.uid); return false; }
+            const keys = ['psc_user_progress_anoop', 'psc_rev_backup', 'psc_study_highlights_map_anoop', 'psc_vocab_prog_anoop',
+                'psc_saved_mistake_sets_anoop', 'psc_reported_questions_anoop', 'psc_tracker_topics_data_anoop', 'psc_last_open',
+                'psc_gemini_key', 'gemini_key_self', SPECIAL_EXAM_LS_KEY, SPECIAL_EXAM_SEEDED_KEY, PRACTICE_PROGRESS_LS_KEY, PRACTICE_OTHER_LS_KEY];
+            const old = {};
+            keys.forEach(k => { const v = localStorage.getItem(k); if(v !== null) old[k] = v; });
+            old.myQ = sampleQuestions.filter(isMyRevisionQ);
+            localStorage.setItem('psc_acct_' + (prev || 'first'), JSON.stringify(old));
+            const next = JSON.parse(localStorage.getItem('psc_acct_' + user.uid) || '{}');
+            keys.forEach(k => { if(k in next) localStorage.setItem(k, next[k]); else localStorage.removeItem(k); });
+            // ടോപ്പിക് ലിസ്റ്റ് നിലനിർത്തി ടിക്ക് മാത്രം നീക്കുന്നു
+            if(!next.psc_tracker_topics_data_anoop) localStorage.setItem('psc_tracker_topics_data_anoop',
+                JSON.stringify(trackerTopicsData.map(m => ({ ...m, subtopics: (m.subtopics || []).map(t => ({ ...t, completed: false })) }))));
+            localStorage.setItem('psc_sample_questions_anoop', JSON.stringify(sampleQuestions.filter(q => !isMyRevisionQ(q)).concat(next.myQ || [])));
+            localStorage.setItem('psc_progress_owner', 'psc_database_' + user.uid);
+            localStorage.setItem('psc_data_uid', user.uid);
+            setTimeout(() => location.reload(), 1500);
+            return true;
+        }
+
         function initAuth() {
             if(!db || !firebase.auth) { loadDataFromFirebase(); return; }
             firebase.auth().onAuthStateChanged(async (user) => {
@@ -1956,6 +1980,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 if(user) { DB_DOC = "psc_database_" + user.uid; SP_DOC = "psc_special_exam_" + user.uid; }
                 else { DB_DOC = "psc_database_anoop"; SP_DOC = "psc_special_exam_anoop"; }
                 updateAuthUI();
+                if(user && pscSwitchAccount(user)) return;
                 await loadDataFromFirebase();
                 try { loadSpecialExamFromCloud(); } catch(e) { console.log(e); }
                 try { loadPracticeProgressFromCloud(); } catch(e) { console.log(e); }
@@ -2153,7 +2178,7 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 if(!shardData && !shardBlocked) {
                     const docRef = db.collection("app_data").doc(DB_DOC);
                     docSnap = await docRef.get();
-                    if(!docSnap.exists && currentUser) {
+                    if(!docSnap.exists && isAdminUser()) {
                         try {
                             const legacy = await db.collection("app_data").doc("psc_database_anoop").get();
                             if(legacy.exists) { docSnap = legacy; migrated = true; }
@@ -3274,7 +3299,20 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
         }
 
         // Render Progress Tracker Tab UI
+        function pscTick(sIdx) {
+            const m = trackerTopicsData[trackerModuleSel], t = m && m.subtopics[sIdx]; if(!t) return;
+            t.completed = !t.completed;
+            if(currentUser && !isAdminUser()) {
+                const ud = pscUD(); ud.myTicks = ud.myTicks || {};
+                ud.myTicks[m.mainTopic + '|' + t.name] = t.completed;
+                pscSaveUD(true);
+            } else saveTrackerDataAndSync();
+            renderTrackerUI();
+        }
+
         function renderTrackerUI() {
+            if(currentUser && !isAdminUser()) { const my = pscUD().myTicks || {};
+                trackerTopicsData.forEach(m => (m.subtopics || []).forEach(t => t.completed = !!my[m.mainTopic + '|' + t.name])); }
             const overallFill = document.getElementById('tracker-progress-bar-fill');
             const overallText = document.getElementById('tracker-overall-percentage');
             const detailedContainer = document.getElementById('tracker-detailed-container');
@@ -3320,9 +3358,9 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
                 subsListHtml += `
                     <div class="flex items-center justify-between bg-slate-900 border border-slate-800 p-2.5 rounded-xl text-xs">
                         <span class="text-slate-300 font-medium">${sub.name}</span>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${sub.completed ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}">
+                        <button onclick="pscTick(${mainItem.subtopics.indexOf(sub)})" class="shrink-0 px-2 py-0.5 rounded text-[10px] font-bold ${sub.completed ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-slate-800 text-slate-400'}">
                             ${sub.completed ? 'Completed' : 'Pending'}
-                        </span>
+                        </button>
                     </div>
                 `;
             });
