@@ -2088,6 +2088,52 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
             }
         ]));
 
+        // ഫോണിലെ പുരോഗതിയും ക്ലൗഡിലേതും ലയിപ്പിക്കുന്നു (പഴയ ക്ലൗഡ് ഡാറ്റ പുതിയത് മായ്ക്കാതിരിക്കാൻ)
+        function pscMergeProgress(local, cloud) {
+            const out = cloud || {};
+            try {
+                const owner = localStorage.getItem('psc_progress_owner'), same = !owner || owner === DB_DOC;
+                localStorage.setItem('psc_progress_owner', DB_DOC);
+                let vl = null; try { vl = JSON.parse(localStorage.getItem('psc_vocab_prog_anoop') || 'null'); } catch(e) {}
+                const vp = same ? pscMergeVocab(vl, out.vocabProg) : (out.vocabProg || {});
+                out.vocabProg = vp;
+                localStorage.setItem('psc_vocab_prog_anoop', JSON.stringify(vp));
+                if(!same || !local) return out;
+                const union = (a, b, key, max) => { const m = new Map(); (a || []).concat(b || []).forEach(x => m.set(key(x), x)); return Array.from(m.values()).sort((x, y) => key.time(x) - key.time(y)).slice(-max); };
+                const hk = x => x.t + '|' + x.title; hk.time = x => x.t;
+                out.testHistory = union(local.testHistory, out.testHistory, hk, 400);
+                const qk = x => x[0] + '|' + x[1]; qk.time = x => x[1];
+                out.qLog = union(local.qLog, out.qLog, qk, 3000);
+                const ct = (out.completedTests = out.completedTests || {});
+                Object.entries(local.completedTests || {}).forEach(([k, v]) => { const c = ct[k], best = [v.best, c && c.best].filter(Boolean).sort((a, b) => b.score - a.score)[0]; if(!c || (v.lastDone || 0) > (c.lastDone || 0)) ct[k] = v; if(best) ct[k].best = best; });
+                ['dailyLog', 'studyLog'].forEach(n => {
+                    const t = (out[n] = out[n] || {});
+                    Object.entries(local[n] || {}).forEach(([day, v]) => {
+                        const c = t[day]; if(!c) { t[day] = v; return; }
+                        Object.keys(v).forEach(f => { if(typeof v[f] === 'number') c[f] = Math.max(c[f] || 0, v[f]); });
+                    });
+                });
+                const pc = (out.practiceCounts = out.practiceCounts || {});
+                Object.entries(local.practiceCounts || {}).forEach(([k, v]) => { pc[k] = Math.max(pc[k] || 0, v); });
+                const lr = (local.vx && local.vx.rev) || [];
+                if(lr.length) {
+                    const x = (out.vx = out.vx || {}), m = new Map();
+                    lr.concat(x.rev || []).forEach(r => { const o = m.get(r.id); if(!o || (r.at || []).length > (o.at || []).length) m.set(r.id, r); });
+                    x.rev = Array.from(m.values()).sort((a, b) => String(b.id).localeCompare(String(a.id))).slice(0, 20);
+                }
+            } catch(e) { console.log('Merge error:', e); }
+            return out;
+        }
+        function pscMergeVocab(a, b) {
+            a = a || {}; b = b || {};
+            const out = Object.assign({}, b, a);
+            ['seen', 'seenAt', 'hard', 'miss', 'deck', 'rot', 'days'].forEach(n => { out[n] = Object.assign({}, b[n], a[n]); });
+            Object.entries(b.seenAt || {}).forEach(([k, d]) => { if(d > (out.seenAt[k] || '')) out.seenAt[k] = d; });
+            Object.entries(b.days || {}).forEach(([d, v]) => { const t = (out.days[d] = Object.assign({}, out.days[d])); Object.keys(v).forEach(l => { t[l] = Math.max(t[l] || 0, v[l]); }); });
+            Object.entries(b.deck || {}).forEach(([id, d]) => { const c = out.deck[id]; if(!c || d.date > c.date || (d.date === c.date && (d.i || 0) > (c.i || 0))) out.deck[id] = d; });
+            return out;
+        }
+
         async function loadDataFromFirebase() {
             if(!db) return;
             _pubVerified = false; _myRevCloud = null; _lastShardBlocked = false;
@@ -2138,9 +2184,9 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                         localStorage.setItem('psc_study_highlights_map_anoop', JSON.stringify(studyHighlightsMap));
                     }
                     if(serverData.userProgressData) {
-                        userProgressData = serverData.userProgressData;
+                        userProgressData = pscMergeProgress(userProgressData, serverData.userProgressData);
                         localStorage.setItem('psc_user_progress_anoop', JSON.stringify(userProgressData));
-                        try { if(pscMergeRevBackup()) pscSaveUD(true); } catch(e) {}
+                        try { pscMergeRevBackup(); pscSaveUD(true); } catch(e) {}
                     }
                     if(serverData.reportedQuestionsList) {
                         reportedQuestionsList = serverData.reportedQuestionsList;
@@ -3755,7 +3801,7 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
 
         function recordTestCompletion(correct, wrong, unattempted, score) {
             recordTestHistory(correct, wrong, unattempted, score);
-            recordDailyActivity(1, correct + wrong, correct, false);
+            recordDailyActivity(1, correct + wrong, correct, true);
             try {
                 if(testOrigin !== 'category' || !activeCategoryKey || !activeOriginalTestName) return;
                 if(!userProgressData || typeof userProgressData !== 'object') userProgressData = {};
@@ -3763,6 +3809,7 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
                 const key = [activeCategoryKey, activeSubtopicName, activeOriginalTestName].join('|');
                 const prev = userProgressData.completedTests[key];
                 userProgressData.completedTests[key] = {
+                    best: pscBestMark(key, { score: Number(score) || 0, total: correct + wrong + unattempted }),
                     topic: activeCategoryKey,
                     sub: activeSubtopicName,
                     test: activeOriginalTestName,
@@ -6108,8 +6155,8 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
     function pscVLoad(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)||'null'); return v||d; }catch(e){ return d; } }
     function pscVBank(){ const b=pscVLoad('psc_vocab_bank_anoop',null)||{}; b.english=b.english||{}; b.malayalam=b.malayalam||{}; return b; }
     function pscVSaveBank(b){ try{ localStorage.setItem('psc_vocab_bank_anoop',JSON.stringify(b)); }catch(e){ alert('സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല'); } }
-    function pscVProg(){ const p=pscVLoad('psc_vocab_prog_anoop',null)||{}; p.days=p.days||{}; p.seen=p.seen||{}; p.hard=p.hard||{}; p.deck=p.deck||{}; p.src=p.src||'both'; return p; }
-    function pscVSaveProg(p){ try{ localStorage.setItem('psc_vocab_prog_anoop',JSON.stringify(p)); }catch(e){} }
+    function pscVProg(){ const p=pscVLoad('psc_vocab_prog_anoop',null)||{}; p.days=p.days||{}; p.seen=p.seen||{}; p.hard=p.hard||{}; p.deck=p.deck||{}; p.src=p.src||'both'; Object.keys(p.seenAt||{}).forEach(k=>{ p.seen[k]=1; }); return p; }
+    function pscVSaveProg(p){ try{ localStorage.setItem('psc_vocab_prog_anoop',JSON.stringify(p)); }catch(e){} try{ pscUD().vocabProg=p; persistPracticeWrong(); }catch(e){} }
     function pscVIsVocabQ(lang,q){ const n=String(q.testName||''); return lang==='english' ? n.indexOf('Vocabulary'+PSC_MOD_SEP)===0 : PSV.MLV.indexOf(n)>=0; }
     function pscVPool(lang,sub,src){
       const b=pscVBank()[lang], out=[], words=[], pyq=[];
@@ -6132,6 +6179,7 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
       const d=P.deck[lang+'|*']; if(d&&d.date===todoToday()) return d.type||null;
       const ty=pscVTypes(lang,P); if(!ty.length) return null;
       P.rot=P.rot||{}; const r=P.rot[lang]; let idx=0; if(r&&r.type){ const j=ty.indexOf(r.type); idx=(j>=0?j+1:0)%ty.length; }
+      for(let n=0;n<ty.length;n++){ const t=ty[(idx+n)%ty.length]; if(pscVPool(lang,t,'both').some(x=>!P.seen[x.k])){ idx=(idx+n)%ty.length; break; } }
       const pick=ty[idx]; if(commit) P.rot[lang]={type:pick,date:todoToday()}; return pick;
     }
     function pscVDeck(lang,sub){
@@ -6140,8 +6188,9 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
       let dtype=null, pool; if(sub==='*'){ dtype=pscVPickType(lang,P,true); pool=dtype?pscVPool(lang,dtype,'both'):pscVPool(lang,sub,P.src); } else pool=pscVPool(lang,sub,'both'); if(!pool.length) return [];
       P.miss=P.miss||{}; let hard=pool.filter(x=>P.hard[x.k]&&P.hard[x.k]<=today).sort((a,b)=>(P.miss[b.k]||0)-(P.miss[a.k]||0)).slice(0,Math.round(PSV.N*0.3));
       let fresh=pool.filter(x=>!P.seen[x.k]&&hard.indexOf(x)<0);
-      if(fresh.length<PSV.N-hard.length){ pool.forEach(x=>{ delete P.seen[x.k]; }); fresh=pool.filter(x=>hard.indexOf(x)<0); }
-      const keys=hard.concat(fresh).slice(0,PSV.N).map(x=>x.k);
+      const at=P.seenAt||{};
+      const old=pool.filter(x=>P.seen[x.k]&&hard.indexOf(x)<0).sort((a,b)=>String(at[a.k]||'').localeCompare(String(at[b.k]||'')));
+      const keys=hard.concat(fresh,old).slice(0,PSV.N).map(x=>x.k);
       P.deck[id]={date:today,keys:keys,i:0,total:keys.length,done:0,type:dtype}; pscVSaveProg(P); return keys;
     }
     function pscVDone(lang){ const P=pscVProg(); return ((P.days[todoToday()]||{})[lang])||0; }
@@ -6183,8 +6232,11 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
       const back=`<button onclick="${(S.view==='menu'||S.view==='nmenu')?"switchTab('dashboard')":(S.view==='nlist'?"pscVS.view='nmenu';pscVRender()":(S.view==='list'&&S.from==='notes'?"pscVS.view='nlist';pscVRender()":"pscVS.view='menu';pscVRender()"))}" class="bg-slate-800 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-medium">← തിരികെ</button>`;
       let h=`<div class="flex items-center gap-2 mb-3">${back}<div class="flex gap-2">${tabs}</div></div>`;
       if(S.view==='pyqprint'){ b.innerHTML=h+pscVPPHtml(); return; }
+      if(S.view==='find'){ b.innerHTML=h+pscVFindHtml(); return; }
+      if(S.view==='freq'){ b.innerHTML=h+pscVFreqHtml(); return; }
       if(['imp','mist','revmenu'].indexOf(S.view)>=0){ b.innerHTML=h+pscVExtraHtml(S.view); return; }
       if(S.view==='menu'){
+        h+=`<div class="grid grid-cols-2 gap-2 mb-3"><button onclick="pscVS.view='find';pscVRender()" class="py-3 rounded-xl font-bold text-sm bg-slate-800 border border-slate-700 text-slate-200">🔍 വാക്ക് തിരയുക</button><button onclick="pscVS.view='freq';pscVRender()" class="py-3 rounded-xl font-bold text-sm bg-slate-800 border border-slate-700 text-slate-200">📊 സ്ഥിരം ചോദിക്കുന്നവ</button></div>`;
         const bank=pscVBank()[L], pyq=pscVPool(L,'PYQ','pyq').length, n=pscVPool(L,'*',P.src).length;
         const srcB=[['both','രണ്ടും'],['pyq','PYQ മാത്രം'],['words','എന്റെ വാക്കുകൾ']].map(s=>`<button onclick="pscVSetSrc('${s[0]}')" class="px-3 py-1.5 rounded-lg text-xs ${P.src===s[0]?'bg-indigo-600 text-white':'bg-slate-900 text-slate-300 border border-slate-700'}">${s[1]}</button>`).join(' ');
         h+=`<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-3"><div class="text-xs text-slate-400">ഉറവിടം: ${srcB}</div>
@@ -6404,6 +6456,46 @@ const q=it.q, qt=q.q||q.question||'', st=(q.statements||[]).map(x=>`<div class="
       w.document.open(); w.document.write(html); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },700);
     }
     // =================== END PYQ Vocabulary Print ===================
+
+    // =================== വാക്ക് സെർച്ച് & സ്ഥിരം ചോദിക്കുന്നവ ===================
+    function pscVPapers(L){
+      const out=[];
+      (sampleQuestions||[]).forEach(q=>{ try{
+        if(!q||!q.options||!q.options.length||!/^pyq_/.test(q.topic||'')||/^pyq_topic/.test(q.topic)) return;
+        const c=pscPyqClassify(q,q.topic); if(!c||c.sub!==PSV.SUBQ[L]) return;
+        const test=String(c.test); if(!pscVIsVocabQ(L,{testName:test})) return;
+        out.push({q:q,type:L==='english'?test.split(PSC_MOD_SEP)[1]:test,paper:[q.topic,q.subtopic,q.testName].join('|')});
+      }catch(e){} });
+      return out;
+    }
+    function pscVFindRows(v){
+      const t=String(v||'').toLowerCase().trim(); if(t.length<2) return '<p class="text-xs text-slate-400">കുറഞ്ഞത് 2 അക്ഷരം type ചെയ്യൂ</p>';
+      const out=[]; let n=0;
+      ['english','malayalam'].forEach(L=>{
+        const B=pscVBank()[L];
+        Object.keys(B).forEach(s=>B[s].forEach(w=>{ if((w.w+' '+w.m).toLowerCase().indexOf(t)<0) return; n++; if(out.length<50) out.push('<div class="p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm"><div class="text-[11px] text-emerald-300">'+pscVEsc(s)+'</div><b class="text-white">'+pscVEsc(w.w)+'</b> <span class="text-slate-300">'+(w.x?(w.x===1?'×':pscVEsc(w.x)):'=')+' '+pscVEsc(w.m)+'</span></div>'); }));
+        pscVPapers(L).forEach(x=>{ const q=x.q, stem=String(q.q||q.question||''); if((stem+' '+(q.statements||[]).join(' ')+' '+q.options.join(' ')).toLowerCase().indexOf(t)<0) return; n++; if(out.length<50) out.push('<div class="p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm"><div class="text-[11px] text-sky-300">PYQ · '+pscVEsc(x.type)+' · '+pscVEsc(q.testName)+'</div><div class="text-slate-200">'+pscVEsc(stem)+'</div><div class="text-emerald-400">✔ '+pscVEsc(q.options[q.answer])+'</div></div>'); });
+      });
+      return n?'<div class="text-xs text-slate-400">'+n+' ഫലം'+(n>50?' (ആദ്യ 50)':'')+'</div>'+out.join(''):'<p class="text-xs text-amber-400">ഒന്നും കിട്ടിയില്ല</p>';
+    }
+    function pscVFindInput(v){ pscVS.find=v; const el=document.getElementById('vfind-list'); if(el) el.innerHTML=pscVFindRows(v); }
+    function pscVFindHtml(){
+      return '<input type="search" autocomplete="off" value="'+pscVEsc(pscVS.find||'')+'" oninput="pscVFindInput(this.value)" placeholder="🔍 വാക്കോ അർത്ഥമോ" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-sm mb-2"><div id="vfind-list" class="space-y-2">'+pscVFindRows(pscVS.find)+'</div>';
+    }
+    function pscVFreqHtml(){
+      const L=pscVS.lang, all=pscVPapers(L);
+      if(!all.length) return '<p class="text-xs text-amber-400">'+PSV.LANG[L]+' PYQ vocabulary ചോദ്യങ്ങൾ ഇല്ല</p>';
+      const types={}, ans={};
+      all.forEach(x=>{
+        types[x.type]=(types[x.type]||0)+1;
+        const a=String(x.q.options[x.q.answer]||'').trim(), k=x.type+'|'+pscTn(a);
+        if(!pscTn(a)||/^(noneoftheabove|noneofthese|alloftheabove|ഇവയൊന്നുമല്ല|ഇവയെല്ലാം)$/.test(pscTn(a))) return;
+        (ans[k]=ans[k]||{a:a,type:x.type,p:new Set()}).p.add(x.paper);
+      });
+      const bars=Object.entries(types).sort((a,b)=>b[1]-a[1]).map(([t,n])=>{ const pc=Math.round(n*100/all.length); return '<div class="text-xs"><div class="flex justify-between text-slate-200"><span>'+pscVEsc(t)+'</span><span>'+n+' ('+pc+'%)</span></div><div class="h-2 rounded-full bg-slate-900"><div class="h-2 rounded-full bg-emerald-500" style="width:'+pc+'%"></div></div></div>'; }).join('');
+      const rep=Object.values(ans).filter(x=>x.p.size>1).sort((a,b)=>b.p.size-a.p.size).slice(0,30).map(x=>'<div class="flex justify-between gap-2 p-2 rounded-lg bg-slate-800 border border-slate-700 text-sm"><div><b class="text-white">'+pscVEsc(x.a)+'</b><div class="text-[11px] text-slate-400">'+pscVEsc(x.type)+'</div></div><span class="text-amber-300 font-bold whitespace-nowrap">'+x.p.size+' പേപ്പർ</span></div>').join('');
+      return '<div class="bg-slate-800 border border-slate-700 p-4 rounded-2xl space-y-2"><div class="font-bold text-emerald-300">📊 '+PSV.LANG[L]+' — '+all.length+' PYQ ചോദ്യങ്ങൾ</div>'+bars+'</div><div class="font-bold text-amber-300 mt-3 mb-1">🔁 വീണ്ടും വന്ന ഉത്തരങ്ങൾ</div><div class="space-y-1">'+(rep||'<p class="text-xs text-slate-400">ആവർത്തനം കണ്ടില്ല</p>')+'</div>';
+    }
 
     function pscVMenuExtra(L){
       const x=pscVVx(), rc=x.rev.filter(r=>r.lang===L).length;
@@ -7058,6 +7150,16 @@ function openAdminEditModal(reportId) {
             if(c) c.style.transform = open ? 'rotate(180deg)' : '';
         }
         // മോക്ക് ടെസ്റ്റ് എത്ര തവണ ചെയ്തു എന്ന ഇൻഡിക്കേറ്റർ
+        // ഒരു ടെസ്റ്റിൽ ഇതുവരെ കിട്ടിയ ഏറ്റവും ഉയർന്ന മാർക്ക്
+        function pscBestMark(key, now) {
+            const ud = userProgressData || {}, rec = (ud.completedTests || {})[key];
+            const title = key.split('|').slice(1).join(' - ');
+            const all = (ud.testHistory || []).filter(h => h.title === title).map(h => ({ score: Number(h.score) || 0, total: h.total }));
+            if(rec) all.push(rec.best || { score: Number(rec.score) || 0, total: (rec.correct || 0) + (rec.wrong || 0) + (rec.unattempted || 0) });
+            if(now) all.push(now);
+            return all.reduce((b, x) => (!b || x.score > b.score) ? x : b, null);
+        }
+
         function pscDoneHtml(catKey, subName, testName) {
             const key = [catKey, subName, testName].join('|');
             const ud = userProgressData || {};
@@ -7065,7 +7167,7 @@ function openAdminEditModal(reportId) {
             const mock = rec ? (rec.attempts || 1) : 0;
             const prac = (ud.practiceCounts || {})[key] || 0;
             const chip = (label, n) => `<span class="inline-block px-2 py-0.5 rounded-full border text-[11px] leading-4 whitespace-nowrap font-bold ${n ? 'bg-emerald-950 text-emerald-400 border-emerald-800' : 'bg-slate-800 text-slate-400 border-slate-700'}">${label}: ${n} തവണ</span>`;
-            return `<span class="flex flex-wrap gap-1 mt-1">${chip('Mock', mock)}${chip('Practice', prac)}</span>`;
+            return `<span class="flex flex-wrap gap-1 mt-1">${chip('Mock', mock)}${chip('Practice', prac)}${rec ? (b => `<span class="inline-block px-2 py-0.5 rounded-full border text-[11px] leading-4 whitespace-nowrap font-bold bg-amber-950 text-amber-300 border-amber-800">🏆 Highest: ${+b.score.toFixed(2)}/${b.total}</span>`)(pscBestMark(key)) : ''}</span>`;
         }
 
         // ടെസ്റ്റിലെ എല്ലാ ചോദ്യങ്ങളും ഒരു തവണ ചെയ്താൽ പ്രാക്ടീസ് ഒന്ന് എണ്ണുന്നു
