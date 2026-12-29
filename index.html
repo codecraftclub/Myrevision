@@ -1437,7 +1437,8 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
         <section id="section-tracker" class="hidden space-y-4">
             <h2 class="text-lg font-bold text-indigo-400">📊 പ്രോഗ്രസ് ട്രാക്കർ (Progress Tracker)</h2>
             <div class="flex space-x-2 overflow-x-auto custom-scrollbar pb-1">
-                <button id="trk-btn-graph" onclick="switchTrackerTab('graph')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-indigo-600 text-white shadow">📈 Progress Graph</button>
+                <button id="trk-btn-self" onclick="switchTrackerTab('self')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">🎯 Self Analysis</button>
+<button id="trk-btn-graph" onclick="switchTrackerTab('graph')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-indigo-600 text-white shadow">📈 Progress Graph</button>
                 <button id="trk-btn-dprog" onclick="switchTrackerTab('dprog')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📅 Daily Progress</button>
                 <button id="trk-btn-syllabus" onclick="switchTrackerTab('syllabus')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📋 Syllabus</button>
                 <button id="trk-btn-topics" onclick="switchTrackerTab('topics')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📚 Topic Progress</button>
@@ -1446,7 +1447,8 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 <button id="trk-btn-marks" onclick="switchTrackerTab('marks')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">📝 Mock Marks</button>
                 <button id="trk-btn-ai" onclick="switchTrackerTab('ai')" class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700">🤖 AI Insights</button>
             </div>
-            <div id="trk-panel-graph"></div>
+            <div id="trk-panel-self" class="hidden space-y-3"></div>
+<div id="trk-panel-graph"></div>
             <div id="trk-panel-marks" class="hidden"></div>
             <div id="trk-panel-topics" class="hidden">
             <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-md space-y-4">
@@ -4242,9 +4244,62 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
               <div class="space-y-2">${list}</div></div>`;
         }
 
-        function switchTrackerTab(t) {
+        function pscSelfStats() {
+    const all = { c:0, w:0, u:0 }, sub = {};
+    (pscUD().qLog || []).forEach(e => {
+        const k = e[2] === 1 ? 'c' : e[2] === 0 ? 'w' : 'u';
+        const t = (categoriesData[e[3]] && categoriesData[e[3]].title) || e[3] || 'മറ്റുള്ളവ';
+        const s = sub[t] || (sub[t] = { c:0, w:0, u:0, parts:{} });
+        const p = s.parts[e[4] || 'പൊതുവായത്'] || (s.parts[e[4] || 'പൊതുവായത്'] = { c:0, w:0, u:0 });
+        all[k]++; s[k]++; p[k]++;
+    });
+    return { all, sub };
+}
+function pscPct(x) { const n = x.c + x.w + x.u; return n ? Math.round(x.c * 100 / n) : 0; }
+function pscEsc(t) { return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function pscRenderSelf() {
+    const el = document.getElementById('trk-panel-self'); if(!el) return;
+    const { all, sub } = pscSelfStats(), n = all.c + all.w + all.u;
+    if(!n) { el.innerHTML = '<p class="text-sm text-slate-400 p-4">ഒരു ടെസ്റ്റ് എഴുതിയാൽ വിശകലനം ഇവിടെ വരും.</p>'; return; }
+    const a = all.c * 100 / n, b = a + all.w * 100 / n;
+    const row = (col, label, v) => `<div style="display:flex;justify-content:space-between;gap:8px"><span><span style="color:${col}">●</span> ${label}</span><b>${v}</b></div>`;
+    const list = Object.entries(sub).sort((x, y) => pscPct(x[1]) - pscPct(y[1]));
+    el.innerHTML = `<div style="background:linear-gradient(135deg,#1a237e,#1565c0);color:#fff;border-radius:24px;padding:20px">
+      <div style="margin-bottom:14px;font-weight:600">മൊത്തം തയ്യാറെടുപ്പ്</div>
+      <div style="display:flex;gap:18px;align-items:center">
+        <div style="width:112px;height:112px;flex:none;border-radius:50%;background:conic-gradient(#00e676 0 ${a}%,#ff5252 0 ${b}%,#8ea0c8 0);display:grid;place-items:center">
+          <div style="width:84px;height:84px;border-radius:50%;background:#12358a;display:grid;place-items:center;font-size:24px;font-weight:700">${pscPct(all)}%</div></div>
+        <div style="flex:1;font-size:13px;display:grid;gap:8px">${row('#00e676','ശരി',all.c)}${row('#ff5252','തെറ്റ്',all.w)}${row('#b0bed9','വിട്ടത്',all.u)}${row('transparent','ആകെ',n)}</div>
+      </div></div>
+      <h3 class="text-base font-bold">📊 വിഷയം തിരിച്ചുള്ള പ്രകടനം</h3>` +
+      list.map(([t, s]) => { const p = pscPct(s), q = s.c + s.w + s.u;
+        const tag = q < 10 ? ['ഡാറ്റ കുറവ്','#94a3b8'] : p >= 80 ? ['മികച്ചത്','#14b8a6'] : p >= 50 ? ['ശരാശരി','#f59e0b'] : ['ശ്രദ്ധിക്കണം','#ef4444'];
+        return `<details class="bg-slate-800 border border-slate-700 rounded-2xl p-4"><summary style="display:flex;justify-content:space-between;gap:8px;cursor:pointer">
+          <span><b>${pscEsc(t)}</b><br><span class="text-xs text-slate-400">${p}% · ${q} ചോദ്യം</span></span>
+          <span style="color:${tag[1]};border:1px solid ${tag[1]};border-radius:99px;padding:3px 10px;font-size:12px;height:fit-content">${tag[0]}</span></summary>` +
+          Object.entries(s.parts).map(([k, v]) => `<div class="text-xs mt-3" style="display:flex;justify-content:space-between;gap:8px"><span>${pscEsc(k)}</span><span>${v.c}/${v.c + v.w + v.u} (${pscPct(v)}%)</span></div>`).join('') + '</details>';
+      }).join('') +
+      `<button onclick="pscSelfAI()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold">✨ AI ഉപദേശം വാങ്ങുക</button>
+       <button onclick="localStorage.removeItem('gemini_key_self'); alert('Key നീക്കി')" class="w-full text-xs text-slate-400">സേവ് ചെയ്ത API key നീക്കുക</button>
+       <div id="self-ai-out" class="text-sm bg-slate-800 border border-slate-700 rounded-2xl p-4 hidden" style="white-space:pre-wrap"></div>`;
+}
+async function pscSelfAI() {
+    let key = localStorage.getItem('gemini_key_self');
+    if(!key) { key = (prompt('Google AI Studio-യിൽ നിന്നുള്ള നിങ്ങളുടെ Gemini API key നൽകുക (ഈ ഫോണിൽ മാത്രം സേവ് ചെയ്യും):') || '').trim(); if(!key) return; localStorage.setItem('gemini_key_self', key); }
+    const out = document.getElementById('self-ai-out'); out.classList.remove('hidden'); out.textContent = 'വിശകലനം ചെയ്യുന്നു…';
+    const { all, sub } = pscSelfStats();
+    const data = Object.entries(sub).map(([t, s]) => `${t}: ശരി ${s.c}, തെറ്റ് ${s.w}, വിട്ടത് ${s.u}; ` + Object.entries(s.parts).map(([k, v]) => `${k} ${pscPct(v)}%`).slice(0, 12).join(', ')).join('\n');
+    try {
+        const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', { method:'POST', headers:{ 'Content-Type':'application/json', 'x-goog-api-key':key },
+            body: JSON.stringify({ contents:[{ parts:[{ text:`Kerala PSC പഠിക്കുന്ന ഒരാളുടെ ഫലം. ലളിതമായ മലയാളത്തിൽ, markdown ഇല്ലാതെ: ദുർബലമായ 3 ഭാഗങ്ങളും 7 ദിവസത്തെ ചെറിയ പഠന പ്ലാനും നൽകുക.\nആകെ: ${JSON.stringify(all)}\n${data}` }] }] }) });
+        const j = await r.json();
+        if(!r.ok) throw new Error((j.error && j.error.message) || r.status);
+        out.textContent = j.candidates[0].content.parts.map(p => p.text || '').join('');
+    } catch(e) { out.textContent = 'AI മറുപടി കിട്ടിയില്ല. Key-യും ഇന്റർനെറ്റും പരിശോധിക്കുക. (' + e.message + ')'; }
+}
+function switchTrackerTab(t) {
             trackerTab = t;
-            ['graph', 'dprog', 'marks', 'topics', 'daily', 'monthly', 'syllabus', 'ai'].forEach(k => {
+            ['self', 'graph', 'dprog', 'marks', 'topics', 'daily', 'monthly', 'syllabus', 'ai'].forEach(k => {
                 const p = document.getElementById('trk-panel-' + k);
                 const b = document.getElementById('trk-btn-' + k);
                 if(p) p.classList.toggle('hidden', k !== t);
@@ -4252,6 +4307,7 @@ const _sb = document.getElementById('practice-star-box'); if(_sb) _sb.classList.
                     ? 'px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-indigo-600 text-white shadow'
                     : 'px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap bg-slate-800 text-slate-300 border border-slate-700';
             });
+            if(t === 'self') pscRenderSelf();
             if(t === 'graph') renderProgressGraph();
             if(t === 'marks') renderMockMarks();
             if(t === 'daily') renderCompletedCA('ca_daily', 'trk-panel-daily', 'Daily Current Affairs');
