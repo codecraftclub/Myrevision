@@ -602,6 +602,7 @@ body.exam-focus #psc-back-home { display:none !important; }
 html.theme-light .pomo-mode-btn, html.theme-light .pomo-preset { background:#fff; color:#1e293b; }
 html.theme-light .pomo-num { background:#fff; color:#0f172a; }
 </style>
+<style>#practice-star-box{position:fixed;inset:0;z-index:45;background:#0f172a;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 96px}#practice-star-box.hidden{display:none}html.theme-light #practice-star-box{background:#f8fafc}html.theme-light #practice-star-box .bg-slate-800{background:#fff;border-color:#cbd5e1;color:#0f172a}html.theme-light #practice-star-box b{color:#0f172a}</style>
 <style id="psc-mock-ui">
 #mock-interface.mk-wrap{--mk-card:#1f2022;--mk-line:#3a3b3f;--mk-text:#f1f5f9;--mk-sub:#94a3b8;--mk-bar:#1c1c1e;--mk-btn:#0b0b0c;background:transparent;border:0;box-shadow:none;padding:0 0 6.5rem;color:var(--mk-text)}
 html.theme-light #mock-interface.mk-wrap{--mk-card:#fff;--mk-line:#cbd5e1;--mk-text:#0f172a;--mk-sub:#64748b;--mk-bar:#fff;--mk-btn:#e2e8f0}
@@ -2115,6 +2116,10 @@ html.theme-light #mock-interface .mk-minus{background:#fee2e2;color:#b91c1c}
                 });
                 const pc = (out.practiceCounts = out.practiceCounts || {});
                 Object.entries(local.practiceCounts || {}).forEach(([k, v]) => { pc[k] = Math.max(pc[k] || 0, v); });
+                if((local.starred || []).length) {
+                    const st = new Map((out.starred || []).concat(local.starred).map(x => [x.k, x]));
+                    out.starred = Array.from(st.values());
+                }
                 const lr = (local.vx && local.vx.rev) || [];
                 if(lr.length) {
                     const x = (out.vx = out.vx || {}), m = new Map();
@@ -8253,6 +8258,7 @@ function pscStarToggle(q) {
     const list = pscStarList(), k = pscStarKey(q), i = list.findIndex(x => x.k === k);
     if(i >= 0) list.splice(i, 1); else list.push({ k: k, q: JSON.parse(JSON.stringify(q)) });
     persistPracticeWrong();
+    try { saveAllToCloud(); } catch(e) {}
     return i < 0;
 }
 function pscStarAttach(q, boxId) {
@@ -8276,7 +8282,11 @@ function pscStarGroup(q) {
     let c = null;
     try { if(/^pyq_(main|english|malayalam)$/.test(q.topic || '')) c = pscPyqClassify(q, q.topic); } catch(e) {}
     const sub = c ? c.sub : q.subtopic, test = c ? c.test : q.testName, t = String(q.topic || '').toLowerCase();
-    const lang = (sub === PSV.SUBQ.english || t.indexOf('english') >= 0) ? 'english' : ((sub === PSV.SUBQ.malayalam || t.indexOf('malayalam') >= 0) ? 'malayalam' : '');
+    const tags = [sub, test, t, q.subtopic, q.testName, q.psubject].join(' ').toLowerCase();
+    const stem = String(q.q || q.question || ''), all = stem + ' ' + (q.options || []).join(' ');
+    let lang = /english|ഇംഗ്ലീഷ്/.test(tags) ? 'english' : (/malayalam|മലയാളം/.test(tags) ? 'malayalam' : '');
+    if(!lang && !/[\u0D00-\u0D7F]/.test(all) && /_{2,}|synonym|antonym|mis-?spel|spelt|spelling|idiom|phrasal|one word|plural|opposite (word )?of|meaning of|passive voice|active voice|(in)?direct speech|reported speech|rewritten|rewrite the|question tag|(definite|indefinite|suitable|correct) article|preposition|correct (sentence|form|usage)|\bverb\b|\bnoun\b|adjective|adverb|conjunction|\btense\b|gender of|prefix|suffix/i.test(stem)) lang = 'english';
+    if(!lang && /പര്യായ|വിപരീത പദ|ഒറ്റപ്പദ|സന്ധി|സമാസം|പിരിച്ചെഴുത|ചേർത്തെഴുത|ശൈലി|പഴഞ്ചൊല്ല്|സ്ത്രീലിംഗ|പുല്ലിംഗ|ശരിയായ (പദം|വാക്യം|രൂപം)|തർജ്ജമ|വിഭക്തി/.test(stem)) lang = 'malayalam';
     if(!lang) return 'gk';
     const re = lang === 'english' ? /synonym|antonym|one word|idiom|phrasal|meaning of|plural|spelt|spelling|collective/i : /പര്യായ|വിപരീത|ഒറ്റപ്പദ|അർത്ഥം|ശൈലി/;
     const vocab = pscVIsVocabQ(lang, { testName: test }) || re.test(String(q.q || q.question || ''));
@@ -8290,57 +8300,56 @@ function pscStarWords(g) {
     return out;
 }
 function pscStarOf(g) { return pscStarQuestions().filter(q => pscStarGroup(q) === g); }
+function pscStarClose() { const b = document.getElementById('practice-star-box'); if(b) b.classList.add('hidden'); }
 function pscStarOpen() {
     const box = document.getElementById('practice-star-box'); if(!box) return;
-    box.classList.toggle('hidden'); pscStarSel = ''; pscStarRender();
-    if(!box.classList.contains('hidden')) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if(box.parentElement !== document.body) document.body.appendChild(box);
+    box.className = 'overflow-y-auto';
+    pscStarRender(); box.scrollTop = 0;
 }
-function pscStarPick(g) { pscStarSel = g; pscStarRender(); }
+function pscStarAllWords() { return pscStarWords('env').concat(pscStarWords('mlv')); }
 function pscStarRender() {
     const box = document.getElementById('practice-star-box'); if(!box) return;
-    const count = `<label class="block text-xs text-slate-300">ടെസ്റ്റ് ചോദ്യങ്ങളുടെ എണ്ണം <select onchange="pscStarCount=Number(this.value)" class="ml-2 p-2 rounded-lg bg-slate-800 border border-slate-700 text-white">${[10,20,50,0].map(n => `<option value="${n}" ${n === pscStarCount ? 'selected' : ''}>${n || 'എല്ലാം'}</option>`).join('')}</select></label>`;
-    const big = 'py-3 rounded-xl text-white text-xs font-bold';
-    let h = count + `<div class="grid grid-cols-2 gap-2"><button type="button" onclick="pscStarTest('all')" class="${big} bg-indigo-600">📝 എല്ലാം ടെസ്റ്റ്</button><button type="button" onclick="pscStarPractice('all')" class="${big} bg-emerald-600">📖 എല്ലാം പ്രാക്ടീസ്</button></div>` + '<div class="grid grid-cols-2 gap-2">' + PSC_STAR_GROUPS.map(([g, name]) => `<button type="button" onclick="pscStarPick('${g}')" class="p-3 rounded-xl border text-xs font-bold ${g === pscStarSel ? 'bg-amber-600/30 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-slate-200'}">${name}<div class="text-lg text-amber-300">${pscStarOf(g).length + pscStarWords(g).length}</div></button>`).join('') + '</div>';
-    if(pscStarSel) {
-        const qs = pscStarOf(pscStarSel), words = pscStarWords(pscStarSel);
-        if(!qs.length && !words.length) h += '<p class="text-xs text-slate-400">ഇവിടെ ഒന്നുമില്ല.</p>';
-        else h += `<div class="flex gap-2">${qs.length ? '<button type="button" onclick="pscStarTest(pscStarSel)" class="flex-1 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">ടെസ്റ്റ്</button><button type="button" onclick="pscStarPractice()" class="flex-1 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold">പ്രാക്ടീസ്</button>' : ''}<button type="button" onclick="pscStarPrint()" class="flex-1 py-2 rounded-lg bg-sky-700 text-white text-xs font-bold">പ്രിന്റ്</button></div>`;
-        const row = (fn, text) => `<div class="flex items-start gap-2 text-xs text-slate-200"><button type="button" onclick="${fn}" class="text-amber-400 text-xl leading-none" aria-label="Unstar">★</button><div>${text}</div></div>`;
-        h += qs.map((q, i) => row(`pscStarRemove(${i})`, pscVEsc(q.q || q.question || ''))).join('');
-        h += words.map((w, i) => row(`pscStarRemoveWord(${i})`, `<b>${pscVEsc(w.w)}</b> – ${pscVEsc(w.m)}`)).join('');
-    }
-    box.innerHTML = h;
+    const qs = pscStarQuestions().reverse(), words = pscStarAllWords();
+    const btn = (fn, label, col) => `<button type="button" onclick="${fn}" class="flex-1 py-3 rounded-xl ${col} text-white text-sm font-bold">${label}</button>`;
+    const row = (fn, text) => `<div class="flex items-start gap-3 p-3 rounded-xl bg-slate-800 border border-slate-700 text-sm text-slate-200"><button type="button" onclick="${fn}" class="text-amber-400 text-2xl leading-none" aria-label="Unstar">★</button><div class="min-w-0 flex-1">${text}</div></div>`;
+    let h = `<div class="max-w-2xl mx-auto space-y-3"><div class="flex items-center gap-3"><button type="button" onclick="pscStarClose()" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-sm font-bold">← Back</button><h2 class="text-lg font-bold text-amber-400">★ പ്രധാന ചോദ്യങ്ങൾ (${qs.length + words.length})</h2></div>`;
+    if(!qs.length && !words.length) h += '<p class="text-sm text-slate-400">ഇതുവരെ ഒന്നും star ചെയ്തിട്ടില്ല. ചോദ്യത്തിലെ ☆ അമർത്തിയാൽ ഇവിടെ വരും.</p>';
+    if(qs.length) h += `<label class="block text-xs text-slate-300">ടെസ്റ്റ് ചോദ്യങ്ങളുടെ എണ്ണം <select onchange="pscStarCount=Number(this.value)" class="ml-2 p-2 rounded-lg bg-slate-800 border border-slate-700 text-white">${[10,20,50,0].map(n => `<option value="${n}" ${n === pscStarCount ? 'selected' : ''}>${n || 'എല്ലാം'}</option>`).join('')}</select></label>`;
+    h += `<div class="flex gap-2">${qs.length ? btn('pscStarTest()', 'ടെസ്റ്റ്', 'bg-indigo-600') + btn('pscStarPractice()', 'പ്രാക്ടീസ്', 'bg-emerald-600') : ''}${qs.length || words.length ? btn('pscStarPrint()', 'പ്രിന്റ്', 'bg-sky-700') : ''}</div>`;
+    h += qs.map((q, i) => row(`pscStarRemove(${i})`, pscVEsc(q.q || q.question || ''))).join('');
+    h += words.map((w, i) => row(`pscStarRemoveWord(${i})`, `<b>${pscVEsc(w.w)}</b> – ${pscVEsc(w.m)}`)).join('');
+    box.innerHTML = h + '</div>';
 }
 function pscStarRemove(i) {
-    const q = pscStarOf(pscStarSel)[i]; if(!q) return;
+    const q = pscStarQuestions().reverse()[i]; if(!q) return;
     const k = pscStarKey(q), list = pscStarList(), j = list.findIndex(x => x.k === k || pscStarKey(x.q) === k);
     if(j >= 0) list.splice(j, 1);
     persistPracticeWrong(); pscStarRender();
 }
 function pscStarRemoveWord(i) {
-    const w = pscStarWords(pscStarSel)[i]; if(!w) return;
+    const w = pscStarAllWords()[i]; if(!w) return;
     delete pscVVx().imp[w.k]; pscVSaveVx(); pscStarRender();
 }
-function pscStarPractice(g) {
-    const list = g === 'all' ? pscStarQuestions() : pscStarOf(pscStarSel);
-    if(!list.length) { alert('സ്റ്റാർ ചെയ്ത ചോദ്യങ്ങൾ ഇല്ല.'); return; }
-    switchTab('practice');
+function pscStarPractice() {
+    const list = pscStarQuestions();
+    if(!list.length) return;
+    pscStarClose(); switchTab('practice');
     beginPracticeSession(list, { mode: 'starred', label: '★ പ്രധാന ചോദ്യങ്ങൾ' });
 }
-function pscStarTest(g) {
-    const list = g === 'all' ? pscStarQuestions() : pscStarOf(g);
-    if(!list.length) { alert('സ്റ്റാർ ചെയ്ത ചോദ്യങ്ങൾ ഇല്ല.'); return; }
-    let src = shuffleArray(list);
+function pscStarTest() {
+    let src = shuffleArray(pscStarQuestions());
+    if(!src.length) return;
     if(pscStarCount) src = src.slice(0, pscStarCount);
-    setTestOrigin('star');
+    pscStarClose(); setTestOrigin('star');
     prepareFinalTestQuestions(src);
     launchMockTest();
 }
 function pscStarPrint() {
     const w = window.open('', '_blank');
     if(!w) { alert('പുതിയ വിൻഡോ തുറക്കാൻ കഴിഞ്ഞില്ല. Pop-up അനുവദിക്കുക.'); return; }
-    const words = pscStarWords(pscStarSel).map(w => `<div><b>${pscVEsc(w.w)}</b> – ${pscVEsc(w.m)}</div>`).join('');
-    const body = words + pscStarOf(pscStarSel).map((q, n) => `<div style="margin:0 0 14px;break-inside:avoid"><b>${n + 1}. ${pscVEsc(q.q || q.question || '')}</b>${questionExtrasHtml(q)}${(q.options || []).map((o, i) => `<div>${'ABCD'[i] || i + 1}) ${pscVEsc(o)}</div>`).join('')}<div><b>ഉത്തരം: ${pscVEsc((q.options || [])[q.answer] || '')}</b></div></div>`).join('');
+    const words = pscStarAllWords().map(w => `<div><b>${pscVEsc(w.w)}</b> – ${pscVEsc(w.m)}</div>`).join('');
+    const body = words + pscStarQuestions().reverse().map((q, n) => `<div style="margin:0 0 14px;break-inside:avoid"><b>${n + 1}. ${pscVEsc(q.q || q.question || '')}</b>${questionExtrasHtml(q)}${(q.options || []).map((o, i) => `<div>${'ABCD'[i] || i + 1}) ${pscVEsc(o)}</div>`).join('')}<div><b>ഉത്തരം: ${pscVEsc((q.options || [])[q.answer] || '')}</b></div></div>`).join('');
     w.document.open();
     w.document.write(`<!doctype html><meta charset="utf-8"><title>Star Questions</title><body style="font-family:sans-serif"><h2>★ പ്രധാന ചോദ്യങ്ങൾ</h2>${body}</body>`);
     w.document.close();
@@ -8887,6 +8896,7 @@ function renderPracticeLanding() {
         // ബാക്ക് അമർത്തിയാൽ ആപ്പ് ക്ലോസ് ആകാതെ തൊട്ടുമുമ്പത്തെ പേജിലേക്ക് പോകും; ഹോമിൽ വെച്ച് രണ്ടുതവണ അമർത്തിയാൽ മാത്രം ക്ലോസ്.
         function appBackStep() {
             const vis = id => { const e = document.getElementById(id); return !!e && !e.classList.contains('hidden'); };
+            if(vis('practice-star-box')) { pscStarClose(); return true; }
             const modals = [['report-modal', closeReportModal], ['admin-edit-modal', closeAdminEditModal], ['palette-modal', closePaletteModal], ['admin-pin-modal', closeAdminPinModal], ['todo-add-modal', closeTodoModal]];
             for(const m of modals) { if(vis(m[0])) { m[1](); return true; } }
             if(vis('admin-sheet-backdrop')) { closeAllAdminSub(); return true; }
